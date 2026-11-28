@@ -3,16 +3,18 @@
 /// - MainWindowのViewModel
 /// </summary>
 
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
 using Windows.Storage.Search;
 using Windows.Storage.Streams;
 
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
 
 namespace Viewer.ViewModels
 {
@@ -192,7 +194,8 @@ namespace Viewer.ViewModels
             const string keyExposure = "System.Photo.ExposureTime";
             const string keyFNumber = "System.Photo.FNumber";
             IDictionary<string, object> extra = await file.Properties.RetrievePropertiesAsync(
-                (string[])[keyIso, keyExposure, keyFNumber]);
+                (string[])[keyIso, keyExposure, keyFNumber]
+            );
 
             // ISO感度
             if (extra.TryGetValue(keyIso, out object? isoObj) && isoObj is ushort iso && iso > 0)
@@ -303,7 +306,8 @@ namespace Viewer.ViewModels
                 await ShowDialogAsync(
                     "比較先(jpg)を選択",
                     "現在開いているフォルダーがあるため、差分削除では現在開いているフォルダーがJPGのフォルダーとして優先されます。",
-                    null);
+                    null
+                );
             }
         }
 
@@ -337,13 +341,21 @@ namespace Viewer.ViewModels
             StorageFolder? jpgFolder = _currentFolder ?? _compareJpgFolder;
             if (jpgFolder is null)
             {
-                await ShowDialogAsync("差分削除", "JPGのフォルダーを開くか、「比較先(jpg)を選択」で選択してください。", null);
+                await ShowDialogAsync(
+                    "差分削除",
+                    "JPGのフォルダーを開くか、「比較先(jpg)を選択」で選択してください。",
+                    null
+                );
                 return;
             }
 
             if (_compareArwFolder is null)
             {
-                await ShowDialogAsync("差分削除", "「比較先(arw)を選択」でARWのフォルダーを選択してください。", null);
+                await ShowDialogAsync(
+                    "差分削除",
+                    "「比較先(arw)を選択」でARWのフォルダーを選択してください。",
+                    null
+                );
                 return;
             }
 
@@ -354,7 +366,11 @@ namespace Viewer.ViewModels
             // JPG が1件も無い場合は、全 ARW が差分になってしまうため中止する
             if (jpgFiles.Count == 0)
             {
-                await ShowDialogAsync("差分削除", "JPGフォルダーにJPGファイルがありません。処理を中止しました。", null);
+                await ShowDialogAsync(
+                    "差分削除",
+                    "JPGフォルダーにJPGファイルがありません。処理を中止しました。",
+                    null
+                );
                 return;
             }
 
@@ -388,7 +404,8 @@ namespace Viewer.ViewModels
                 $"JPG: {jpgFiles.Count} 件 / ARW: {arwFiles.Count} 件\n"
                 + $"JPGが存在しないARWファイル {diffFiles.Count} 件を、\n"
                 + $"{Path.Combine(_compareArwFolder.Path, "delete")} に移動します。よろしいですか？",
-                "移動する");
+                "移動する"
+            );
             if (!isConfirmed)
             {
                 return;
@@ -396,7 +413,8 @@ namespace Viewer.ViewModels
 
             // delete フォルダーを作成 (既にあればそのまま開く) して、差分を移動する
             StorageFolder deleteFolder = await _compareArwFolder.CreateFolderAsync(
-                "delete", CreationCollisionOption.OpenIfExists);
+                "delete", CreationCollisionOption.OpenIfExists
+            );
 
             int movedCount = 0;
             int failedCount = 0;
@@ -463,7 +481,10 @@ namespace Viewer.ViewModels
         /// <param name="folder">対象フォルダー</param>
         /// <param name="extensions">対象の拡張子 (例: ".jpg")</param>
         /// <returns>該当するファイルの一覧</returns>
-        private static async Task<List<StorageFile>> GetFilesByExtensionAsync(StorageFolder folder, params string[] extensions)
+        private static async Task<List<StorageFile>> GetFilesByExtensionAsync(
+            StorageFolder folder,
+            params string[] extensions
+        )
         {
             List<StorageFile> result = [];
             IReadOnlyList<StorageFile> files = await folder.GetFilesAsync();

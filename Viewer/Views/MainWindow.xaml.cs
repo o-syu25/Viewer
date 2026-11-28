@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Input;
 
 using Viewer.ViewModels;
 
+
 namespace Viewer.Views
 {
     /// <summary>
