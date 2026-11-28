@@ -37,6 +37,16 @@
                     <MenuFlyoutItem.Icon>
                         <FontIcon Glyph="&#xE838;" />
                     </MenuFlyoutItem.Icon>
+                    <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+O</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem
+                    Text="削除"
+                    Command="{x:Bind ViewModel.DeleteCommand}">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE74D;" />
+                    </MenuFlyoutItem.Icon>
+                    <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
                 </MenuFlyoutItem>
             </MenuBarItem>
             <MenuBarItem Title="表示">
