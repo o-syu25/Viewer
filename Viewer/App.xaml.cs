@@ -1,4 +1,7 @@
 using Microsoft.UI.Xaml;
+
+using Viewer.Services;
+
 using Viewer.Views;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -46,7 +49,12 @@ namespace Viewer
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
-            Window = new MainWindow();
+            // ウィンドウの表示・管理を行うサービスを作成し、メインウィンドウへ渡す
+            WindowService windowService = new();
+            MainWindow mainWindow = new(windowService);
+            windowService.AttachMainWindow(mainWindow);
+
+            Window = mainWindow;
             DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
             Window.Activate();
         }

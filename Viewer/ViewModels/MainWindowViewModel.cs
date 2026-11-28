@@ -15,6 +15,8 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using Viewer.Services;
+
 using static Viewer.Constants.FileConstants;
 using static Viewer.Constants.MetadataConstants;
 using static Viewer.Constants.UiConstants;
@@ -27,6 +29,26 @@ namespace Viewer.ViewModels
     /// </summary>
     public partial class MainWindowViewModel : ObservableObject
     {
+        #region 初期化
+        /// <summary>
+        /// ウィンドウの表示・管理を行うサービス
+        /// </summary>
+        private readonly IWindowService _windowService;
+
+
+        /// <summary>
+        /// コンストラクタ
+        /// </summary>
+        /// <param name="windowService">ウィンドウの表示・管理を行うサービス</param>
+        public MainWindowViewModel(IWindowService windowService)
+        {
+            _windowService = windowService;
+
+            // リネームウィンドウでファイル名が変わったら、必要に応じて画像の一覧を読み直す
+            _windowService.FolderRenamed += OnFolderRenamed;
+        }
+        #endregion 初期化
+
         #region ヘッダー
         #region ファイル
         /// <summary>
@@ -131,7 +153,7 @@ namespace Viewer.ViewModels
         /// リネームしたフォルダーが現在開いているフォルダーと同じ場合に、画像の一覧を読み込み直す
         /// </summary>
         /// <param name="folderPath">リネームしたフォルダーのパス</param>
-        public async Task ReloadIfCurrentFolderAsync(string folderPath)
+        private async Task ReloadIfCurrentFolderAsync(string folderPath)
         {
             // 現在開いているフォルダー以外の場合は何もしない
             if (_currentFolder is null
@@ -143,6 +165,25 @@ namespace Viewer.ViewModels
             await LoadFilesAsync(_currentFolder);
         }
         #endregion ファイル
+
+        #region リネーム
+        /// <summary>
+        /// ヘッダーメニューの「ファイル名の一括変更」が押されたときのコマンド
+        /// リネームウィンドウを開く (既に開いている場合は前面に出す)
+        /// </summary>
+        [RelayCommand]
+        private void OpenRenameWindow() => _windowService.ShowRenameWindow();
+
+
+        /// <summary>
+        /// リネームウィンドウでファイル名が変わったときに、開いているフォルダーであれば画像の一覧を読み直す
+        /// </summary>
+        /// <param name="folderPath">リネームしたフォルダーのパス</param>
+        private void OnFolderRenamed(string folderPath)
+        {
+            _ = ReloadIfCurrentFolderAsync(folderPath);
+        }
+        #endregion リネーム
 
         #region 表示
         #region メタデータ

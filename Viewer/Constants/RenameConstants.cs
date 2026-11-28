@@ -62,14 +62,19 @@ namespace Viewer.Constants
         public const string GuidFormat = "N";
 
         /// <summary>
-        /// リネームウィンドウの幅
+        /// リネームウィンドウの幅 (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
         /// </summary>
-        public const int RenameWindowWidth = 960;
+        public const int RenameWindowWidth = 1120;
 
         /// <summary>
-        /// リネームウィンドウの高さ
+        /// リネームウィンドウの高さ (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
         /// </summary>
-        public const int RenameWindowHeight = 680;
+        public const int RenameWindowHeight = 720;
+
+        /// <summary>
+        /// 表示倍率 100% のときの DPI
+        /// </summary>
+        public const double BaseDpi = 96.0;
 
         /// <summary>
         /// プレビューの状態: 名前が変更される
@@ -80,6 +85,16 @@ namespace Viewer.Constants
         /// プレビューの状態: 名前が変わらない
         /// </summary>
         public const string StatusNoChange = "変更なし";
+
+        /// <summary>
+        /// プレビューの状態: JPG に対応する ARW が無い (両方のフォルダーを選択した場合)
+        /// </summary>
+        public const string StatusNoArw = "対応するARWがありません";
+
+        /// <summary>
+        /// プレビューの状態: ARW に対応する JPG が無い (両方のフォルダーを選択した場合)
+        /// </summary>
+        public const string StatusNoJpg = "対応するJPGがありません";
 
         /// <summary>
         /// プレビューの状態: 変更後の名前が空

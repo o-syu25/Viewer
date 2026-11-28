@@ -20,25 +20,62 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- フォルダー選択 -->
-        <Grid ColumnSpacing="12">
+        <!-- フォルダー選択 (JPG / ARW を別々に選択する) -->
+        <Grid ColumnSpacing="12" RowSpacing="8">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <Button Command="{x:Bind ViewModel.PickFolderCommand}">
+            <!-- JPG フォルダー -->
+            <TextBlock Text="JPGフォルダー" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Command="{x:Bind ViewModel.PickJpgFolderCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE838;" FontSize="14" />
-                    <TextBlock Text="フォルダーを選択" />
+                    <TextBlock Text="選択" />
                 </StackPanel>
             </Button>
-
+            <Button Grid.Column="2" Content="解除" Command="{x:Bind ViewModel.ClearJpgFolderCommand}" />
             <TextBlock
-                Grid.Column="1"
-                Text="{x:Bind ViewModel.FolderPath, Mode=OneWay}"
+                Grid.Column="3"
+                Text="{x:Bind ViewModel.JpgFolderPath, Mode=OneWay}"
                 VerticalAlignment="Center"
                 TextTrimming="CharacterEllipsis"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <!-- ARW フォルダー -->
+            <TextBlock Grid.Row="1" Text="ARWフォルダー" VerticalAlignment="Center" />
+            <Button Grid.Row="1" Grid.Column="1" Command="{x:Bind ViewModel.PickArwFolderCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE838;" FontSize="14" />
+                    <TextBlock Text="選択" />
+                </StackPanel>
+            </Button>
+            <Button
+                Grid.Row="1"
+                Grid.Column="2"
+                Content="解除"
+                Command="{x:Bind ViewModel.ClearArwFolderCommand}" />
+            <TextBlock
+                Grid.Row="1"
+                Grid.Column="3"
+                Text="{x:Bind ViewModel.ArwFolderPath, Mode=OneWay}"
+                VerticalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <TextBlock
+                Grid.Row="2"
+                Grid.ColumnSpan="4"
+                Text="片方だけ選択した場合は、そのフォルダーだけを変更します。両方選択した場合は、JPGとARWのファイル名が一致しないとエラーになります。"
+                TextWrapping="Wrap"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </Grid>
 

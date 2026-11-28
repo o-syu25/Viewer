@@ -22,7 +22,8 @@ namespace Viewer.ViewModels
 {
     /// <summary>
     /// リネームウィンドウのViewModel
-    /// フォルダー内のファイル名を「置き換え」または「任意の文字列 + 連番」で一括変更する
+    /// JPG フォルダーと ARW フォルダーのファイル名を「置き換え」または「任意の文字列 + 連番」で一括変更する
+    /// 片方のフォルダーだけを選択した場合はそのフォルダーだけを、両方選択した場合は両方を同じ規則で変更する
     /// </summary>
     public partial class RenameViewModel : ObservableObject
     {
@@ -33,19 +34,29 @@ namespace Viewer.ViewModels
         private readonly nint _windowHandle;
 
         /// <summary>
-        /// 選択されたフォルダー
+        /// 選択された JPG フォルダー
         /// </summary>
-        private StorageFolder? _folder;
+        private StorageFolder? _jpgFolder;
 
         /// <summary>
-        /// リネーム対象のファイル (画像と ARW)
+        /// 選択された ARW フォルダー
         /// </summary>
-        private readonly List<StorageFile> _targetFiles = [];
+        private StorageFolder? _arwFolder;
 
         /// <summary>
-        /// フォルダー内に存在するすべてのファイル名 (対象外のファイルを含む。大文字小文字を区別しない)
+        /// JPG フォルダーのリネーム対象 (.jpg / .jpeg)
         /// </summary>
-        private readonly HashSet<string> _existingNames = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<StorageFile> _jpgFiles = [];
+
+        /// <summary>
+        /// ARW フォルダーのリネーム対象 (.arw)
+        /// </summary>
+        private readonly List<StorageFile> _arwFiles = [];
+
+        /// <summary>
+        /// 選択したフォルダー内に存在するすべてのファイルのパス (対象外のファイルを含む。大文字小文字を区別しない)
+        /// </summary>
+        private readonly HashSet<string> _existingPaths = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// リネームを実行中か
@@ -53,10 +64,16 @@ namespace Viewer.ViewModels
         private bool _isBusy = false;
 
         /// <summary>
-        /// 選択中のフォルダーのパス
+        /// 選択中の JPG フォルダーのパス
         /// </summary>
         [ObservableProperty]
-        public partial string FolderPath { get; set; } = NoFolderText;
+        public partial string JpgFolderPath { get; set; } = UnselectedText;
+
+        /// <summary>
+        /// 選択中の ARW フォルダーのパス
+        /// </summary>
+        [ObservableProperty]
+        public partial string ArwFolderPath { get; set; } = UnselectedText;
 
 
         /// <summary>
@@ -71,10 +88,74 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 「フォルダーを選択」が押されたときのコマンド
+        /// 「JPG フォルダー」の「選択」が押されたときのコマンド
         /// </summary>
         [RelayCommand]
-        private async Task PickFolderAsync()
+        private async Task PickJpgFolderAsync()
+        {
+            StorageFolder? folder = await PickFolderAsync();
+            if (folder is null)
+            {
+                return;
+            }
+
+            _jpgFolder = folder;
+            JpgFolderPath = folder.Path;
+            ResultText = string.Empty;
+            await LoadFoldersAsync();
+        }
+
+
+        /// <summary>
+        /// 「ARW フォルダー」の「選択」が押されたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private async Task PickArwFolderAsync()
+        {
+            StorageFolder? folder = await PickFolderAsync();
+            if (folder is null)
+            {
+                return;
+            }
+
+            _arwFolder = folder;
+            ArwFolderPath = folder.Path;
+            ResultText = string.Empty;
+            await LoadFoldersAsync();
+        }
+
+
+        /// <summary>
+        /// 「JPG フォルダー」の「解除」が押されたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private async Task ClearJpgFolderAsync()
+        {
+            _jpgFolder = null;
+            JpgFolderPath = UnselectedText;
+            ResultText = string.Empty;
+            await LoadFoldersAsync();
+        }
+
+
+        /// <summary>
+        /// 「ARW フォルダー」の「解除」が押されたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private async Task ClearArwFolderAsync()
+        {
+            _arwFolder = null;
+            ArwFolderPath = UnselectedText;
+            ResultText = string.Empty;
+            await LoadFoldersAsync();
+        }
+
+
+        /// <summary>
+        /// フォルダー選択ダイアログを表示する
+        /// </summary>
+        /// <returns>選択されたフォルダー (キャンセル時は null)</returns>
+        private async Task<StorageFolder?> PickFolderAsync()
         {
             FolderPicker picker = new();
             picker.FileTypeFilter.Add(FolderPickerFilterAll);
@@ -85,40 +166,27 @@ namespace Viewer.ViewModels
             // WinUI 3 では InitializeWithWindow が必要 (このウィンドウのハンドルを渡す)
             WinRT.Interop.InitializeWithWindow.Initialize(picker, _windowHandle);
 
-            // キャンセルされた場合は何もしない
-            StorageFolder? folder = await picker.PickSingleFolderAsync();
-            if (folder is null)
-            {
-                return;
-            }
-
-            _folder = folder;
-            FolderPath = folder.Path;
-            ResultText = string.Empty;
-            await LoadFolderAsync();
+            return await picker.PickSingleFolderAsync();
         }
 
 
         /// <summary>
         /// 選択中のフォルダー直下のファイルを読み込み、プレビューを更新する
         /// </summary>
-        private async Task LoadFolderAsync()
+        private async Task LoadFoldersAsync()
         {
-            _targetFiles.Clear();
-            _existingNames.Clear();
+            _jpgFiles.Clear();
+            _arwFiles.Clear();
+            _existingPaths.Clear();
 
-            if (_folder is not null)
+            if (_jpgFolder is not null)
             {
-                IReadOnlyList<StorageFile> files = await _folder.GetFilesAsync();
-                foreach (StorageFile file in files)
-                {
-                    // 同名ファイルの上書きを防ぐため、対象外のファイルも含めて名前を控える
-                    _existingNames.Add(file.Name);
-                    if (IsTargetExtension(Path.GetExtension(file.Name)))
-                    {
-                        _targetFiles.Add(file);
-                    }
-                }
+                _jpgFiles.AddRange(await LoadFolderAsync(_jpgFolder, JpgExtension, JpegExtension));
+            }
+
+            if (_arwFolder is not null)
+            {
+                _arwFiles.AddRange(await LoadFolderAsync(_arwFolder, ArwExtension));
             }
 
             UpdatePreview();
@@ -126,26 +194,32 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// リネーム対象の拡張子 (画像と ARW) かどうかを返す (大文字小文字は区別しない)
+        /// フォルダー直下のファイルのうち、指定した拡張子のものを取得する (大文字小文字は区別しない)
+        /// 同名ファイルの上書きを防ぐため、対象外のファイルも含めてパスを控える
         /// </summary>
-        /// <param name="extension">拡張子 (例: ".jpg")</param>
-        /// <returns>対象であれば true</returns>
-        private static bool IsTargetExtension(string extension)
+        /// <param name="folder">対象のフォルダー</param>
+        /// <param name="extensions">対象の拡張子 (例: ".jpg")</param>
+        /// <returns>該当するファイルの一覧</returns>
+        private async Task<List<StorageFile>> LoadFolderAsync(StorageFolder folder, params string[] extensions)
         {
-            if (extension.Equals(ArwExtension, StringComparison.OrdinalIgnoreCase))
+            List<StorageFile> result = [];
+            IReadOnlyList<StorageFile> files = await folder.GetFilesAsync();
+            foreach (StorageFile file in files)
             {
-                return true;
-            }
+                _existingPaths.Add(file.Path);
 
-            foreach (string target in ImageExtensions)
-            {
-                if (extension.Equals(target, StringComparison.OrdinalIgnoreCase))
+                string extension = Path.GetExtension(file.Name);
+                foreach (string target in extensions)
                 {
-                    return true;
+                    if (extension.Equals(target, StringComparison.OrdinalIgnoreCase))
+                    {
+                        result.Add(file);
+                        break;
+                    }
                 }
             }
 
-            return false;
+            return result;
         }
         #endregion フォルダー
 
@@ -255,9 +329,14 @@ namespace Viewer.ViewModels
         {
             PreviewItems.Clear();
 
-            // 対象ファイルを名前順 (拡張子を除いた名前 → 拡張子) に並べる
-            List<StorageFile> sortedFiles = [.. _targetFiles];
+            // 両方のフォルダーの対象ファイルを、名前順 (拡張子を除いた名前 → 拡張子) に並べる
+            List<StorageFile> sortedFiles = [.. _jpgFiles, .. _arwFiles];
             sortedFiles.Sort(CompareByName);
+
+            // 両方のフォルダーを選択した場合は、名前の対応 (JPG と ARW の組) を確認する
+            bool isBothSelected = _jpgFolder is not null && _arwFolder is not null;
+            HashSet<string> jpgStems = CreateStemSet(_jpgFiles);
+            HashSet<string> arwStems = CreateStemSet(_arwFiles);
 
             // 連番の場合は、同じ名前 (JPG と ARW の組) に同じ番号を割り当てる
             Dictionary<string, int> numberMap = BuildNumberMap(sortedFiles);
@@ -269,18 +348,18 @@ namespace Viewer.ViewModels
                 newNames.Add(CreateNewName(file, numberMap));
             }
 
-            // 重複・既存名の判定に使う情報を集める
-            HashSet<string> renamedOldNames = new(StringComparer.OrdinalIgnoreCase);
-            Dictionary<string, int> newNameCounts = new(StringComparer.OrdinalIgnoreCase);
+            // 重複・既存名の判定に使う情報を、フォルダーごとに区別できるようパスで集める
+            HashSet<string> renamedOldPaths = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, int> newPathCounts = new(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < sortedFiles.Count; i++)
             {
-                string oldName = sortedFiles[i].Name;
-                if (!string.Equals(oldName, newNames[i], StringComparison.Ordinal))
+                if (!string.Equals(sortedFiles[i].Name, newNames[i], StringComparison.Ordinal))
                 {
-                    renamedOldNames.Add(oldName);
+                    renamedOldPaths.Add(sortedFiles[i].Path);
                 }
 
-                newNameCounts[newNames[i]] = newNameCounts.GetValueOrDefault(newNames[i]) + 1;
+                string newPath = GetNewPath(sortedFiles[i], newNames[i]);
+                newPathCounts[newPath] = newPathCounts.GetValueOrDefault(newPath) + 1;
             }
 
             // プレビューの各行を作成する
@@ -288,9 +367,17 @@ namespace Viewer.ViewModels
             int errorCount = 0;
             for (int i = 0; i < sortedFiles.Count; i++)
             {
-                string status = GetStatus(sortedFiles[i].Name, newNames[i], newNameCounts, renamedOldNames);
+                StorageFile file = sortedFiles[i];
+                string status = isBothSelected
+                    ? GetPairStatus(file, jpgStems, arwStems)
+                    : string.Empty;
+                if (string.IsNullOrEmpty(status))
+                {
+                    status = GetStatus(file, newNames[i], newPathCounts, renamedOldPaths);
+                }
+
                 bool isError = status != StatusRename && status != StatusNoChange;
-                RenameItem item = new(sortedFiles[i], newNames[i], status, isError);
+                RenameItem item = new(file, newNames[i], status, isError);
                 PreviewItems.Add(item);
 
                 if (isError)
@@ -304,7 +391,50 @@ namespace Viewer.ViewModels
             }
 
             SummaryText = $"対象 {sortedFiles.Count} 件 / 変更 {changeCount} 件 / エラー {errorCount} 件";
-            CanRename = _folder is not null && !_isBusy && changeCount > 0 && errorCount == 0;
+            CanRename = !_isBusy && changeCount > 0 && errorCount == 0;
+        }
+
+
+        /// <summary>
+        /// ファイルの、拡張子を除いた名前の集合を作る (大文字小文字を区別しない)
+        /// </summary>
+        /// <param name="files">対象のファイル</param>
+        /// <returns>拡張子を除いた名前の集合</returns>
+        private static HashSet<string> CreateStemSet(List<StorageFile> files)
+        {
+            HashSet<string> stems = new(StringComparer.OrdinalIgnoreCase);
+            foreach (StorageFile file in files)
+            {
+                stems.Add(Path.GetFileNameWithoutExtension(file.Name));
+            }
+
+            return stems;
+        }
+
+
+        /// <summary>
+        /// 両方のフォルダーを選択した場合に、JPG と ARW の名前が対応しているかを判定する
+        /// </summary>
+        /// <param name="file">対象のファイル</param>
+        /// <param name="jpgStems">JPG の、拡張子を除いた名前の集合</param>
+        /// <param name="arwStems">ARW の、拡張子を除いた名前の集合</param>
+        /// <returns>対応していない場合はエラーの文言、対応している場合は空文字</returns>
+        private static string GetPairStatus(StorageFile file, HashSet<string> jpgStems, HashSet<string> arwStems)
+        {
+            string stem = Path.GetFileNameWithoutExtension(file.Name);
+            bool isArw = Path.GetExtension(file.Name).Equals(ArwExtension, StringComparison.OrdinalIgnoreCase);
+
+            if (isArw && !jpgStems.Contains(stem))
+            {
+                return StatusNoJpg;
+            }
+
+            if (!isArw && !arwStems.Contains(stem))
+            {
+                return StatusNoArw;
+            }
+
+            return string.Empty;
         }
 
 
@@ -392,21 +522,33 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
+        /// 変更後のファイルのパス (同じフォルダー内で名前だけを変えたパス) を返す
+        /// </summary>
+        /// <param name="file">対象のファイル</param>
+        /// <param name="newName">変更後のファイル名</param>
+        /// <returns>変更後のファイルのパス</returns>
+        private static string GetNewPath(StorageFile file, string newName)
+        {
+            return Path.Combine(Path.GetDirectoryName(file.Path) ?? string.Empty, newName);
+        }
+
+
+        /// <summary>
         /// 変更後の名前の状態 (変更・変更なし・エラー) を判定する
         /// </summary>
-        /// <param name="oldName">変更前のファイル名</param>
+        /// <param name="file">対象のファイル</param>
         /// <param name="newName">変更後のファイル名</param>
-        /// <param name="newNameCounts">変更後の名前ごとの件数</param>
-        /// <param name="renamedOldNames">名前が変わるファイルの、変更前の名前</param>
+        /// <param name="newPathCounts">変更後のパスごとの件数</param>
+        /// <param name="renamedOldPaths">名前が変わるファイルの、変更前のパス</param>
         /// <returns>状態の表示文言</returns>
         private string GetStatus(
-            string oldName,
+            StorageFile file,
             string newName,
-            Dictionary<string, int> newNameCounts,
-            HashSet<string> renamedOldNames
+            Dictionary<string, int> newPathCounts,
+            HashSet<string> renamedOldPaths
         )
         {
-            if (string.Equals(oldName, newName, StringComparison.Ordinal))
+            if (string.Equals(file.Name, newName, StringComparison.Ordinal))
             {
                 return StatusNoChange;
             }
@@ -421,13 +563,14 @@ namespace Viewer.ViewModels
                 return StatusInvalid;
             }
 
-            if (newNameCounts[newName] > 1)
+            string newPath = GetNewPath(file, newName);
+            if (newPathCounts[newPath] > 1)
             {
                 return StatusDuplicate;
             }
 
             // 既存のファイルと同名になる場合はエラー (そのファイル自身も名前が変わる場合は問題ない)
-            if (_existingNames.Contains(newName) && !renamedOldNames.Contains(newName))
+            if (_existingPaths.Contains(newPath) && !renamedOldPaths.Contains(newPath))
             {
                 return StatusExists;
             }
@@ -463,7 +606,7 @@ namespace Viewer.ViewModels
         public partial string ResultText { get; set; } = string.Empty;
 
         /// <summary>
-        /// リネームが成功したときに、対象フォルダーのパスを通知するイベント
+        /// リネームが成功したときに、変更したフォルダーのパスを通知するイベント (フォルダーごとに1回)
         /// </summary>
         public event Action<string>? Renamed;
 
@@ -475,20 +618,17 @@ namespace Viewer.ViewModels
         [RelayCommand(CanExecute = nameof(CanRename))]
         private async Task ExecuteRenameAsync()
         {
-            if (_folder is null)
-            {
-                return;
-            }
-
             // 変更対象 (エラーが無く、名前が変わるもの) と、失敗時に戻す名前を集める
             List<(StorageFile File, string NewName)> renamePairs = [];
             List<(StorageFile File, string NewName)> restorePairs = [];
+            HashSet<string> folderPaths = new(StringComparer.OrdinalIgnoreCase);
             foreach (RenameItem item in PreviewItems)
             {
                 if (item.HasChange && !item.IsError)
                 {
                     renamePairs.Add((item.File, item.NewName));
                     restorePairs.Add((item.File, item.OldName));
+                    folderPaths.Add(Path.GetDirectoryName(item.File.Path) ?? string.Empty);
                 }
             }
 
@@ -497,7 +637,6 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            StorageFolder folder = _folder;
             _isBusy = true;
             CanRename = false;
             ResultText = string.Empty;
@@ -537,11 +676,14 @@ namespace Viewer.ViewModels
             }
 
             // ディスクの状態を読み直して、プレビューを更新する
-            await LoadFolderAsync();
+            await LoadFoldersAsync();
 
             if (isSuccess)
             {
-                Renamed?.Invoke(folder.Path);
+                foreach (string folderPath in folderPaths)
+                {
+                    Renamed?.Invoke(folderPath);
+                }
             }
         }
 
