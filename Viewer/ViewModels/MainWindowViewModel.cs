@@ -13,6 +13,21 @@ namespace Viewer.ViewModels
         [ObservableProperty]
         public partial string FolderPath { get; set; } = "フォルダーが選択されていません";
 
+        /// <summary>
+        /// メタデータ表示部の表示/非表示
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsMetadataVisible { get; set; } = true;
+
+        /// <summary>
+        /// ヘッダーの「メタデータ」ボタンで表示/非表示を切り替える
+        /// </summary>
+        [RelayCommand]
+        private void ToggleMetadata()
+        {
+            IsMetadataVisible = !IsMetadataVisible;
+        }
+
 
         /// <summary>
         /// ヘッダーメニューの「フォルダーを開く」ボタンが押されたときに呼ばれるコマンド

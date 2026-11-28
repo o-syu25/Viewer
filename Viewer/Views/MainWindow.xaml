@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Viewer.Views"
     xmlns:models="using:Viewer.Models"
+    xmlns:conv="using:Viewer.Converters"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="Viewer"
     mc:Ignorable="d">
@@ -26,9 +27,10 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- ヘッダー: フォルダー選択 -->
+        <!-- ヘッダー: フォルダー選択・メタデータ切替 -->
         <Grid Grid.Row="1" ColumnSpacing="8" Padding="12,8" Background="{ThemeResource LayerFillColorDefaultBrush}">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -40,8 +42,15 @@
                 </StackPanel>
             </Button>
 
+            <Button Grid.Column="1" Command="{x:Bind ViewModel.ToggleMetadataCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE946;" FontSize="14" />
+                    <TextBlock Text="メタデータ" />
+                </StackPanel>
+            </Button>
+
             <TextBlock
-                Grid.Column="1"
+                Grid.Column="2"
                 Text="{x:Bind ViewModel.FolderPath, Mode=OneWay}"
                 VerticalAlignment="Center"
                 TextTrimming="CharacterEllipsis"
@@ -54,7 +63,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="260" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Grid.Resources>
                 <x:Double x:Key="PaneWidthMin">180</x:Double>
@@ -120,8 +129,12 @@
                     Margin="16" />
             </Grid>
 
-            <!-- 右: メタデータ -->
-            <Grid Grid.Column="2" RowSpacing="4">
+            <!-- 右: メタデータ (IsMetadataVisible で表示/非表示) -->
+            <Grid
+                Grid.Column="2"
+                RowSpacing="4"
+                Width="{x:Bind conv:Converters.BoolToMetadataWidth(ViewModel.IsMetadataVisible), Mode=OneWay}"
+                Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsMetadataVisible), Mode=OneWay}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
