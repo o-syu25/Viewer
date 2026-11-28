@@ -26,9 +26,21 @@ namespace Viewer.Views
 
         /// <summary>
         /// 矢印キーで前後の画像に移動、Deleteキーでゴミ箱に移動する
+        /// Ctrl+O でフォルダー選択ダイアログを開く
         /// </summary>
         private void OnKeyDownHandler(object sender, KeyRoutedEventArgs e)
         {
+            // Ctrl+O: フォルダー選択
+            var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(
+                Windows.System.VirtualKey.Control);
+            if (ctrl.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)
+                && e.Key == Windows.System.VirtualKey.O)
+            {
+                ViewModel.PickFolderCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
             switch (e.Key)
             {
                 case Windows.System.VirtualKey.Up:
