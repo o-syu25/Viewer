@@ -16,6 +16,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -25,8 +26,31 @@
             </TitleBar.IconSource>
         </TitleBar>
 
+        <!-- ヘッダー: フォルダー選択 -->
+        <Grid Grid.Row="1" ColumnSpacing="8" Padding="12,8" Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Button Command="{x:Bind ViewModel.PickFolderCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE838;" FontSize="14" />
+                    <TextBlock Text="フォルダーを開く" />
+                </StackPanel>
+            </Button>
+
+            <TextBlock
+                Grid.Column="1"
+                Text="{x:Bind ViewModel.FolderPath, Mode=OneWay}"
+                VerticalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                Style="{StaticResource BodyTextBlockStyle}"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+
         <!-- 3ペイン: 左=ファイルリスト / 中=画像 / 右=メタデータ -->
-        <Grid Grid.Row="1" ColumnSpacing="1">
+        <Grid Grid.Row="2" ColumnSpacing="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="260" />
                 <ColumnDefinition Width="*" />

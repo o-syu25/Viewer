@@ -1,26 +1,37 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 
 namespace Viewer.ViewModels
 {
     public partial class MainWindowViewModel : ObservableObject
     {
+        /// <summary>
+        /// 現在開いている画像フォルダのパス
+        /// </summary>
         [ObservableProperty]
-        public partial string Greeting { get; set; } = "Hello, WinUI!";
+        public partial string FolderPath { get; set; } = "フォルダーが選択されていません";
 
-        [ObservableProperty]
-        public partial int Counter { get; set; }
 
+        /// <summary>
+        /// ヘッダーメニューの「フォルダーを開く」ボタンが押されたときに呼ばれるコマンド
+        /// </summary>
+        /// <returns></returns>
         [RelayCommand]
-        private void Increment()
+        private async Task PickFolderAsync()
         {
-            Counter++;
-        }
+            FolderPicker picker = new();
+            picker.FileTypeFilter.Add("*");
 
-        [RelayCommand]
-        private void Decrement()
-        {
-            Counter--;
+            // WinUI 3 では InitializeWithWindow が必要
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+
+            StorageFolder folder = await picker.PickSingleFolderAsync();
+            if (folder is not null)
+            {
+                FolderPath = folder.Path;
+            }
         }
     }
 }
