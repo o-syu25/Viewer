@@ -23,6 +23,7 @@ namespace Viewer.ViewModels
     public partial class MainWindowViewModel : ObservableObject
     {
         #region ヘッダー
+        #region ファイル
         /// <summary>
         /// ヘッダーメニューの「フォルダーを開く」が押されたときのコマンド
         /// フォルダーを選択して画像ファイルを列挙する
@@ -45,14 +46,38 @@ namespace Viewer.ViewModels
             FolderPath = folder.Path;
             await LoadFilesAsync(folder);
         }
-        #endregion
 
+
+        /// <summary>
+        /// 指定フォルダーの画像ファイルを FileItems に読み込む
+        /// </summary>
+        private async Task LoadFilesAsync(StorageFolder folder)
+        {
+            FileItems.Clear();
+            SelectedItem = null;
+
+            QueryOptions queryOptions = new(
+                CommonFileQuery.DefaultQuery,
+                (string[])[".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tiff", ".tif", ".webp", ".heic", ".heif"]
+            );
+            StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
+            IReadOnlyList<StorageFile> files = await query.GetFilesAsync();
+
+            foreach (StorageFile file in files)
+            {
+                BasicProperties props = await file.GetBasicPropertiesAsync();
+                FileItems.Add(new FileListItem(file, props.Size));
+            }
+        }
+        #endregion ファイル
+
+        #region 表示
         #region ファイルリスト
         /// <summary>
         /// ファイルリスト表示部の表示/非表示
         /// </summary>
         [ObservableProperty]
-        public partial bool IsFileListVisible { get; set; } = true;
+        public partial bool IsFileListVisible { get; set; } = false;
 
         /// <summary>
         /// 左ペインに表示する画像ファイルの一覧
@@ -88,30 +113,23 @@ namespace Viewer.ViewModels
         /// </summary>
         [RelayCommand]
         private void ToggleFileList() => IsFileListVisible = !IsFileListVisible;
+        #endregion ファイルリスト
 
+        #region メタデータ
+        /// <summary>
+        /// メタデータ表示部の表示/非表示
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsMetadataVisible { get; set; } = false;
 
         /// <summary>
-        /// 指定フォルダーの画像ファイルを FileItems に読み込む
+        /// メタデータの表示/非表示を切り替える
         /// </summary>
-        private async Task LoadFilesAsync(StorageFolder folder)
-        {
-            FileItems.Clear();
-            SelectedItem = null;
-
-            QueryOptions queryOptions = new(
-                CommonFileQuery.DefaultQuery,
-                (string[])[".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tiff", ".tif", ".webp", ".heic", ".heif"]
-            );
-            StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
-            IReadOnlyList<StorageFile> files = await query.GetFilesAsync();
-
-            foreach (StorageFile file in files)
-            {
-                BasicProperties props = await file.GetBasicPropertiesAsync();
-                FileItems.Add(new FileListItem(file, props.Size));
-            }
-        }
-        #endregion
+        [RelayCommand]
+        private void ToggleMetadata() => IsMetadataVisible = !IsMetadataVisible;
+        #endregion メタデータ
+        #endregion 表示
+        #endregion ヘッダー
 
         #region 画像表示
         /// <summary>
@@ -130,21 +148,7 @@ namespace Viewer.ViewModels
             await bitmap.SetSourceAsync(stream);
             ImageSource = bitmap;
         }
-        #endregion
-
-        #region メタデータ
-        /// <summary>
-        /// メタデータ表示部の表示/非表示
-        /// </summary>
-        [ObservableProperty]
-        public partial bool IsMetadataVisible { get; set; } = true;
-
-        /// <summary>
-        /// メタデータの表示/非表示を切り替える
-        /// </summary>
-        [RelayCommand]
-        private void ToggleMetadata() => IsMetadataVisible = !IsMetadataVisible;
-        #endregion
+        #endregion 画像表示
 
         #region フッター
         /// <summary>
@@ -158,6 +162,6 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         public partial string ImagePath { get; set; } = "画像が選択されていません";
-        #endregion
+        #endregion フッター
     }
 }
