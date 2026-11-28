@@ -1,0 +1,49 @@
+/// <summary>
+/// - UiConstants.cs
+/// - 画面表示に関する定数
+/// </summary>
+
+
+namespace Viewer.Constants
+{
+    /// <summary>
+    /// 画面表示に関する定数
+    /// </summary>
+    public static class UiConstants
+    {
+        /// <summary>
+        /// ウィンドウアイコンのパス
+        /// </summary>
+        public const string AppIconPath = "Assets/AppIcon.ico";
+
+        /// <summary>
+        /// フォルダー未選択時にフッターへ表示する文言
+        /// </summary>
+        public const string NoFolderText = "フォルダーが選択されていません";
+
+        /// <summary>
+        /// 画像未選択時にフッターへ表示する文言
+        /// </summary>
+        public const string NoImageText = "画像が選択されていません";
+
+        /// <summary>
+        /// 比較先フォルダー未選択時にフッターへ表示する文言
+        /// </summary>
+        public const string UnselectedText = "未選択";
+
+        /// <summary>
+        /// 差分削除のダイアログタイトル
+        /// </summary>
+        public const string DiffDeleteTitle = "差分削除";
+
+        /// <summary>
+        /// ダイアログの「閉じる」ボタンの文言
+        /// </summary>
+        public const string CloseButtonLabel = "閉じる";
+
+        /// <summary>
+        /// ダイアログの「キャンセル」ボタンの文言
+        /// </summary>
+        public const string CancelButtonLabel = "キャンセル";
+    }
+}

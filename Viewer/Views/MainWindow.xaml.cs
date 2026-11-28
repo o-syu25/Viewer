@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Input;
 
 using Viewer.ViewModels;
 
+using static Viewer.Constants.UiConstants;
+
 
 namespace Viewer.Views
 {
@@ -36,7 +38,7 @@ namespace Viewer.Views
             SetTitleBar(AppTitleBar);
 
             // ウィンドウアイコンを設定する
-            AppWindow.SetIcon("Assets/AppIcon.ico");
+            AppWindow.SetIcon(AppIconPath);
 
             // キーボード操作をウィンドウ全体で受け取る
             Content.KeyDown += OnKeyDownHandler;
