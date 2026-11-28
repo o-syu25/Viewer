@@ -67,7 +67,24 @@ namespace Viewer.ViewModels
             foreach (StorageFile file in files)
             {
                 BasicProperties props = await file.GetBasicPropertiesAsync();
-                FileItems.Add(new FileListItem(file, props.Size));
+
+                // サムネイルを取得 (リスト表示用)
+                BitmapImage? thumbnail = null;
+                try
+                {
+                    using var thumb = await file.GetThumbnailAsync(ThumbnailMode.PicturesView, 96);
+                    if (thumb is not null)
+                    {
+                        thumbnail = new BitmapImage();
+                        await thumbnail.SetSourceAsync(thumb);
+                    }
+                }
+                catch
+                {
+                    // サムネイル取得失敗時は null のまま (プレースホルダー表示)
+                }
+
+                FileItems.Add(new FileListItem(file, props.Size, thumbnail));
             }
 
             // 先頭の画像を自動選択して中央に表示する
@@ -107,11 +124,19 @@ namespace Viewer.ViewModels
             {
                 ImageSource = null;
                 ImagePath = "画像が選択されていません";
+                MetaDateTaken = "-";
+                MetaCamera = "-";
+                MetaIso = "-";
+                MetaExposure = "-";
+                MetaFNumber = "-";
+                MetaWidth = "-";
+                MetaHeight = "-";
                 return;
             }
 
             ImagePath = value.File.Path;
             _ = LoadImageAsync(value.File);
+            _ = LoadMetadataAsync(value.File);
         }
 
 
@@ -128,6 +153,78 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         public partial bool IsMetadataVisible { get; set; } = false;
+
+        /// <summary>選択中画像の撮影日時</summary>
+        [ObservableProperty]
+        public partial string MetaDateTaken { get; set; } = "-";
+
+        /// <summary>選択中画像のカメラ (メーカー + モデル)</summary>
+        [ObservableProperty]
+        public partial string MetaCamera { get; set; } = "-";
+
+        /// <summary>選択中画像のISO感度</summary>
+        [ObservableProperty]
+        public partial string MetaIso { get; set; } = "-";
+
+        /// <summary>選択中画像の露光時間</summary>
+        [ObservableProperty]
+        public partial string MetaExposure { get; set; } = "-";
+
+        /// <summary>選択中画像のF値</summary>
+        [ObservableProperty]
+        public partial string MetaFNumber { get; set; } = "-";
+
+        /// <summary>選択中画像の幅 (px)</summary>
+        [ObservableProperty]
+        public partial string MetaWidth { get; set; } = "-";
+
+        /// <summary>選択中画像の高さ (px)</summary>
+        [ObservableProperty]
+        public partial string MetaHeight { get; set; } = "-";
+
+        /// <summary>
+        /// StorageFile から画像メタデータを読み込んで表示する
+        /// </summary>
+        private async Task LoadMetadataAsync(StorageFile file)
+        {
+            ImageProperties imgProps = await file.Properties.GetImagePropertiesAsync();
+
+            // ImageProperties で取れる項目
+            MetaDateTaken = imgProps.DateTaken.Offset != default
+                ? imgProps.DateTaken.ToString("yyyy/MM/dd HH:mm:ss")
+                : "-";
+
+            string maker = imgProps.CameraManufacturer ?? "";
+            string model = imgProps.CameraModel ?? "";
+            MetaCamera = string.IsNullOrEmpty(maker) && string.IsNullOrEmpty(model)
+                ? "-"
+                : $"{maker} {model}".Trim();
+
+            MetaWidth  = imgProps.Width  > 0 ? imgProps.Width.ToString()  : "-";
+            MetaHeight = imgProps.Height > 0 ? imgProps.Height.ToString() : "-";
+
+            // ISO / 露光時間 / F値 はシステムプロパティから取得
+            const string keyIso      = "System.Photo.ISOSpeed";
+            const string keyExposure = "System.Photo.ExposureTime";
+            const string keyFNumber  = "System.Photo.FNumber";
+            var extra = await file.Properties.RetrievePropertiesAsync(
+                (string[])[keyIso, keyExposure, keyFNumber]);
+
+            if (extra.TryGetValue(keyIso, out object? isoObj) && isoObj is ushort iso && iso > 0)
+                MetaIso = iso.ToString();
+            else
+                MetaIso = "-";
+
+            if (extra.TryGetValue(keyExposure, out object? expObj) && expObj is double exp && exp > 0)
+                MetaExposure = exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp:0.##} 秒";
+            else
+                MetaExposure = "-";
+
+            if (extra.TryGetValue(keyFNumber, out object? fnObj) && fnObj is double fn && fn > 0)
+                MetaFNumber = $"F{fn:0.##}";
+            else
+                MetaFNumber = "-";
+        }
 
         /// <summary>
         /// メタデータの表示/非表示を切り替える
