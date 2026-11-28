@@ -155,6 +155,26 @@ namespace Viewer.ViewModels
             await bitmap.SetSourceAsync(stream);
             ImageSource = bitmap;
         }
+
+        /// <summary>
+        /// 前の画像に移動する（上矢印・左矢印キー）
+        /// </summary>
+        public void SelectPrevious()
+        {
+            if (FileItems.Count == 0 || SelectedItem is null) return;
+            int index = FileItems.IndexOf(SelectedItem);
+            if (index > 0) SelectedItem = FileItems[index - 1];
+        }
+
+        /// <summary>
+        /// 次の画像に移動する（下矢印・右矢印キー）
+        /// </summary>
+        public void SelectNext()
+        {
+            if (FileItems.Count == 0 || SelectedItem is null) return;
+            int index = FileItems.IndexOf(SelectedItem);
+            if (index < FileItems.Count - 1) SelectedItem = FileItems[index + 1];
+        }
         #endregion 画像表示
 
         #region フッター
