@@ -10,6 +10,14 @@
 #   3. Release / win-x64 で MSIX パッケージをビルドして署名する
 # 出力先: artifacts フォルダー
 # インストール方法は docs/インストール.md を参照。
+#
+# 修正点 (2026-11-28、元の tools/build-package.ps1 に対する最小限の差分):
+#   - dotnet publish の直後に $LASTEXITCODE を確認する。
+#     $ErrorActionPreference = 'Stop' は PowerShell コマンドレットの
+#     エラーには効くが、dotnet のような外部コマンドの非ゼロ終了コード
+#     ではスクリプトを止めないため、元のままではビルド失敗時にも
+#     「完了」と表示されてしまう。
+#   - artifacts に .msix / .msixbundle が実際にできたか確認する。
 
 $ErrorActionPreference = 'Stop'
 
@@ -31,6 +39,7 @@ if (-not $cert) {
         -CertStoreLocation 'Cert:\CurrentUser\My' `
         -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
 }
+
 Write-Host "証明書の拇印: $($cert.Thumbprint)"
 
 # --- 2. 公開証明書の書き出し (インストール先 PC で信頼するために使う) ---
@@ -43,6 +52,17 @@ dotnet publish $project -c Release -r win-x64 `
     -p:PackageCertificateThumbprint=$($cert.Thumbprint) `
     -p:AppxPackageDir="$artifacts\"
 
+# dotnet は外部コマンドのため、失敗しても $ErrorActionPreference では止まらない。
+# 終了コードを自分で確認し、失敗時は「完了」と表示せずに止める。
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet publish が失敗しました (終了コード: $LASTEXITCODE)。artifacts に .msix は出力されていません。"
+}
+
+$package = Get-ChildItem $artifacts -Filter *.msix* | Select-Object -First 1
+if (-not $package) {
+    throw "dotnet publish は終了しましたが、artifacts に .msix / .msixbundle が見つかりませんでした。"
+}
+
 Write-Host ''
-Write-Host "完了: $artifacts に .msix と Viewer.cer が出力されました。"
+Write-Host "完了: $artifacts に $($package.Name) と Viewer.cer が出力されました。"
 Write-Host 'インストール方法は docs/インストール.md を参照してください。'
