@@ -3,7 +3,6 @@
 /// - MainWindowのViewModel
 /// </summary>
 
-using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
@@ -13,8 +12,6 @@ using Windows.Storage.Streams;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-
-using Viewer.Models;
 
 namespace Viewer.ViewModels
 {
@@ -85,10 +82,6 @@ namespace Viewer.ViewModels
         #endregion ファイル
 
         #region 表示
-        #region ファイルリスト
-        // ファイルリスト機能は削除済み (ファイルナビゲーションは _files で内部管理)
-        #endregion ファイルリスト
-
         #region メタデータ
         /// <summary>
         /// メタデータ表示部の表示/非表示
@@ -160,7 +153,7 @@ namespace Viewer.ViewModels
             // ファイル名・ファイルサイズ
             MetaFileName = file.Name;
             BasicProperties basicProps = await file.GetBasicPropertiesAsync();
-            MetaFileSize = FileListItem.FormatSizePublic(basicProps.Size);
+            MetaFileSize = FormatSize(basicProps.Size);
 
             // 撮影日時・カメラ・画像サイズ (ImageProperties から取得)
             ImageProperties imgProps = await file.Properties.GetImagePropertiesAsync();
@@ -227,6 +220,19 @@ namespace Viewer.ViewModels
                 MetaFNumber = "-";
             }
         }
+
+
+        /// <summary>
+        /// バイト数を B / KB / MB の表示用文字列に変換する
+        /// </summary>
+        /// <param name="bytes">ファイルサイズ (バイト)</param>
+        /// <returns>整形後の文字列</returns>
+        private static string FormatSize(ulong bytes) => bytes switch
+        {
+            >= 1024 * 1024 => $"{bytes / (1024.0 * 1024):0.0} MB",
+            >= 1024        => $"{bytes / 1024.0:0.0} KB",
+            _              => $"{bytes} B",
+        };
 
 
         /// <summary>
