@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Input;
 using Viewer.ViewModels;
 
 namespace Viewer.Views
@@ -18,6 +19,35 @@ namespace Viewer.Views
             SetTitleBar(AppTitleBar);
 
             AppWindow.SetIcon("Assets/AppIcon.ico");
+
+            // キーボード操作をウィンドウ全体で受け取る
+            Content.KeyDown += OnKeyDownHandler;
+        }
+
+        /// <summary>
+        /// 矢印キーで前後の画像に移動、Deleteキーでゴミ箱に移動する
+        /// </summary>
+        private void OnKeyDownHandler(object sender, KeyRoutedEventArgs e)
+        {
+            switch (e.Key)
+            {
+                case Windows.System.VirtualKey.Up:
+                case Windows.System.VirtualKey.Left:
+                    ViewModel.SelectPrevious();
+                    e.Handled = true;
+                    break;
+
+                case Windows.System.VirtualKey.Down:
+                case Windows.System.VirtualKey.Right:
+                    ViewModel.SelectNext();
+                    e.Handled = true;
+                    break;
+
+                case Windows.System.VirtualKey.Delete:
+                    _ = ViewModel.DeleteSelectedAsync();
+                    e.Handled = true;
+                    break;
+            }
         }
     }
 }

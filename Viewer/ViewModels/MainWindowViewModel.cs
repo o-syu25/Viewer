@@ -175,6 +175,28 @@ namespace Viewer.ViewModels
             int index = FileItems.IndexOf(SelectedItem);
             if (index < FileItems.Count - 1) SelectedItem = FileItems[index + 1];
         }
+
+        /// <summary>
+        /// 現在選択中の画像をゴミ箱に移動してリストを更新する（Deleteキー）
+        /// </summary>
+        public async Task DeleteSelectedAsync()
+        {
+            if (SelectedItem is null) return;
+
+            int index = FileItems.IndexOf(SelectedItem);
+            FileListItem target = SelectedItem;
+
+            // 削除前に次に表示する項目を決める
+            FileListItem? next = FileItems.Count > 1
+                ? FileItems[index < FileItems.Count - 1 ? index + 1 : index - 1]
+                : null;
+
+            // ゴミ箱へ移動（StorageDeleteOption.Default = ゴミ箱）
+            await target.File.DeleteAsync(StorageDeleteOption.Default);
+
+            FileItems.Remove(target);
+            SelectedItem = next;
+        }
         #endregion 画像表示
 
         #region フッター
