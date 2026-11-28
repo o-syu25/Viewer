@@ -1,32 +1,28 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+/// <summary>
+/// - MainWindowViewModel.cs
+/// - MainWindowのViewModel
+/// </summary>
+
 using Windows.Storage;
 using Windows.Storage.Pickers;
 
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+
 namespace Viewer.ViewModels
 {
+    /// <summary>
+    /// MainWindowのViewModel
+    /// </summary>
     public partial class MainWindowViewModel : ObservableObject
     {
+        #region ヘッダー
         /// <summary>
         /// 現在開いている画像フォルダのパス
         /// </summary>
         [ObservableProperty]
         public partial string FolderPath { get; set; } = "フォルダーが選択されていません";
-
-        /// <summary>
-        /// メタデータ表示部の表示/非表示
-        /// </summary>
-        [ObservableProperty]
-        public partial bool IsMetadataVisible { get; set; } = true;
-
-        /// <summary>
-        /// ヘッダーの「メタデータ」ボタンで表示/非表示を切り替える
-        /// </summary>
-        [RelayCommand]
-        private void ToggleMetadata()
-        {
-            IsMetadataVisible = !IsMetadataVisible;
-        }
 
 
         /// <summary>
@@ -48,5 +44,42 @@ namespace Viewer.ViewModels
                 FolderPath = folder.Path;
             }
         }
+        #endregion
+
+        #region ファイルリスト
+        /// <summary>
+        /// ファイルリスト表示部の表示/非表示
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsFileListVisible { get; set; } = true;
+
+
+        /// <summary>
+        /// ヘッダーの「ファイル」ボタンで表示/非表示を切り替える
+        /// </summary>
+        [RelayCommand]
+        private void ToggleFileList()
+        {
+            IsFileListVisible = !IsFileListVisible;
+        }
+        #endregion
+
+        #region メタデータ
+        /// <summary>
+        /// メタデータ表示部の表示/非表示
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsMetadataVisible { get; set; } = true;
+
+
+        /// <summary>
+        /// ヘッダーの「メタデータ」ボタンで表示/非表示を切り替える
+        /// </summary>
+        [RelayCommand]
+        private void ToggleMetadata()
+        {
+            IsMetadataVisible = !IsMetadataVisible;
+        }
+        #endregion
     }
 }
