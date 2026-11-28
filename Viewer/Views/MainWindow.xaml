@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Viewer.Views"
+    xmlns:models="using:Viewer.Models"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="Viewer"
     mc:Ignorable="d">
@@ -24,24 +25,129 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
-            <TextBlock
-                Text="{x:Bind ViewModel.Greeting, Mode=OneWay}"
-                Style="{StaticResource TitleTextBlockStyle}" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
-                <Button Command="{x:Bind ViewModel.IncrementCommand}">
-                    <FontIcon Glyph="&#xE710;" FontSize="14" />
-                </Button>
+        <!-- 3ペイン: 左=ファイルリスト / 中=画像 / 右=メタデータ -->
+        <Grid Grid.Row="1" ColumnSpacing="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="300" />
+            </Grid.ColumnDefinitions>
+            <Grid.Resources>
+                <x:Double x:Key="PaneWidthMin">180</x:Double>
+            </Grid.Resources>
+
+            <!-- 左: サムネイル付きファイルリスト -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
                 <TextBlock
-                    Text="{x:Bind ViewModel.Counter, Mode=OneWay}"
-                    VerticalAlignment="Center"
-                    MinWidth="40"
-                    TextAlignment="Center"
+                    Text="ファイル"
+                    Margin="12,12,12,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <Button Command="{x:Bind ViewModel.DecrementCommand}">
-                    <FontIcon Glyph="&#xE738;" FontSize="14" />
-                </Button>
-            </StackPanel>
-        </StackPanel>
+
+                <ListView Grid.Row="1" SelectionMode="Single" IsItemClickEnabled="True">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:FileListItem">
+                            <StackPanel Orientation="Horizontal" Spacing="10" Padding="4">
+                                <!-- サムネイル (プレースホルダー) -->
+                                <Border
+                                    Width="44"
+                                    Height="44"
+                                    CornerRadius="4"
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1">
+                                    <FontIcon
+                                        Glyph="&#xE722;"
+                                        FontSize="20"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Border>
+                                <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock
+                                        Text="{x:Bind FileName, Mode=OneTime}"
+                                        TextTrimming="CharacterEllipsis"
+                                        Style="{StaticResource BodyTextBlockStyle}" />
+                                    <TextBlock
+                                        Text="{x:Bind FileSize, Mode=OneTime}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                    <!-- ダミーデータ (後でViewModelに差し替え) -->
+                    <models:FileListItem FileName="sample_01.jpg" FileSize="2.4 MB" />
+                    <models:FileListItem FileName="sample_02.png" FileSize="1.1 MB" />
+                    <models:FileListItem FileName="photo_003.heic" FileSize="3.8 MB" />
+                    <models:FileListItem FileName="DSC_1284.jpg" FileSize="5.2 MB" />
+                    <models:FileListItem FileName="screenshot_2025-01-15.png" FileSize="820 KB" />
+                </ListView>
+            </Grid>
+
+            <!-- 中: 画像表示 -->
+            <Grid Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}">
+                <Image
+                    x:Name="PreviewImage"
+                    Source="ms-appx:///Assets/Square150x150Logo.png"
+                    Stretch="Uniform"
+                    Margin="16" />
+            </Grid>
+
+            <!-- 右: メタデータ -->
+            <Grid Grid.Column="2" RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock
+                    Text="メタデータ"
+                    Margin="12,12,12,8"
+                    Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                <!-- 区切り線 -->
+                <Border Grid.Row="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="12,0" />
+
+                <!-- ダミーデータ (後でViewModelに差し替え) -->
+                <StackPanel Grid.Row="2" Margin="12,8" Spacing="14">
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="ファイル名" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="sample_01.jpg" TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="サイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="4000 × 3000 px" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="ファイルサイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="2.4 MB (2,516,582 バイト)" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="撮影日時" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="2025/01/15 14:32:07" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="カメラ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="Canon EOS R6 Mark II" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="ISO" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="400" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="露光時間" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="1/250 秒" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" Spacing="2">
+                        <TextBlock Text="F値" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="F2.8" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>
