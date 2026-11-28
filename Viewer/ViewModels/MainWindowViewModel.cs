@@ -17,20 +17,23 @@ namespace Viewer.ViewModels
     /// </summary>
     public partial class MainWindowViewModel : ObservableObject
     {
-        #region フッター
-        /// <summary>
-        /// フッターに表示する現在選択中の画像パス
-        /// </summary>
-        [ObservableProperty]
-        public partial string ImagePath { get; set; } = "画像が選択されていません";
-        #endregion
-
         #region ヘッダー
+        #region ファイルリスト
         /// <summary>
-        /// 現在開いている画像フォルダのパス
+        /// ファイルリスト表示部の表示/非表示
         /// </summary>
         [ObservableProperty]
-        public partial string FolderPath { get; set; } = "フォルダーが選択されていません";
+        public partial bool IsFileListVisible { get; set; } = true;
+
+
+        /// <summary>
+        /// ヘッダーの「ファイル」ボタンで表示/非表示を切り替える
+        /// </summary>
+        [RelayCommand]
+        private void ToggleFileList()
+        {
+            IsFileListVisible = !IsFileListVisible;
+        }
 
 
         /// <summary>
@@ -54,25 +57,7 @@ namespace Viewer.ViewModels
         }
         #endregion
 
-        #region ファイルリスト
-        /// <summary>
-        /// ファイルリスト表示部の表示/非表示
-        /// </summary>
-        [ObservableProperty]
-        public partial bool IsFileListVisible { get; set; } = true;
-
-
-        /// <summary>
-        /// ヘッダーの「ファイル」ボタンで表示/非表示を切り替える
-        /// </summary>
-        [RelayCommand]
-        private void ToggleFileList()
-        {
-            IsFileListVisible = !IsFileListVisible;
-        }
-        #endregion
-
-        #region メタデータ
+        #region メタデータリスト
         /// <summary>
         /// メタデータ表示部の表示/非表示
         /// </summary>
@@ -88,6 +73,24 @@ namespace Viewer.ViewModels
         {
             IsMetadataVisible = !IsMetadataVisible;
         }
+        #endregion
+        #endregion
+
+        #region メイン
+        #endregion
+
+        #region フッター
+        /// <summary>
+        /// 現在開いている画像フォルダのパス
+        /// </summary>
+        [ObservableProperty]
+        public partial string FolderPath { get; set; } = "フォルダーが選択されていません";
+
+        /// <summary>
+        /// フッターに表示する現在選択中の画像パス
+        /// </summary>
+        [ObservableProperty]
+        public partial string ImagePath { get; set; } = "画像が選択されていません";
         #endregion
     }
 }
