@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Viewer (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Viewer (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
