@@ -19,6 +19,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <TitleBar x:Name="AppTitleBar" Title="Viewer">
@@ -27,44 +28,34 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- ヘッダー: フォルダー選択・メタデータ切替 -->
-        <Grid Grid.Row="1" ColumnSpacing="8" Padding="12,8" Background="{ThemeResource LayerFillColorDefaultBrush}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Button Command="{x:Bind ViewModel.PickFolderCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE838;" FontSize="14" />
-                    <TextBlock Text="フォルダーを開く" />
-                </StackPanel>
-            </Button>
-
-            <Button Grid.Column="1" Command="{x:Bind ViewModel.ToggleFileListCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE8B7;" FontSize="14" />
-                    <TextBlock Text="ファイル" />
-                </StackPanel>
-            </Button>
-
-            <Button Grid.Column="2" Command="{x:Bind ViewModel.ToggleMetadataCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE946;" FontSize="14" />
-                    <TextBlock Text="メタデータ" />
-                </StackPanel>
-            </Button>
-
-            <TextBlock
-                Grid.Column="3"
-                Text="{x:Bind ViewModel.FolderPath, Mode=OneWay}"
-                VerticalAlignment="Center"
-                TextTrimming="CharacterEllipsis"
-                Style="{StaticResource BodyTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </Grid>
+        <!-- ヘッダー: メニューバー -->
+        <MenuBar Grid.Row="1" HorizontalAlignment="Left">
+            <MenuBarItem Title="ファイル">
+                <MenuFlyoutItem
+                    Text="フォルダーを開く"
+                    Command="{x:Bind ViewModel.PickFolderCommand}">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE838;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+            </MenuBarItem>
+            <MenuBarItem Title="表示">
+                <MenuFlyoutItem
+                    Text="ファイルリストの表示/非表示"
+                    Command="{x:Bind ViewModel.ToggleFileListCommand}">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem
+                    Text="メタデータの表示/非表示"
+                    Command="{x:Bind ViewModel.ToggleMetadataCommand}">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE946;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+            </MenuBarItem>
+        </MenuBar>
 
         <!-- 3ペイン: 左=ファイルリスト / 中=画像 / 右=メタデータ -->
         <Grid Grid.Row="2" ColumnSpacing="1">
