@@ -24,11 +24,24 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!--
-            The Frame hosts pages for your application content. Add your UI to
-            MainPage.xaml rather than here so you can use Page features such as
-            navigation events and the Loaded lifecycle.
-        -->
-        <Frame x:Name="RootFrame" Grid.Row="1" />
+        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+            <TextBlock
+                Text="{x:Bind ViewModel.Greeting, Mode=OneWay}"
+                Style="{StaticResource TitleTextBlockStyle}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Button Command="{x:Bind ViewModel.IncrementCommand}">
+                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                </Button>
+                <TextBlock
+                    Text="{x:Bind ViewModel.Counter, Mode=OneWay}"
+                    VerticalAlignment="Center"
+                    MinWidth="40"
+                    TextAlignment="Center"
+                    Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Button Command="{x:Bind ViewModel.DecrementCommand}">
+                    <FontIcon Glyph="&#xE738;" FontSize="14" />
+                </Button>
+            </StackPanel>
+        </StackPanel>
     </Grid>
 </Window>

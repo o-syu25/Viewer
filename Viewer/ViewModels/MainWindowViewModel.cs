@@ -3,18 +3,13 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Viewer.ViewModels
 {
-    /// <summary>
-    /// Sample ViewModel using CommunityToolkit.Mvvm source generators.
-    /// Uses <see cref="ObservableProperty"/> for change notification and
-    /// <see cref="RelayCommand"/> for command binding.
-    /// </summary>
-    public partial class MainPageViewModel : ObservableObject
+    public partial class MainWindowViewModel : ObservableObject
     {
         [ObservableProperty]
-        private string _greeting = "Hello, WinUI!";
+        public partial string Greeting { get; set; } = "Hello, WinUI!";
 
         [ObservableProperty]
-        private int _counter;
+        public partial int Counter { get; set; }
 
         [RelayCommand]
         private void Increment()
