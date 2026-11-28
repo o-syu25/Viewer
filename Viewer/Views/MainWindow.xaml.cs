@@ -24,6 +24,11 @@ namespace Viewer.Views
         /// </summary>
         public MainWindowViewModel ViewModel { get; } = new();
 
+        /// <summary>
+        /// 開いているリネームウィンドウ (開いていない場合は null)
+        /// </summary>
+        private RenameWindow? _renameWindow;
+
 
         /// <summary>
         /// コンストラクタ
@@ -42,6 +47,62 @@ namespace Viewer.Views
 
             // キーボード操作をウィンドウ全体で受け取る
             Content.KeyDown += OnKeyDownHandler;
+
+            // メインウィンドウを閉じるときに、リネームウィンドウも閉じる
+            Closed += OnMainWindowClosed;
+        }
+
+
+        /// <summary>
+        /// 「リネーム」メニューの「ファイル名の一括変更」が押されたときにリネームウィンドウを開く
+        /// 既に開いている場合は、新しく開かずに前面へ出す
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">イベント引数</param>
+        private void OnRenameMenuClick(object sender, RoutedEventArgs e)
+        {
+            if (_renameWindow is not null)
+            {
+                _renameWindow.Activate();
+                return;
+            }
+
+            _renameWindow = new RenameWindow();
+            _renameWindow.ViewModel.Renamed += OnRenamed;
+            _renameWindow.Closed += OnRenameWindowClosed;
+            _renameWindow.Activate();
+        }
+
+
+        /// <summary>
+        /// リネームが成功したときに、現在開いているフォルダーであれば画像の一覧を読み込み直す
+        /// </summary>
+        /// <param name="folderPath">リネームしたフォルダーのパス</param>
+        private void OnRenamed(string folderPath)
+        {
+            _ = ViewModel.ReloadIfCurrentFolderAsync(folderPath);
+        }
+
+
+        /// <summary>
+        /// リネームウィンドウが閉じられたときに、保持している参照を破棄する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnRenameWindowClosed(object sender, WindowEventArgs args)
+        {
+            _renameWindow = null;
+        }
+
+
+        /// <summary>
+        /// メインウィンドウが閉じられるときに、開いているリネームウィンドウを閉じる
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnMainWindowClosed(object sender, WindowEventArgs args)
+        {
+            _renameWindow?.Close();
         }
 
 

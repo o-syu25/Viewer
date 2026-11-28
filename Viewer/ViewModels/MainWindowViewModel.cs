@@ -125,6 +125,23 @@ namespace Viewer.ViewModels
             IsFolderLoaded = true;
             await showFirstTask;
         }
+
+
+        /// <summary>
+        /// リネームしたフォルダーが現在開いているフォルダーと同じ場合に、画像の一覧を読み込み直す
+        /// </summary>
+        /// <param name="folderPath">リネームしたフォルダーのパス</param>
+        public async Task ReloadIfCurrentFolderAsync(string folderPath)
+        {
+            // 現在開いているフォルダー以外の場合は何もしない
+            if (_currentFolder is null
+                || !string.Equals(_currentFolder.Path, folderPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            await LoadFilesAsync(_currentFolder);
+        }
         #endregion ファイル
 
         #region 表示

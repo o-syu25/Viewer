@@ -1,0 +1,571 @@
+/// <summary>
+/// - RenameViewModel.cs
+/// - RenameWindowのViewModel
+/// </summary>
+
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using Viewer.Models;
+
+using static Viewer.Constants.FileConstants;
+using static Viewer.Constants.RenameConstants;
+using static Viewer.Constants.UiConstants;
+
+
+namespace Viewer.ViewModels
+{
+    /// <summary>
+    /// リネームウィンドウのViewModel
+    /// フォルダー内のファイル名を「置き換え」または「任意の文字列 + 連番」で一括変更する
+    /// </summary>
+    public partial class RenameViewModel : ObservableObject
+    {
+        #region フォルダー
+        /// <summary>
+        /// フォルダー選択ダイアログの表示に使うウィンドウハンドル
+        /// </summary>
+        private readonly nint _windowHandle;
+
+        /// <summary>
+        /// 選択されたフォルダー
+        /// </summary>
+        private StorageFolder? _folder;
+
+        /// <summary>
+        /// リネーム対象のファイル (画像と ARW)
+        /// </summary>
+        private readonly List<StorageFile> _targetFiles = [];
+
+        /// <summary>
+        /// フォルダー内に存在するすべてのファイル名 (対象外のファイルを含む。大文字小文字を区別しない)
+        /// </summary>
+        private readonly HashSet<string> _existingNames = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// リネームを実行中か
+        /// </summary>
+        private bool _isBusy = false;
+
+        /// <summary>
+        /// 選択中のフォルダーのパス
+        /// </summary>
+        [ObservableProperty]
+        public partial string FolderPath { get; set; } = NoFolderText;
+
+
+        /// <summary>
+        /// コンストラクタ
+        /// </summary>
+        /// <param name="windowHandle">フォルダー選択ダイアログの表示に使うウィンドウハンドル</param>
+        public RenameViewModel(nint windowHandle)
+        {
+            _windowHandle = windowHandle;
+            UpdatePreview();
+        }
+
+
+        /// <summary>
+        /// 「フォルダーを選択」が押されたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private async Task PickFolderAsync()
+        {
+            FolderPicker picker = new();
+            picker.FileTypeFilter.Add(FolderPickerFilterAll);
+
+            // 初期表示位置をピクチャーライブラリにする
+            picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
+
+            // WinUI 3 では InitializeWithWindow が必要 (このウィンドウのハンドルを渡す)
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, _windowHandle);
+
+            // キャンセルされた場合は何もしない
+            StorageFolder? folder = await picker.PickSingleFolderAsync();
+            if (folder is null)
+            {
+                return;
+            }
+
+            _folder = folder;
+            FolderPath = folder.Path;
+            ResultText = string.Empty;
+            await LoadFolderAsync();
+        }
+
+
+        /// <summary>
+        /// 選択中のフォルダー直下のファイルを読み込み、プレビューを更新する
+        /// </summary>
+        private async Task LoadFolderAsync()
+        {
+            _targetFiles.Clear();
+            _existingNames.Clear();
+
+            if (_folder is not null)
+            {
+                IReadOnlyList<StorageFile> files = await _folder.GetFilesAsync();
+                foreach (StorageFile file in files)
+                {
+                    // 同名ファイルの上書きを防ぐため、対象外のファイルも含めて名前を控える
+                    _existingNames.Add(file.Name);
+                    if (IsTargetExtension(Path.GetExtension(file.Name)))
+                    {
+                        _targetFiles.Add(file);
+                    }
+                }
+            }
+
+            UpdatePreview();
+        }
+
+
+        /// <summary>
+        /// リネーム対象の拡張子 (画像と ARW) かどうかを返す (大文字小文字は区別しない)
+        /// </summary>
+        /// <param name="extension">拡張子 (例: ".jpg")</param>
+        /// <returns>対象であれば true</returns>
+        private static bool IsTargetExtension(string extension)
+        {
+            if (extension.Equals(ArwExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            foreach (string target in ImageExtensions)
+            {
+                if (extension.Equals(target, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        #endregion フォルダー
+
+        #region 変更方法
+        /// <summary>
+        /// 変更方法のインデックス (0: 置き換え / 1: 任意の文字列 + 連番)
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsReplaceMode))]
+        [NotifyPropertyChangedFor(nameof(IsSequenceMode))]
+        public partial int ModeIndex { get; set; } = ReplaceModeIndex;
+
+        /// <summary>
+        /// 変更方法が「置き換え」か
+        /// </summary>
+        public bool IsReplaceMode => ModeIndex == ReplaceModeIndex;
+
+        /// <summary>
+        /// 変更方法が「任意の文字列 + 連番」か
+        /// </summary>
+        public bool IsSequenceMode => ModeIndex == SequenceModeIndex;
+
+        /// <summary>
+        /// 置き換え: 検索する文字列
+        /// </summary>
+        [ObservableProperty]
+        public partial string FindText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 置き換え: 置換後の文字列
+        /// </summary>
+        [ObservableProperty]
+        public partial string ReplaceText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 置き換え: 大文字小文字を区別しないか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsIgnoreCase { get; set; } = true;
+
+        /// <summary>
+        /// 連番: ファイル名の先頭に付ける任意の文字列
+        /// </summary>
+        [ObservableProperty]
+        public partial string Prefix { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 連番: 開始番号
+        /// </summary>
+        [ObservableProperty]
+        public partial double StartNumber { get; set; } = DefaultStartNumber;
+
+        /// <summary>
+        /// 連番: 桁数 (足りない桁は 0 で埋める)
+        /// </summary>
+        [ObservableProperty]
+        public partial double Digits { get; set; } = DefaultDigits;
+        #endregion 変更方法
+
+        #region プレビュー
+        /// <summary>
+        /// 変更前後のファイル名の一覧 (プレビュー)
+        /// </summary>
+        public ObservableCollection<RenameItem> PreviewItems { get; } = [];
+
+        /// <summary>
+        /// 対象件数・変更件数・エラー件数の表示
+        /// </summary>
+        [ObservableProperty]
+        public partial string SummaryText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// リネームを実行できるか (変更があり、エラーが無く、実行中でない)
+        /// </summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(ExecuteRenameCommand))]
+        public partial bool CanRename { get; set; } = false;
+
+
+        /// <summary>
+        /// プロパティが変更されたときに、入力に関わるものであればプレビューを更新する
+        /// </summary>
+        /// <param name="e">変更されたプロパティの情報</param>
+        protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+
+            switch (e.PropertyName)
+            {
+                case nameof(ModeIndex):
+                case nameof(FindText):
+                case nameof(ReplaceText):
+                case nameof(IsIgnoreCase):
+                case nameof(Prefix):
+                case nameof(StartNumber):
+                case nameof(Digits):
+                    UpdatePreview();
+                    break;
+            }
+        }
+
+
+        /// <summary>
+        /// 現在の入力から、変更後のファイル名とその状態を計算してプレビューを更新する
+        /// </summary>
+        private void UpdatePreview()
+        {
+            PreviewItems.Clear();
+
+            // 対象ファイルを名前順 (拡張子を除いた名前 → 拡張子) に並べる
+            List<StorageFile> sortedFiles = [.. _targetFiles];
+            sortedFiles.Sort(CompareByName);
+
+            // 連番の場合は、同じ名前 (JPG と ARW の組) に同じ番号を割り当てる
+            Dictionary<string, int> numberMap = BuildNumberMap(sortedFiles);
+
+            // 変更後の名前を決める
+            List<string> newNames = [];
+            foreach (StorageFile file in sortedFiles)
+            {
+                newNames.Add(CreateNewName(file, numberMap));
+            }
+
+            // 重複・既存名の判定に使う情報を集める
+            HashSet<string> renamedOldNames = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, int> newNameCounts = new(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < sortedFiles.Count; i++)
+            {
+                string oldName = sortedFiles[i].Name;
+                if (!string.Equals(oldName, newNames[i], StringComparison.Ordinal))
+                {
+                    renamedOldNames.Add(oldName);
+                }
+
+                newNameCounts[newNames[i]] = newNameCounts.GetValueOrDefault(newNames[i]) + 1;
+            }
+
+            // プレビューの各行を作成する
+            int changeCount = 0;
+            int errorCount = 0;
+            for (int i = 0; i < sortedFiles.Count; i++)
+            {
+                string status = GetStatus(sortedFiles[i].Name, newNames[i], newNameCounts, renamedOldNames);
+                bool isError = status != StatusRename && status != StatusNoChange;
+                RenameItem item = new(sortedFiles[i], newNames[i], status, isError);
+                PreviewItems.Add(item);
+
+                if (isError)
+                {
+                    errorCount++;
+                }
+                else if (item.HasChange)
+                {
+                    changeCount++;
+                }
+            }
+
+            SummaryText = $"対象 {sortedFiles.Count} 件 / 変更 {changeCount} 件 / エラー {errorCount} 件";
+            CanRename = _folder is not null && !_isBusy && changeCount > 0 && errorCount == 0;
+        }
+
+
+        /// <summary>
+        /// ファイルを「拡張子を除いた名前 → 拡張子」の順で比較する (大文字小文字は区別しない)
+        /// </summary>
+        /// <param name="x">比較するファイル</param>
+        /// <param name="y">比較するファイル</param>
+        /// <returns>比較結果</returns>
+        private static int CompareByName(StorageFile x, StorageFile y)
+        {
+            int result = string.Compare(
+                Path.GetFileNameWithoutExtension(x.Name),
+                Path.GetFileNameWithoutExtension(y.Name),
+                StringComparison.OrdinalIgnoreCase
+            );
+            if (result != 0)
+            {
+                return result;
+            }
+
+            return string.Compare(
+                Path.GetExtension(x.Name),
+                Path.GetExtension(y.Name),
+                StringComparison.OrdinalIgnoreCase
+            );
+        }
+
+
+        /// <summary>
+        /// 連番モードで、拡張子を除いた名前ごとに番号を割り当てる
+        /// 同じ名前のファイル (JPG と ARW の組) には同じ番号を割り当てる
+        /// </summary>
+        /// <param name="sortedFiles">名前順に並べた対象ファイル</param>
+        /// <returns>拡張子を除いた名前と番号の対応 (連番モード以外は空)</returns>
+        private Dictionary<string, int> BuildNumberMap(List<StorageFile> sortedFiles)
+        {
+            Dictionary<string, int> numberMap = new(StringComparer.OrdinalIgnoreCase);
+            if (!IsSequenceMode)
+            {
+                return numberMap;
+            }
+
+            int startNumber = ToInt(StartNumber, DefaultStartNumber, MinStartNumber, int.MaxValue);
+            foreach (StorageFile file in sortedFiles)
+            {
+                string stem = Path.GetFileNameWithoutExtension(file.Name);
+                if (!numberMap.ContainsKey(stem))
+                {
+                    numberMap[stem] = startNumber + numberMap.Count;
+                }
+            }
+
+            return numberMap;
+        }
+
+
+        /// <summary>
+        /// 現在の変更方法に従って、ファイルの変更後の名前を作成する (拡張子は変更しない)
+        /// </summary>
+        /// <param name="file">対象のファイル</param>
+        /// <param name="numberMap">連番モードの番号の対応</param>
+        /// <returns>変更後のファイル名</returns>
+        private string CreateNewName(StorageFile file, Dictionary<string, int> numberMap)
+        {
+            string stem = Path.GetFileNameWithoutExtension(file.Name);
+            string extension = Path.GetExtension(file.Name);
+
+            if (IsSequenceMode)
+            {
+                int digits = ToInt(Digits, DefaultDigits, MinDigits, MaxDigits);
+                string number = numberMap[stem].ToString().PadLeft(digits, PadChar);
+                return Prefix + number + extension;
+            }
+
+            // 検索する文字列が空の場合は何も置き換えない
+            if (string.IsNullOrEmpty(FindText))
+            {
+                return file.Name;
+            }
+
+            StringComparison comparison = IsIgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            return stem.Replace(FindText, ReplaceText, comparison) + extension;
+        }
+
+
+        /// <summary>
+        /// 変更後の名前の状態 (変更・変更なし・エラー) を判定する
+        /// </summary>
+        /// <param name="oldName">変更前のファイル名</param>
+        /// <param name="newName">変更後のファイル名</param>
+        /// <param name="newNameCounts">変更後の名前ごとの件数</param>
+        /// <param name="renamedOldNames">名前が変わるファイルの、変更前の名前</param>
+        /// <returns>状態の表示文言</returns>
+        private string GetStatus(
+            string oldName,
+            string newName,
+            Dictionary<string, int> newNameCounts,
+            HashSet<string> renamedOldNames
+        )
+        {
+            if (string.Equals(oldName, newName, StringComparison.Ordinal))
+            {
+                return StatusNoChange;
+            }
+
+            if (string.IsNullOrEmpty(Path.GetFileNameWithoutExtension(newName)))
+            {
+                return StatusEmpty;
+            }
+
+            if (newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                return StatusInvalid;
+            }
+
+            if (newNameCounts[newName] > 1)
+            {
+                return StatusDuplicate;
+            }
+
+            // 既存のファイルと同名になる場合はエラー (そのファイル自身も名前が変わる場合は問題ない)
+            if (_existingNames.Contains(newName) && !renamedOldNames.Contains(newName))
+            {
+                return StatusExists;
+            }
+
+            return StatusRename;
+        }
+
+
+        /// <summary>
+        /// 数値を整数に変換し、範囲内に収める (数値でない場合は既定値を返す)
+        /// </summary>
+        /// <param name="value">変換する数値</param>
+        /// <param name="fallback">数値でない場合の既定値</param>
+        /// <param name="min">下限</param>
+        /// <param name="max">上限</param>
+        /// <returns>範囲内に収めた整数</returns>
+        private static int ToInt(double value, int fallback, int min, int max)
+        {
+            if (double.IsNaN(value))
+            {
+                return fallback;
+            }
+
+            return (int)Math.Clamp(Math.Round(value), min, max);
+        }
+        #endregion プレビュー
+
+        #region 実行
+        /// <summary>
+        /// 実行結果のメッセージ
+        /// </summary>
+        [ObservableProperty]
+        public partial string ResultText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// リネームが成功したときに、対象フォルダーのパスを通知するイベント
+        /// </summary>
+        public event Action<string>? Renamed;
+
+
+        /// <summary>
+        /// 「リネーム実行」が押されたときのコマンド
+        /// すべて成功するか、失敗した場合は元の名前に戻す (一部だけが変更された状態を残さない)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanRename))]
+        private async Task ExecuteRenameAsync()
+        {
+            if (_folder is null)
+            {
+                return;
+            }
+
+            // 変更対象 (エラーが無く、名前が変わるもの) と、失敗時に戻す名前を集める
+            List<(StorageFile File, string NewName)> renamePairs = [];
+            List<(StorageFile File, string NewName)> restorePairs = [];
+            foreach (RenameItem item in PreviewItems)
+            {
+                if (item.HasChange && !item.IsError)
+                {
+                    renamePairs.Add((item.File, item.NewName));
+                    restorePairs.Add((item.File, item.OldName));
+                }
+            }
+
+            if (renamePairs.Count == 0)
+            {
+                return;
+            }
+
+            StorageFolder folder = _folder;
+            _isBusy = true;
+            CanRename = false;
+            ResultText = string.Empty;
+
+            bool isSuccess = false;
+            bool isRestoreFailed = false;
+            try
+            {
+                await RenameAllAsync(renamePairs);
+                isSuccess = true;
+            }
+            catch (Exception)
+            {
+                // 失敗した場合は、変更済みのファイルを含めて元の名前に戻す
+                try
+                {
+                    await RenameAllAsync(restorePairs);
+                }
+                catch (Exception)
+                {
+                    isRestoreFailed = true;
+                }
+            }
+
+            _isBusy = false;
+            if (isSuccess)
+            {
+                ResultText = $"{renamePairs.Count} 件の名前を変更しました。";
+            }
+            else if (isRestoreFailed)
+            {
+                ResultText = RestoreFailedText;
+            }
+            else
+            {
+                ResultText = RenameFailedText;
+            }
+
+            // ディスクの状態を読み直して、プレビューを更新する
+            await LoadFolderAsync();
+
+            if (isSuccess)
+            {
+                Renamed?.Invoke(folder.Path);
+            }
+        }
+
+
+        /// <summary>
+        /// 複数のファイルの名前を、衝突しないように2段階で変更する
+        /// 同名のファイルがある場合は上書きせず、例外を投げる
+        /// </summary>
+        /// <param name="pairs">ファイルと変更後の名前の組</param>
+        private static async Task RenameAllAsync(List<(StorageFile File, string NewName)> pairs)
+        {
+            // 1段階目: 名前の入れ替わりなどによる衝突を避けるため、いったん一時的な名前にする
+            foreach ((StorageFile File, string NewName) pair in pairs)
+            {
+                string tempName = Guid.NewGuid().ToString(GuidFormat) + TempFileSuffix;
+                await pair.File.RenameAsync(tempName, NameCollisionOption.FailIfExists);
+            }
+
+            // 2段階目: 変更後の名前にする
+            foreach ((StorageFile File, string NewName) pair in pairs)
+            {
+                await pair.File.RenameAsync(pair.NewName, NameCollisionOption.FailIfExists);
+            }
+        }
+        #endregion 実行
+    }
+}
