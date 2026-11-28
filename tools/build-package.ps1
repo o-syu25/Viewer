@@ -54,7 +54,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed (exit code: $LASTEXITCODE). No .msix was written to artifacts."
 }
 
-$package = Get-ChildItem $artifacts -Filter *.msix* | Select-Object -First 1
+$package = Get-ChildItem $artifacts -Recurse -Filter *.msix* | Select-Object -First 1
 if (-not $package) {
     throw 'dotnet publish finished, but no .msix / .msixbundle was found in artifacts.'
 }
