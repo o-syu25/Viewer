@@ -51,13 +51,6 @@
             </MenuBarItem>
             <MenuBarItem Title="表示">
                 <MenuFlyoutItem
-                    Text="ファイルリストの表示/非表示"
-                    Command="{x:Bind ViewModel.ToggleFileListCommand}">
-                    <MenuFlyoutItem.Icon>
-                        <FontIcon Glyph="&#xE8B7;" />
-                    </MenuFlyoutItem.Icon>
-                </MenuFlyoutItem>
-                <MenuFlyoutItem
                     Text="メタデータの表示/非表示"
                     Command="{x:Bind ViewModel.ToggleMetadataCommand}">
                     <MenuFlyoutItem.Icon>
@@ -67,79 +60,13 @@
             </MenuBarItem>
         </MenuBar>
 
-        <!-- 2ペイン: 左=ファイルリスト / 中=画像 -->
-        <Grid Grid.Row="2" ColumnSpacing="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <!-- 左: サムネイル付きファイルリスト (IsFileListVisible で表示/非表示) -->
-            <Grid
-                Grid.Column="0"
-                Width="{x:Bind conv:Converters.BoolToFileListWidth(ViewModel.IsFileListVisible), Mode=OneWay}"
-                Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsFileListVisible), Mode=OneWay}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <TextBlock
-                    Text="ファイル"
-                    Margin="12,12,12,8"
-                    Style="{StaticResource BodyStrongTextBlockStyle}" />
-
-                <ListView
-                    Grid.Row="1"
-                    SelectionMode="Single"
-                    IsItemClickEnabled="True"
-                    ItemsSource="{x:Bind ViewModel.FileItems, Mode=OneWay}"
-                    SelectedItem="{x:Bind ViewModel.SelectedItem, Mode=TwoWay}">
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="models:FileListItem">
-                            <StackPanel Orientation="Horizontal" Spacing="10" Padding="4">
-                                <!-- サムネイル (取得できなければFontIconプレースホルダーが見える) -->
-                                <Border
-                                    Width="44"
-                                    Height="44"
-                                    CornerRadius="4"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="1">
-                                    <Grid>
-                                        <FontIcon
-                                            Glyph="&#xE722;"
-                                            FontSize="20"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <Image
-                                            Source="{x:Bind Thumbnail, Mode=OneTime}"
-                                            Stretch="UniformToFill" />
-                                    </Grid>
-                                </Border>
-                                <StackPanel Orientation="Vertical" VerticalAlignment="Center" Spacing="2">
-                                    <TextBlock
-                                        Text="{x:Bind FileName, Mode=OneTime}"
-                                        TextTrimming="CharacterEllipsis"
-                                        Style="{StaticResource BodyTextBlockStyle}" />
-                                    <TextBlock
-                                        Text="{x:Bind FileSize, Mode=OneTime}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </Grid>
-
-            <!-- 中: 画像表示 -->
-            <Grid Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}">
-                <Image
-                    x:Name="PreviewImage"
-                    Source="{x:Bind ViewModel.ImageSource, Mode=OneWay}"
-                    Stretch="Uniform"
-                    Margin="16" />
-            </Grid>
+        <!-- 画像表示 -->
+        <Grid Grid.Row="2" Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <Image
+                x:Name="PreviewImage"
+                Source="{x:Bind ViewModel.ImageSource, Mode=OneWay}"
+                Stretch="Uniform"
+                Margin="16" />
         </Grid>
 
         <!-- フッター: メタデータ・パス -->
@@ -159,7 +86,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="ファイル名" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.SelectedItem.FileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="240" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaFileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="240" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="サイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -172,7 +99,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="ファイルサイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.SelectedItem.FileSize, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaFileSize, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="撮影日時" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

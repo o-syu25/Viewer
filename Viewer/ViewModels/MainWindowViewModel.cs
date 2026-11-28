@@ -39,23 +39,19 @@ namespace Viewer.ViewModels
             WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
 
             StorageFolder? folder = await picker.PickSingleFolderAsync();
-            if (folder is null)
-            {
-                return;
-            }
+            if (folder is null) return;
 
             FolderPath = folder.Path;
             await LoadFilesAsync(folder);
         }
 
-
         /// <summary>
-        /// 指定フォルダーの画像ファイルを FileItems に読み込む
+        /// 指定フォルダーの画像ファイルを _files に読み込む
         /// </summary>
         private async Task LoadFilesAsync(StorageFolder folder)
         {
-            FileItems.Clear();
-            SelectedItem = null;
+            _files.Clear();
+            _currentIndex = -1;
 
             QueryOptions queryOptions = new(
                 CommonFileQuery.DefaultQuery,
@@ -66,85 +62,17 @@ namespace Viewer.ViewModels
 
             foreach (StorageFile file in files)
             {
-                BasicProperties props = await file.GetBasicPropertiesAsync();
-
-                // サムネイルを取得 (リスト表示用)
-                BitmapImage? thumbnail = null;
-                try
-                {
-                    using var thumb = await file.GetThumbnailAsync(ThumbnailMode.PicturesView, 96);
-                    if (thumb is not null)
-                    {
-                        thumbnail = new BitmapImage();
-                        await thumbnail.SetSourceAsync(thumb);
-                    }
-                }
-                catch
-                {
-                    // サムネイル取得失敗時は null のまま (プレースホルダー表示)
-                }
-
-                FileItems.Add(new FileListItem(file, props.Size, thumbnail));
+                _files.Add(file);
             }
 
-            // 先頭の画像を自動選択して中央に表示する
-            if (FileItems.Count > 0)
-            {
-                SelectedItem = FileItems[0];
-            }
+            // 先頭の画像を自動表示する
+            if (_files.Count > 0) await SelectFileAtAsync(0);
         }
         #endregion ファイル
 
         #region 表示
         #region ファイルリスト
-        /// <summary>
-        /// ファイルリスト表示部の表示/非表示
-        /// </summary>
-        [ObservableProperty]
-        public partial bool IsFileListVisible { get; set; } = false;
-
-        /// <summary>
-        /// 左ペインに表示する画像ファイルの一覧
-        /// </summary>
-        public ObservableCollection<FileListItem> FileItems { get; } = [];
-
-        /// <summary>
-        /// 現在選択中のファイルリスト項目
-        /// </summary>
-        [ObservableProperty]
-        public partial FileListItem? SelectedItem { get; set; }
-
-
-        /// <summary>
-        /// SelectedItem 変更時に画像・パスを更新する
-        /// </summary>
-        partial void OnSelectedItemChanged(FileListItem? value)
-        {
-            if (value is null)
-            {
-                ImageSource = null;
-                ImagePath = "画像が選択されていません";
-                MetaDateTaken = "-";
-                MetaCamera = "-";
-                MetaIso = "-";
-                MetaExposure = "-";
-                MetaFNumber = "-";
-                MetaWidth = "-";
-                MetaHeight = "-";
-                return;
-            }
-
-            ImagePath = value.File.Path;
-            _ = LoadImageAsync(value.File);
-            _ = LoadMetadataAsync(value.File);
-        }
-
-
-        /// <summary>
-        /// ファイルリストの表示/非表示を切り替える
-        /// </summary>
-        [RelayCommand]
-        private void ToggleFileList() => IsFileListVisible = !IsFileListVisible;
+        // ファイルリスト機能は削除済み (ファイルナビゲーションは _files で内部管理)
         #endregion ファイルリスト
 
         #region メタデータ
@@ -182,14 +110,25 @@ namespace Viewer.ViewModels
         [ObservableProperty]
         public partial string MetaHeight { get; set; } = "-";
 
+        /// <summary>選択中画像のファイル名</summary>
+        [ObservableProperty]
+        public partial string MetaFileName { get; set; } = "-";
+
+        /// <summary>選択中画像のファイルサイズ</summary>
+        [ObservableProperty]
+        public partial string MetaFileSize { get; set; } = "-";
+
         /// <summary>
         /// StorageFile から画像メタデータを読み込んで表示する
         /// </summary>
         private async Task LoadMetadataAsync(StorageFile file)
         {
+            MetaFileName = file.Name;
+            BasicProperties basicProps = await file.GetBasicPropertiesAsync();
+            MetaFileSize = FileListItem.FormatSizePublic(basicProps.Size);
+
             ImageProperties imgProps = await file.Properties.GetImagePropertiesAsync();
 
-            // ImageProperties で取れる項目
             MetaDateTaken = imgProps.DateTaken.Offset != default
                 ? imgProps.DateTaken.ToString("yyyy/MM/dd HH:mm:ss")
                 : "-";
@@ -203,27 +142,20 @@ namespace Viewer.ViewModels
             MetaWidth  = imgProps.Width  > 0 ? imgProps.Width.ToString()  : "-";
             MetaHeight = imgProps.Height > 0 ? imgProps.Height.ToString() : "-";
 
-            // ISO / 露光時間 / F値 はシステムプロパティから取得
             const string keyIso      = "System.Photo.ISOSpeed";
             const string keyExposure = "System.Photo.ExposureTime";
             const string keyFNumber  = "System.Photo.FNumber";
             var extra = await file.Properties.RetrievePropertiesAsync(
                 (string[])[keyIso, keyExposure, keyFNumber]);
 
-            if (extra.TryGetValue(keyIso, out object? isoObj) && isoObj is ushort iso && iso > 0)
-                MetaIso = iso.ToString();
-            else
-                MetaIso = "-";
+            MetaIso = extra.TryGetValue(keyIso, out object? isoObj) && isoObj is ushort iso && iso > 0
+                ? iso.ToString() : "-";
 
-            if (extra.TryGetValue(keyExposure, out object? expObj) && expObj is double exp && exp > 0)
-                MetaExposure = exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp:0.##} 秒";
-            else
-                MetaExposure = "-";
+            MetaExposure = extra.TryGetValue(keyExposure, out object? expObj) && expObj is double exp && exp > 0
+                ? (exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp:0.##} 秒") : "-";
 
-            if (extra.TryGetValue(keyFNumber, out object? fnObj) && fnObj is double fn && fn > 0)
-                MetaFNumber = $"F{fn:0.##}";
-            else
-                MetaFNumber = "-";
+            MetaFNumber = extra.TryGetValue(keyFNumber, out object? fnObj) && fnObj is double fn && fn > 0
+                ? $"F{fn:0.##}" : "-";
         }
 
         /// <summary>
@@ -236,6 +168,10 @@ namespace Viewer.ViewModels
         #endregion ヘッダー
 
         #region 画像表示
+        // 内部ファイルリスト・インデックス
+        private readonly List<StorageFile> _files = [];
+        private int _currentIndex = -1;
+
         /// <summary>
         /// 中央ペインに表示する画像ソース
         /// </summary>
@@ -254,23 +190,32 @@ namespace Viewer.ViewModels
         }
 
         /// <summary>
+        /// 指定インデックスのファイルを選択して画像・メタデータを更新する
+        /// </summary>
+        private async Task SelectFileAtAsync(int index)
+        {
+            if (index < 0 || index >= _files.Count) return;
+            _currentIndex = index;
+            StorageFile file = _files[index];
+            ImagePath = file.Path;
+            await LoadImageAsync(file);
+            await LoadMetadataAsync(file);
+        }
+
+        /// <summary>
         /// 前の画像に移動する（上矢印・左矢印キー）
         /// </summary>
-        public void SelectPrevious()
+        public async void SelectPrevious()
         {
-            if (FileItems.Count == 0 || SelectedItem is null) return;
-            int index = FileItems.IndexOf(SelectedItem);
-            if (index > 0) SelectedItem = FileItems[index - 1];
+            if (_currentIndex > 0) await SelectFileAtAsync(_currentIndex - 1);
         }
 
         /// <summary>
         /// 次の画像に移動する（下矢印・右矢印キー）
         /// </summary>
-        public void SelectNext()
+        public async void SelectNext()
         {
-            if (FileItems.Count == 0 || SelectedItem is null) return;
-            int index = FileItems.IndexOf(SelectedItem);
-            if (index < FileItems.Count - 1) SelectedItem = FileItems[index + 1];
+            if (_currentIndex < _files.Count - 1) await SelectFileAtAsync(_currentIndex + 1);
         }
 
         /// <summary>
@@ -278,21 +223,28 @@ namespace Viewer.ViewModels
         /// </summary>
         public async Task DeleteSelectedAsync()
         {
-            if (SelectedItem is null) return;
+            if (_currentIndex < 0 || _currentIndex >= _files.Count) return;
 
-            int index = FileItems.IndexOf(SelectedItem);
-            FileListItem target = SelectedItem;
-
-            // 削除前に次に表示する項目を決める
-            FileListItem? next = FileItems.Count > 1
-                ? FileItems[index < FileItems.Count - 1 ? index + 1 : index - 1]
-                : null;
+            StorageFile target = _files[_currentIndex];
+            int nextIndex = _files.Count > 1
+                ? Math.Min(_currentIndex, _files.Count - 2)
+                : -1;
 
             // ゴミ箱へ移動（StorageDeleteOption.Default = ゴミ箱）
-            await target.File.DeleteAsync(StorageDeleteOption.Default);
+            await target.DeleteAsync(StorageDeleteOption.Default);
+            _files.RemoveAt(_currentIndex);
 
-            FileItems.Remove(target);
-            SelectedItem = next;
+            if (nextIndex >= 0)
+                await SelectFileAtAsync(nextIndex);
+            else
+            {
+                _currentIndex = -1;
+                ImageSource = null;
+                ImagePath = "画像が選択されていません";
+                MetaFileName = "-"; MetaFileSize = "-"; MetaDateTaken = "-";
+                MetaCamera = "-"; MetaIso = "-"; MetaExposure = "-";
+                MetaFNumber = "-"; MetaWidth = "-"; MetaHeight = "-";
+            }
         }
 
         /// <summary>

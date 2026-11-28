@@ -33,4 +33,6 @@ public class FileListItem
         >= 1024        => $"{bytes / 1024.0:0.0} KB",
         _              => $"{bytes} B",
     };
+
+    public static string FormatSizePublic(ulong bytes) => FormatSize(bytes);
 }
