@@ -46,6 +46,15 @@
                     </MenuFlyoutItem.Icon>
                     <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
                 </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem
+                    Text="終了"
+                    Command="{x:Bind ViewModel.ExitCommand}">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE7E8;" />
+                    </MenuFlyoutItem.Icon>
+                    <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+W</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                </MenuFlyoutItem>
             </MenuBarItem>
             <MenuBarItem Title="表示">
                 <MenuFlyoutItem

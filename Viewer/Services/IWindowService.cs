@@ -22,5 +22,11 @@ namespace Viewer.Services
         /// リネームウィンドウを開く (既に開いている場合は前面に出す)
         /// </summary>
         void ShowRenameWindow();
+
+
+        /// <summary>
+        /// アプリを終了する (メインウィンドウを閉じ、開いているサブウィンドウもまとめて閉じる)
+        /// </summary>
+        void Exit();
     }
 }

@@ -3,6 +3,7 @@
 /// - MainWindowのコードビハインド
 /// </summary>
 
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 
@@ -48,13 +49,19 @@ namespace Viewer.Views
 
             // キーボード操作をウィンドウ全体で受け取る
             Content.KeyDown += OnKeyDownHandler;
+
+            // 起動時に最大化して表示する
+            if (AppWindow.Presenter is OverlappedPresenter presenter)
+            {
+                presenter.Maximize();
+            }
         }
 
 
         /// <summary>
         /// キー入力のハンドラー
         /// 矢印キーで前後の画像に移動、Deleteキーでゴミ箱に移動する
-        /// Ctrl+O でフォルダー選択ダイアログを開く
+        /// Ctrl+O でフォルダー選択ダイアログを開き、Ctrl+W でアプリを終了する
         /// </summary>
         /// <param name="sender">イベント発生元</param>
         /// <param name="e">キー入力のイベント引数</param>
@@ -70,6 +77,14 @@ namespace Viewer.Views
             if (isCtrlDown && e.Key == Windows.System.VirtualKey.O)
             {
                 ViewModel.PickFolderCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+W: アプリを終了する
+            if (isCtrlDown && e.Key == Windows.System.VirtualKey.W)
+            {
+                ViewModel.ExitCommand.Execute(null);
                 e.Handled = true;
                 return;
             }

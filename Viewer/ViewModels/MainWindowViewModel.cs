@@ -166,6 +166,14 @@ namespace Viewer.ViewModels
         }
         #endregion ファイル
 
+        #region 終了
+        /// <summary>
+        /// ヘッダーメニューの「終了」が押されたとき (Ctrl+W) のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void Exit() => _windowService.Exit();
+        #endregion 終了
+
         #region リネーム
         /// <summary>
         /// ヘッダーメニューの「ファイル名の一括変更」が押されたときのコマンド

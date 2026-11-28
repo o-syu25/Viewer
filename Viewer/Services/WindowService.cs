@@ -17,6 +17,11 @@ namespace Viewer.Services
     public class WindowService : IWindowService
     {
         /// <summary>
+        /// メインウィンドウ (登録前は null)
+        /// </summary>
+        private Window? _mainWindow;
+
+        /// <summary>
         /// 開いているリネームウィンドウ (開いていない場合は null)
         /// </summary>
         private RenameWindow? _renameWindow;
@@ -34,7 +39,18 @@ namespace Viewer.Services
         /// <param name="mainWindow">メインウィンドウ</param>
         public void AttachMainWindow(Window mainWindow)
         {
+            _mainWindow = mainWindow;
             mainWindow.Closed += OnMainWindowClosed;
+        }
+
+
+        /// <summary>
+        /// アプリを終了する (メインウィンドウを閉じ、開いているサブウィンドウもまとめて閉じる)
+        /// </summary>
+        public void Exit()
+        {
+            // メインウィンドウを閉じると OnMainWindowClosed でサブウィンドウも閉じ、アプリが終了する
+            _mainWindow?.Close();
         }
 
 
