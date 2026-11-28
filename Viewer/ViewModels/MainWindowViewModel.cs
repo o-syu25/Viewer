@@ -17,6 +17,14 @@ namespace Viewer.ViewModels
     /// </summary>
     public partial class MainWindowViewModel : ObservableObject
     {
+        #region フッター
+        /// <summary>
+        /// フッターに表示する現在選択中の画像パス
+        /// </summary>
+        [ObservableProperty]
+        public partial string ImagePath { get; set; } = "画像が選択されていません";
+        #endregion
+
         #region ヘッダー
         /// <summary>
         /// 現在開いている画像フォルダのパス
