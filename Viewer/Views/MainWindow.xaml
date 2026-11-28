@@ -63,6 +63,15 @@
                     </MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
             </MenuBarItem>
+            <MenuBarItem Title="リネーム">
+                <MenuFlyoutItem
+                    Text="ファイル名の一括変更..."
+                    Command="{x:Bind ViewModel.OpenRenameWindowCommand}">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE8AC;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+            </MenuBarItem>
             <MenuBarItem Title="比較">
                 <MenuFlyoutItem
                     Text="比較先(jpg)を選択"

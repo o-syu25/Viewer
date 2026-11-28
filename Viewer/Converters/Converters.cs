@@ -25,6 +25,15 @@ namespace Viewer.Converters
 
 
         /// <summary>
+        /// bool を反転して Visibility に変換する (true: 折りたたみ / false: 表示)
+        /// </summary>
+        /// <param name="value">折りたたむかどうか</param>
+        /// <returns>対応する Visibility</returns>
+        public static Visibility BoolToInverseVisibility(bool value) =>
+            value ? Visibility.Collapsed : Visibility.Visible;
+
+
+        /// <summary>
         /// bool を不透明度に変換する (true: 不透明 / false: 透明)
         /// 不透明度の変化にトランジションを付けると、フェードで表示/非表示を切り替えられる
         /// </summary>

@@ -6,6 +6,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 
+using Viewer.Services;
+
 using Viewer.ViewModels;
 
 using static Viewer.Constants.UiConstants;
@@ -22,15 +24,19 @@ namespace Viewer.Views
         /// <summary>
         /// XAML の x:Bind から参照する ViewModel
         /// </summary>
-        public MainWindowViewModel ViewModel { get; } = new();
+        public MainWindowViewModel ViewModel { get; }
 
 
         /// <summary>
         /// コンストラクタ
         /// タイトルバー・アイコンの設定とキーボード入力の購読を行う
         /// </summary>
-        public MainWindow()
+        /// <param name="windowService">ウィンドウの表示・管理を行うサービス</param>
+        public MainWindow(IWindowService windowService)
         {
+            // x:Bind が参照するため、画面の生成より先に ViewModel を作る
+            ViewModel = new MainWindowViewModel(windowService);
+
             InitializeComponent();
 
             // タイトルバー領域までコンテンツを拡張し、独自のタイトルバーを使う
