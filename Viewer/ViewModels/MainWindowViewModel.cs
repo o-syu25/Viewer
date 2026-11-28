@@ -3,12 +3,17 @@
 /// - MainWindowのViewModel
 /// </summary>
 
+using System.Collections.ObjectModel;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage;
+using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
+using Windows.Storage.Search;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using Viewer.Models;
 
 namespace Viewer.ViewModels
 {
@@ -18,28 +23,10 @@ namespace Viewer.ViewModels
     public partial class MainWindowViewModel : ObservableObject
     {
         #region ヘッダー
-        #region ファイルリスト
         /// <summary>
-        /// ファイルリスト表示部の表示/非表示
+        /// ヘッダーメニューの「フォルダーを開く」が押されたときのコマンド
+        /// フォルダーを選択して画像ファイルを列挙する
         /// </summary>
-        [ObservableProperty]
-        public partial bool IsFileListVisible { get; set; } = true;
-
-
-        /// <summary>
-        /// ヘッダーの「ファイル」ボタンで表示/非表示を切り替える
-        /// </summary>
-        [RelayCommand]
-        private void ToggleFileList()
-        {
-            IsFileListVisible = !IsFileListVisible;
-        }
-
-
-        /// <summary>
-        /// ヘッダーメニューの「フォルダーを開く」ボタンが押されたときに呼ばれるコマンド
-        /// </summary>
-        /// <returns></returns>
         [RelayCommand]
         private async Task PickFolderAsync()
         {
@@ -49,45 +36,125 @@ namespace Viewer.ViewModels
             // WinUI 3 では InitializeWithWindow が必要
             WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
 
-            StorageFolder folder = await picker.PickSingleFolderAsync();
-            if (folder is not null)
+            StorageFolder? folder = await picker.PickSingleFolderAsync();
+            if (folder is null)
             {
-                FolderPath = folder.Path;
+                return;
+            }
+
+            FolderPath = folder.Path;
+            await LoadFilesAsync(folder);
+        }
+        #endregion
+
+        #region ファイルリスト
+        /// <summary>
+        /// ファイルリスト表示部の表示/非表示
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsFileListVisible { get; set; } = true;
+
+        /// <summary>
+        /// 左ペインに表示する画像ファイルの一覧
+        /// </summary>
+        public ObservableCollection<FileListItem> FileItems { get; } = [];
+
+        /// <summary>
+        /// 現在選択中のファイルリスト項目
+        /// </summary>
+        [ObservableProperty]
+        public partial FileListItem? SelectedItem { get; set; }
+
+
+        /// <summary>
+        /// SelectedItem 変更時に画像・パスを更新する
+        /// </summary>
+        partial void OnSelectedItemChanged(FileListItem? value)
+        {
+            if (value is null)
+            {
+                ImageSource = null;
+                ImagePath = "画像が選択されていません";
+                return;
+            }
+
+            ImagePath = value.File.Path;
+            _ = LoadImageAsync(value.File);
+        }
+
+
+        /// <summary>
+        /// ファイルリストの表示/非表示を切り替える
+        /// </summary>
+        [RelayCommand]
+        private void ToggleFileList() => IsFileListVisible = !IsFileListVisible;
+
+
+        /// <summary>
+        /// 指定フォルダーの画像ファイルを FileItems に読み込む
+        /// </summary>
+        private async Task LoadFilesAsync(StorageFolder folder)
+        {
+            FileItems.Clear();
+            SelectedItem = null;
+
+            QueryOptions queryOptions = new(
+                CommonFileQuery.DefaultQuery,
+                (string[])[".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tiff", ".tif", ".webp", ".heic", ".heif"]
+            );
+            StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
+            IReadOnlyList<StorageFile> files = await query.GetFilesAsync();
+
+            foreach (StorageFile file in files)
+            {
+                BasicProperties props = await file.GetBasicPropertiesAsync();
+                FileItems.Add(new FileListItem(file, props.Size));
             }
         }
         #endregion
 
-        #region メタデータリスト
+        #region 画像表示
+        /// <summary>
+        /// 中央ペインに表示する画像ソース
+        /// </summary>
+        [ObservableProperty]
+        public partial BitmapImage? ImageSource { get; set; }
+
+        /// <summary>
+        /// StorageFile から BitmapImage を生成して ImageSource に設定する
+        /// </summary>
+        private async Task LoadImageAsync(StorageFile file)
+        {
+            BitmapImage bitmap = new();
+            using var stream = await file.OpenReadAsync();
+            await bitmap.SetSourceAsync(stream);
+            ImageSource = bitmap;
+        }
+        #endregion
+
+        #region メタデータ
         /// <summary>
         /// メタデータ表示部の表示/非表示
         /// </summary>
         [ObservableProperty]
         public partial bool IsMetadataVisible { get; set; } = true;
 
-
         /// <summary>
-        /// ヘッダーの「メタデータ」ボタンで表示/非表示を切り替える
+        /// メタデータの表示/非表示を切り替える
         /// </summary>
         [RelayCommand]
-        private void ToggleMetadata()
-        {
-            IsMetadataVisible = !IsMetadataVisible;
-        }
-        #endregion
-        #endregion
-
-        #region メイン
+        private void ToggleMetadata() => IsMetadataVisible = !IsMetadataVisible;
         #endregion
 
         #region フッター
         /// <summary>
-        /// 現在開いている画像フォルダのパス
+        /// 現在開いているフォルダーのパス
         /// </summary>
         [ObservableProperty]
         public partial string FolderPath { get; set; } = "フォルダーが選択されていません";
 
         /// <summary>
-        /// フッターに表示する現在選択中の画像パス
+        /// 現在選択中の画像のパス
         /// </summary>
         [ObservableProperty]
         public partial string ImagePath { get; set; } = "画像が選択されていません";

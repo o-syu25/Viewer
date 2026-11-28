@@ -83,7 +83,12 @@
                     Margin="12,12,12,8"
                     Style="{StaticResource BodyStrongTextBlockStyle}" />
 
-                <ListView Grid.Row="1" SelectionMode="Single" IsItemClickEnabled="True">
+                <ListView
+                    Grid.Row="1"
+                    SelectionMode="Single"
+                    IsItemClickEnabled="True"
+                    ItemsSource="{x:Bind ViewModel.FileItems, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedItem, Mode=TwoWay}">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="models:FileListItem">
                             <StackPanel Orientation="Horizontal" Spacing="10" Padding="4">
@@ -113,12 +118,6 @@
                             </StackPanel>
                         </DataTemplate>
                     </ListView.ItemTemplate>
-                    <!-- ダミーデータ (後でViewModelに差し替え) -->
-                    <models:FileListItem FileName="sample_01.jpg" FileSize="2.4 MB" />
-                    <models:FileListItem FileName="sample_02.png" FileSize="1.1 MB" />
-                    <models:FileListItem FileName="photo_003.heic" FileSize="3.8 MB" />
-                    <models:FileListItem FileName="DSC_1284.jpg" FileSize="5.2 MB" />
-                    <models:FileListItem FileName="screenshot_2025-01-15.png" FileSize="820 KB" />
                 </ListView>
             </Grid>
 
@@ -126,7 +125,7 @@
             <Grid Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}">
                 <Image
                     x:Name="PreviewImage"
-                    Source="ms-appx:///Assets/Square150x150Logo.png"
+                    Source="{x:Bind ViewModel.ImageSource, Mode=OneWay}"
                     Stretch="Uniform"
                     Margin="16" />
             </Grid>
