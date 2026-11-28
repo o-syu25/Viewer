@@ -33,6 +33,7 @@ namespace Viewer.ViewModels
         {
             FolderPicker picker = new();
             picker.FileTypeFilter.Add("*");
+            picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
 
             // WinUI 3 では InitializeWithWindow が必要
             WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
@@ -67,6 +68,12 @@ namespace Viewer.ViewModels
             {
                 BasicProperties props = await file.GetBasicPropertiesAsync();
                 FileItems.Add(new FileListItem(file, props.Size));
+            }
+
+            // 先頭の画像を自動選択して中央に表示する
+            if (FileItems.Count > 0)
+            {
+                SelectedItem = FileItems[0];
             }
         }
         #endregion ファイル
