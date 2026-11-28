@@ -101,7 +101,7 @@ namespace Viewer.ViewModels
         /// ファイルリスト表示部の表示/非表示
         /// </summary>
         [ObservableProperty]
-        public partial bool IsFileListVisible { get; set; } = true;
+        public partial bool IsFileListVisible { get; set; } = false;
 
         /// <summary>
         /// 左ペインに表示する画像ファイルの一覧
@@ -274,7 +274,7 @@ namespace Viewer.ViewModels
         }
 
         /// <summary>
-        /// 現在選択中の画像をゴミ箱に移動してリストを更新する（Deleteキー）
+        /// 現在選択中の画像をゴミ箱に移動してリストを更新する（Deleteキー / メニュー）
         /// </summary>
         public async Task DeleteSelectedAsync()
         {
@@ -294,6 +294,12 @@ namespace Viewer.ViewModels
             FileItems.Remove(target);
             SelectedItem = next;
         }
+
+        /// <summary>
+        /// メニューから削除を呼び出す RelayCommand ラッパー
+        /// </summary>
+        [RelayCommand]
+        private async Task DeleteAsync() => await DeleteSelectedAsync();
         #endregion 画像表示
 
         #region フッター
