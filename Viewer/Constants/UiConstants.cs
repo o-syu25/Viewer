@@ -32,6 +32,16 @@ namespace Viewer.Constants
         public const string UnselectedText = "未選択";
 
         /// <summary>
+        /// 要素を表示するときの不透明度
+        /// </summary>
+        public const double VisibleOpacity = 1.0;
+
+        /// <summary>
+        /// 要素を隠すときの不透明度
+        /// </summary>
+        public const double HiddenOpacity = 0.0;
+
+        /// <summary>
         /// 差分削除のダイアログタイトル
         /// </summary>
         public const string DiffDeleteTitle = "差分削除";

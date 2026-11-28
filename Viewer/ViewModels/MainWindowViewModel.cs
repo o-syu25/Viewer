@@ -62,32 +62,68 @@ namespace Viewer.ViewModels
 
         /// <summary>
         /// 指定フォルダーの画像ファイルを _files に読み込む
+        /// 先頭のファイルだけを先に取得して表示し、残りは一定数ずつ順次追加する
+        /// すべて読み込むまでは IsFolderLoaded が false になる
         /// </summary>
         /// <param name="folder">読み込み対象のフォルダー</param>
         private async Task LoadFilesAsync(StorageFolder folder)
         {
-            // 前回の読み込み結果を破棄する
+            // 読み込み中の前回の処理があれば中止する
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            CancellationTokenSource cts = new();
+            _loadCts = cts;
+            CancellationToken token = cts.Token;
+
+            // 前回の読み込み結果を破棄し、読み込み中の状態にする
             _files.Clear();
             _currentIndex = NoSelectionIndex;
+            _isLoading = true;
+            IsFolderLoaded = false;
 
-            // 対象とする画像の拡張子を指定してファイルを列挙する
+            // 対象とする画像の拡張子を指定してクエリを作成する
             QueryOptions queryOptions = new(
                 CommonFileQuery.DefaultQuery,
                 ImageExtensions
             );
             StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
-            IReadOnlyList<StorageFile> files = await query.GetFilesAsync();
 
-            foreach (StorageFile file in files)
+            // 先頭のファイルだけを先に取得する
+            IReadOnlyList<StorageFile> firstFiles = await query.GetFilesAsync(0, FirstBatchSize);
+            if (token.IsCancellationRequested)
             {
-                _files.Add(file);
+                return;
             }
 
-            // 先頭の画像を自動表示する
+            // 先頭の画像を表示する (画像の読み込みは待たず、残りの列挙と並行して進める)
+            _files.AddRange(firstFiles);
+            Task showFirstTask = Task.CompletedTask;
             if (_files.Count > 0)
             {
-                await SelectFileAtAsync(0);
+                showFirstTask = SelectFileAtAsync(0);
             }
+
+            // 残りのファイルを一定数ずつ取得して追加する (取得数が満たない場合は最後まで読み込んだ)
+            if (firstFiles.Count == FirstBatchSize)
+            {
+                IReadOnlyList<StorageFile> batch;
+                do
+                {
+                    batch = await query.GetFilesAsync((uint)_files.Count, LoadBatchSize);
+                    if (token.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
+                    _files.AddRange(batch);
+                }
+                while (batch.Count == LoadBatchSize);
+            }
+
+            // すべて読み込んだことを通知する
+            _isLoading = false;
+            IsFolderLoaded = true;
+            await showFirstTask;
         }
         #endregion ファイル
 
@@ -543,6 +579,16 @@ namespace Viewer.ViewModels
         private readonly List<StorageFile> _files = [];
 
         /// <summary>
+        /// フォルダーを読み込み中か (読み込み中は削除を受け付けない)
+        /// </summary>
+        private bool _isLoading = false;
+
+        /// <summary>
+        /// 読み込み処理を中止するためのトークン元 (フォルダーを切り替えたときに前回分を中止する)
+        /// </summary>
+        private CancellationTokenSource? _loadCts;
+
+        /// <summary>
         /// 表示中の画像の _files 内インデックス (未選択時は -1)
         /// </summary>
         private int _currentIndex = NoSelectionIndex;
@@ -563,6 +609,13 @@ namespace Viewer.ViewModels
             BitmapImage bitmap = new();
             using IRandomAccessStreamWithContentType stream = await file.OpenReadAsync();
             await bitmap.SetSourceAsync(stream);
+
+            // 読み込み中に別の画像・フォルダーへ切り替わっていた場合は反映しない
+            if (!IsCurrentFile(file))
+            {
+                return;
+            }
+
             ImageSource = bitmap;
         }
 
@@ -583,7 +636,27 @@ namespace Viewer.ViewModels
             StorageFile file = _files[index];
             ImagePath = file.Path;
             await LoadImageAsync(file);
+
+            // 画像の読み込み中に切り替わっていた場合は、メタデータも更新しない
+            if (!IsCurrentFile(file))
+            {
+                return;
+            }
+
             await LoadMetadataAsync(file);
+        }
+
+
+        /// <summary>
+        /// 指定ファイルが、現在選択中の画像かどうかを返す
+        /// </summary>
+        /// <param name="file">確認するファイル</param>
+        /// <returns>現在選択中の画像であれば true</returns>
+        private bool IsCurrentFile(StorageFile file)
+        {
+            return _currentIndex != NoSelectionIndex
+                && _currentIndex < _files.Count
+                && _files[_currentIndex] == file;
         }
 
 
@@ -618,6 +691,12 @@ namespace Viewer.ViewModels
         /// </summary>
         public async Task DeleteSelectedAsync()
         {
+            // 読み込み中は、取得済みの位置がずれるため削除を受け付けない
+            if (_isLoading)
+            {
+                return;
+            }
+
             // 画像が選択されていない場合は何もしない
             if (_currentIndex < 0 || _currentIndex >= _files.Count)
             {
@@ -680,6 +759,12 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         public partial string ImagePath { get; set; } = NoImageText;
+
+        /// <summary>
+        /// フォルダーの読み込みが完了しているか (完了するとフッターのフォルダーアイコンが緑になる)
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsFolderLoaded { get; set; } = false;
         #endregion フッター
     }
 }

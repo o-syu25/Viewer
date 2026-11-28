@@ -198,7 +198,22 @@
 
                     <!-- 左: フォルダーパス -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <FontIcon Glyph="&#xE838;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <!-- 読み込み状態を示すアイコン (読み込み完了でグレーから緑へフェードする) -->
+                        <Grid VerticalAlignment="Center">
+                            <FontIcon
+                                Glyph="&#xE838;"
+                                FontSize="11"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <FontIcon
+                                Glyph="&#xE838;"
+                                FontSize="11"
+                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                Opacity="{x:Bind conv:Converters.BoolToOpacity(ViewModel.IsFolderLoaded), Mode=OneWay}">
+                                <FontIcon.OpacityTransition>
+                                    <ScalarTransition />
+                                </FontIcon.OpacityTransition>
+                            </FontIcon>
+                        </Grid>
                         <TextBlock
                             Text="{x:Bind ViewModel.FolderPath, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
