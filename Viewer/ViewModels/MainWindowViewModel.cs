@@ -3,6 +3,7 @@
 /// - MainWindowのViewModel
 /// </summary>
 
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
@@ -45,6 +46,9 @@ namespace Viewer.ViewModels
                 return;
             }
 
+            // 比較機能で参照できるよう、開いたフォルダーを保持する
+            _currentFolder = folder;
+            UpdateComparePaths();
             FolderPath = folder.Path;
             await LoadFilesAsync(folder);
         }
@@ -242,6 +246,272 @@ namespace Viewer.ViewModels
         private void ToggleMetadata() => IsMetadataVisible = !IsMetadataVisible;
         #endregion メタデータ
         #endregion 表示
+
+        #region 比較
+        /// <summary>
+        /// 現在開いているフォルダー (開いている場合は JPG のフォルダーとして優先して使う)
+        /// </summary>
+        private StorageFolder? _currentFolder;
+
+        /// <summary>
+        /// 比較先(JPG)として選択されたフォルダー
+        /// </summary>
+        private StorageFolder? _compareJpgFolder;
+
+        /// <summary>
+        /// 比較先(ARW)として選択されたフォルダー
+        /// </summary>
+        private StorageFolder? _compareArwFolder;
+
+        /// <summary>
+        /// 比較先フォルダー表示部の表示/非表示
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsCompareVisible { get; set; } = true;
+
+        /// <summary>
+        /// フッターに表示する比較先(JPG)のパス
+        /// </summary>
+        [ObservableProperty]
+        public partial string CompareJpgPath { get; set; } = "未選択";
+
+        /// <summary>
+        /// フッターに表示する比較先(ARW)のパス
+        /// </summary>
+        [ObservableProperty]
+        public partial string CompareArwPath { get; set; } = "未選択";
+
+
+        /// <summary>
+        /// ヘッダーメニューの「比較先(jpg)を選択」が押されたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private async Task PickCompareJpgFolderAsync()
+        {
+            StorageFolder? folder = await PickCompareFolderAsync();
+            if (folder is null)
+            {
+                return;
+            }
+
+            _compareJpgFolder = folder;
+            UpdateComparePaths();
+
+            // 現在開いているフォルダーがある場合は、差分削除でそちらが優先される
+            if (_currentFolder is not null)
+            {
+                await ShowDialogAsync(
+                    "比較先(jpg)を選択",
+                    "現在開いているフォルダーがあるため、差分削除では現在開いているフォルダーがJPGのフォルダーとして優先されます。",
+                    null);
+            }
+        }
+
+
+        /// <summary>
+        /// ヘッダーメニューの「比較先(arw)を選択」が押されたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private async Task PickCompareArwFolderAsync()
+        {
+            StorageFolder? folder = await PickCompareFolderAsync();
+            if (folder is null)
+            {
+                return;
+            }
+
+            _compareArwFolder = folder;
+            UpdateComparePaths();
+        }
+
+
+        /// <summary>
+        /// ヘッダーメニューの「差分削除」が押されたときのコマンド
+        /// JPG フォルダーと ARW フォルダーのファイル名を比較し、
+        /// 同名の JPG が無い ARW を、ARW フォルダー内の delete フォルダーへ移動する (ファイル自体は削除しない)
+        /// </summary>
+        [RelayCommand]
+        private async Task DeleteDiffAsync()
+        {
+            // 現在開いているフォルダーがある場合は、それを JPG のフォルダーとして使う
+            StorageFolder? jpgFolder = _currentFolder ?? _compareJpgFolder;
+            if (jpgFolder is null)
+            {
+                await ShowDialogAsync("差分削除", "JPGのフォルダーを開くか、「比較先(jpg)を選択」で選択してください。", null);
+                return;
+            }
+
+            if (_compareArwFolder is null)
+            {
+                await ShowDialogAsync("差分削除", "「比較先(arw)を選択」でARWのフォルダーを選択してください。", null);
+                return;
+            }
+
+            // それぞれのフォルダーからファイルを取得する
+            List<StorageFile> jpgFiles = await GetFilesByExtensionAsync(jpgFolder, ".jpg", ".jpeg");
+            List<StorageFile> arwFiles = await GetFilesByExtensionAsync(_compareArwFolder, ".arw");
+
+            // JPG が1件も無い場合は、全 ARW が差分になってしまうため中止する
+            if (jpgFiles.Count == 0)
+            {
+                await ShowDialogAsync("差分削除", "JPGフォルダーにJPGファイルがありません。処理を中止しました。", null);
+                return;
+            }
+
+            // JPG のファイル名 (拡張子なし) を、大文字小文字を区別せずに比較できるよう集める
+            HashSet<string> jpgNames = new(StringComparer.OrdinalIgnoreCase);
+            foreach (StorageFile file in jpgFiles)
+            {
+                jpgNames.Add(Path.GetFileNameWithoutExtension(file.Name));
+            }
+
+            // 同名の JPG が無い ARW を差分とする
+            List<StorageFile> diffFiles = [];
+            foreach (StorageFile file in arwFiles)
+            {
+                if (!jpgNames.Contains(Path.GetFileNameWithoutExtension(file.Name)))
+                {
+                    diffFiles.Add(file);
+                }
+            }
+
+            // 差分が無い場合は何もしない
+            if (diffFiles.Count == 0)
+            {
+                await ShowDialogAsync("差分削除", "差分のARWファイルはありません。", null);
+                return;
+            }
+
+            // 移動前に件数を確認する
+            bool isConfirmed = await ShowDialogAsync(
+                "差分削除",
+                $"JPG: {jpgFiles.Count} 件 / ARW: {arwFiles.Count} 件\n"
+                + $"JPGが存在しないARWファイル {diffFiles.Count} 件を、\n"
+                + $"{Path.Combine(_compareArwFolder.Path, "delete")} に移動します。よろしいですか？",
+                "移動する");
+            if (!isConfirmed)
+            {
+                return;
+            }
+
+            // delete フォルダーを作成 (既にあればそのまま開く) して、差分を移動する
+            StorageFolder deleteFolder = await _compareArwFolder.CreateFolderAsync(
+                "delete", CreationCollisionOption.OpenIfExists);
+
+            int movedCount = 0;
+            int failedCount = 0;
+            foreach (StorageFile file in diffFiles)
+            {
+                try
+                {
+                    // 同名ファイルが既にある場合は連番を付けて移動する
+                    await file.MoveAsync(deleteFolder, file.Name, NameCollisionOption.GenerateUniqueName);
+                    movedCount++;
+                }
+                catch (Exception)
+                {
+                    // 使用中などで移動できなかったファイルは件数だけ数えて続行する
+                    failedCount++;
+                }
+            }
+
+            await ShowDialogAsync("差分削除", $"{movedCount} 件移動しました。(失敗: {failedCount} 件)", null);
+        }
+
+
+        /// <summary>
+        /// 比較先フォルダー表示部の表示/非表示を切り替える
+        /// </summary>
+        [RelayCommand]
+        private void ToggleCompare() => IsCompareVisible = !IsCompareVisible;
+
+
+        /// <summary>
+        /// フッターに表示する比較先のパスを現在の状態に合わせて更新する
+        /// </summary>
+        private void UpdateComparePaths()
+        {
+            // JPG は現在開いているフォルダーを優先する
+            StorageFolder? jpgFolder = _currentFolder ?? _compareJpgFolder;
+            CompareJpgPath = jpgFolder is null ? "未選択" : jpgFolder.Path;
+            CompareArwPath = _compareArwFolder is null ? "未選択" : _compareArwFolder.Path;
+        }
+
+
+        /// <summary>
+        /// 比較先フォルダーを選択するダイアログを表示する
+        /// </summary>
+        /// <returns>選択されたフォルダー (キャンセル時は null)</returns>
+        private static async Task<StorageFolder?> PickCompareFolderAsync()
+        {
+            FolderPicker picker = new();
+            picker.FileTypeFilter.Add("*");
+
+            // 初期表示位置をピクチャーライブラリにする
+            picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
+
+            // WinUI 3 では InitializeWithWindow が必要
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+
+            return await picker.PickSingleFolderAsync();
+        }
+
+
+        /// <summary>
+        /// フォルダー直下のファイルのうち、指定した拡張子のものを取得する (大文字小文字は区別しない)
+        /// </summary>
+        /// <param name="folder">対象フォルダー</param>
+        /// <param name="extensions">対象の拡張子 (例: ".jpg")</param>
+        /// <returns>該当するファイルの一覧</returns>
+        private static async Task<List<StorageFile>> GetFilesByExtensionAsync(StorageFolder folder, params string[] extensions)
+        {
+            List<StorageFile> result = [];
+            IReadOnlyList<StorageFile> files = await folder.GetFilesAsync();
+            foreach (StorageFile file in files)
+            {
+                string extension = Path.GetExtension(file.Name);
+                foreach (string target in extensions)
+                {
+                    if (extension.Equals(target, StringComparison.OrdinalIgnoreCase))
+                    {
+                        result.Add(file);
+                        break;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+
+        /// <summary>
+        /// メッセージダイアログを表示する
+        /// </summary>
+        /// <param name="title">ダイアログのタイトル</param>
+        /// <param name="message">表示するメッセージ</param>
+        /// <param name="primaryText">実行ボタンの文言 (確認不要な場合は null)</param>
+        /// <returns>実行ボタンが押された場合は true</returns>
+        private static async Task<bool> ShowDialogAsync(string title, string message, string? primaryText)
+        {
+            ContentDialog dialog = new()
+            {
+                Title = title,
+                Content = message,
+                CloseButtonText = primaryText is null ? "閉じる" : "キャンセル",
+                XamlRoot = App.Window.Content.XamlRoot,
+            };
+
+            // 確認ダイアログの場合は実行ボタンを追加し、誤操作を防ぐため既定をキャンセルにする
+            if (primaryText is not null)
+            {
+                dialog.PrimaryButtonText = primaryText;
+                dialog.DefaultButton = ContentDialogButton.Close;
+            }
+
+            ContentDialogResult result = await dialog.ShowAsync();
+            return result == ContentDialogResult.Primary;
+        }
+        #endregion 比較
         #endregion ヘッダー
 
         #region 画像表示
