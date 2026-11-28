@@ -62,6 +62,11 @@ namespace Viewer.Constants
         public const string GuidFormat = "N";
 
         /// <summary>
+        /// リネームウィンドウのタイトル
+        /// </summary>
+        public const string RenameWindowTitle = "ファイル名の一括変更";
+
+        /// <summary>
         /// リネームウィンドウの幅 (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
         /// </summary>
         public const int RenameWindowWidth = 1120;
@@ -70,11 +75,6 @@ namespace Viewer.Constants
         /// リネームウィンドウの高さ (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
         /// </summary>
         public const int RenameWindowHeight = 720;
-
-        /// <summary>
-        /// 表示倍率 100% のときの DPI
-        /// </summary>
-        public const double BaseDpi = 96.0;
 
         /// <summary>
         /// プレビューの状態: 名前が変更される

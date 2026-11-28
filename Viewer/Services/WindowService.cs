@@ -6,6 +6,9 @@
 using Microsoft.UI.Xaml;
 
 using Viewer.Views;
+using Viewer.Views.Controls;
+
+using static Viewer.Constants.RenameConstants;
 
 
 namespace Viewer.Services
@@ -24,7 +27,12 @@ namespace Viewer.Services
         /// <summary>
         /// 開いているリネームウィンドウ (開いていない場合は null)
         /// </summary>
-        private RenameWindow? _renameWindow;
+        private SubWindow? _renameWindow;
+
+        /// <summary>
+        /// リネームウィンドウに貼り付けている UserControl (開いていない場合は null)
+        /// </summary>
+        private RenameControl? _renameControl;
 
         /// <summary>
         /// リネームウィンドウでファイル名を変更したときに、変更したフォルダーのパスを通知する
@@ -65,8 +73,11 @@ namespace Viewer.Services
                 return;
             }
 
-            _renameWindow = new RenameWindow();
-            _renameWindow.ViewModel.Renamed += OnRenamed;
+            // リネームの UserControl を作り、SubWindow に貼り付けて表示する
+            _renameControl = new RenameControl();
+            _renameControl.ViewModel.Renamed += OnRenamed;
+
+            _renameWindow = new SubWindow(_renameControl, RenameWindowTitle, RenameWindowWidth, RenameWindowHeight);
             _renameWindow.Closed += OnRenameWindowClosed;
             _renameWindow.Activate();
         }
@@ -89,11 +100,12 @@ namespace Viewer.Services
         /// <param name="args">イベント引数</param>
         private void OnRenameWindowClosed(object sender, WindowEventArgs args)
         {
-            if (_renameWindow is not null)
+            if (_renameControl is not null)
             {
-                _renameWindow.ViewModel.Renamed -= OnRenamed;
+                _renameControl.ViewModel.Renamed -= OnRenamed;
             }
 
+            _renameControl = null;
             _renameWindow = null;
         }
 

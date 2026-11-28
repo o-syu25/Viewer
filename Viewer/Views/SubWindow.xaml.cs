@@ -1,0 +1,98 @@
+/// <summary>
+/// - SubWindow.xaml.cs
+/// - SubWindowのコードビハインド
+/// </summary>
+
+using System.Runtime.InteropServices;
+
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+using static Viewer.Constants.UiConstants;
+
+
+namespace Viewer.Views
+{
+    /// <summary>
+    /// UserControl を貼り付けて表示する汎用のサブウィンドウ
+    /// タイトル・アイコン・サイズの設定と、貼り付けた UserControl からの閉じる依頼を受け持つ
+    /// </summary>
+    public sealed partial class SubWindow : Window
+    {
+        /// <summary>
+        /// 貼り付けた UserControl
+        /// </summary>
+        private readonly UserControl _content;
+
+
+        /// <summary>
+        /// コンストラクタ
+        /// </summary>
+        /// <param name="content">貼り付ける UserControl</param>
+        /// <param name="title">ウィンドウのタイトル</param>
+        /// <param name="width">ウィンドウの幅 (表示倍率 100% のときのピクセル数)</param>
+        /// <param name="height">ウィンドウの高さ (表示倍率 100% のときのピクセル数)</param>
+        public SubWindow(UserControl content, string title, int width, int height)
+        {
+            InitializeComponent();
+
+            _content = content;
+            Title = title;
+            ContentHost.Content = content;
+
+            // ウィンドウアイコンを設定する
+            AppWindow.SetIcon(AppIconPath);
+
+            // AppWindow.Resize は物理ピクセルで指定するため、表示倍率に合わせて拡大する
+            nint windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            double scale = GetDpiForWindow(windowHandle) / BaseDpi;
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(
+                (int)(width * scale),
+                (int)(height * scale)
+            ));
+
+            // 貼り付けた UserControl にウィンドウハンドルを渡し、閉じる依頼を受け取る
+            if (content is ISubWindowContent subWindowContent)
+            {
+                subWindowContent.OnAttached(windowHandle);
+                subWindowContent.CloseRequested += OnCloseRequested;
+            }
+
+            Closed += OnClosed;
+        }
+
+
+        /// <summary>
+        /// ウィンドウの DPI を取得する (表示倍率 100% で 96)
+        /// </summary>
+        /// <param name="hwnd">ウィンドウハンドル</param>
+        /// <returns>ウィンドウの DPI</returns>
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForWindow(nint hwnd);
+
+
+        /// <summary>
+        /// 貼り付けた UserControl から閉じる依頼があったときに、ウィンドウを閉じる
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">イベント引数</param>
+        private void OnCloseRequested(object? sender, EventArgs e)
+        {
+            Close();
+        }
+
+
+        /// <summary>
+        /// ウィンドウが閉じられたときに、貼り付けた UserControl のイベントの購読を解除する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnClosed(object sender, WindowEventArgs args)
+        {
+            if (_content is ISubWindowContent subWindowContent)
+            {
+                subWindowContent.CloseRequested -= OnCloseRequested;
+            }
+        }
+    }
+}

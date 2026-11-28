@@ -1,6 +1,6 @@
 /// <summary>
 /// - RenameViewModel.cs
-/// - RenameWindowのViewModel
+/// - RenameControlのViewModel
 /// </summary>
 
 using System.Collections.ObjectModel;
@@ -18,10 +18,10 @@ using static Viewer.Constants.RenameConstants;
 using static Viewer.Constants.UiConstants;
 
 
-namespace Viewer.ViewModels
+namespace Viewer.ViewModels.Controls
 {
     /// <summary>
-    /// リネームウィンドウのViewModel
+    /// リネーム画面 (RenameControl) のViewModel
     /// JPG フォルダーと ARW フォルダーのファイル名を「置き換え」または「任意の文字列 + 連番」で一括変更する
     /// 片方のフォルダーだけを選択した場合はそのフォルダーだけを、両方選択した場合は両方を同じ規則で変更する
     /// </summary>
@@ -29,9 +29,9 @@ namespace Viewer.ViewModels
     {
         #region フォルダー
         /// <summary>
-        /// フォルダー選択ダイアログの表示に使うウィンドウハンドル
+        /// フォルダー選択ダイアログの表示に使うウィンドウハンドル (貼り付け先の SubWindow から設定される)
         /// </summary>
-        private readonly nint _windowHandle;
+        public nint WindowHandle { get; set; }
 
         /// <summary>
         /// 選択された JPG フォルダー
@@ -79,10 +79,8 @@ namespace Viewer.ViewModels
         /// <summary>
         /// コンストラクタ
         /// </summary>
-        /// <param name="windowHandle">フォルダー選択ダイアログの表示に使うウィンドウハンドル</param>
-        public RenameViewModel(nint windowHandle)
+        public RenameViewModel()
         {
-            _windowHandle = windowHandle;
             UpdatePreview();
         }
 
@@ -164,7 +162,7 @@ namespace Viewer.ViewModels
             picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
 
             // WinUI 3 では InitializeWithWindow が必要 (このウィンドウのハンドルを渡す)
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, _windowHandle);
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowHandle);
 
             return await picker.PickSingleFolderAsync();
         }
