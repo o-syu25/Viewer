@@ -84,7 +84,7 @@ namespace Viewer.ViewModels
         /// ファイルリスト表示部の表示/非表示
         /// </summary>
         [ObservableProperty]
-        public partial bool IsFileListVisible { get; set; } = false;
+        public partial bool IsFileListVisible { get; set; } = true;
 
         /// <summary>
         /// 左ペインに表示する画像ファイルの一覧
