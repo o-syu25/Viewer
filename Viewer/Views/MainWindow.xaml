@@ -67,16 +67,12 @@
             </MenuBarItem>
         </MenuBar>
 
-        <!-- 3ペイン: 左=ファイルリスト / 中=画像 / 右=メタデータ -->
+        <!-- 2ペイン: 左=ファイルリスト / 中=画像 -->
         <Grid Grid.Row="2" ColumnSpacing="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Grid.Resources>
-                <x:Double x:Key="PaneWidthMin">180</x:Double>
-            </Grid.Resources>
 
             <!-- 左: サムネイル付きファイルリスト (IsFileListVisible で表示/非表示) -->
             <Grid
@@ -144,111 +140,99 @@
                     Stretch="Uniform"
                     Margin="16" />
             </Grid>
-
-            <!-- 右: メタデータ (IsMetadataVisible で表示/非表示) -->
-            <Grid
-                Grid.Column="2"
-                RowSpacing="4"
-                Width="{x:Bind conv:Converters.BoolToMetadataWidth(ViewModel.IsMetadataVisible), Mode=OneWay}"
-                Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsMetadataVisible), Mode=OneWay}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <TextBlock
-                    Text="メタデータ"
-                    Margin="12,12,12,8"
-                    Style="{StaticResource BodyStrongTextBlockStyle}" />
-
-                <!-- 区切り線 -->
-                <Border Grid.Row="1" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="12,0" />
-
-                <!-- メタデータ (選択中の画像から取得) -->
-                <StackPanel Grid.Row="2" Margin="12,8" Spacing="14">
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="ファイル名" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.SelectedItem.FileName, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="サイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{x:Bind ViewModel.MetaWidth, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
-                            <TextBlock Text="×" Style="{StaticResource BodyTextBlockStyle}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaHeight, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
-                            <TextBlock Text="px" Style="{StaticResource BodyTextBlockStyle}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="ファイルサイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.SelectedItem.FileSize, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="撮影日時" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.MetaDateTaken, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="カメラ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.MetaCamera, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="ISO" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.MetaIso, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="露光時間" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.MetaExposure, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Vertical" Spacing="2">
-                        <TextBlock Text="F値" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.MetaFNumber, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
-                    </StackPanel>
-                </StackPanel>
-            </Grid>
         </Grid>
 
-        <!-- フッター: フォルダーパス・画像パス -->
+        <!-- フッター: メタデータ・パス -->
         <Border
             Grid.Row="3"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
             BorderThickness="0,1,0,0"
-            Padding="12,4">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            Padding="12,6">
+            <StackPanel Spacing="6">
 
-                <!-- 左: フォルダーパス -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xE838;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock
-                        Text="{x:Bind ViewModel.FolderPath, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
+                <!-- 上段: メタデータ (IsMetadataVisible で表示/非表示) -->
+                <ScrollViewer
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsMetadataVisible), Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="ファイル名" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.SelectedItem.FileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="240" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="サイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <TextBlock Text="{x:Bind ViewModel.MetaWidth, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                                <TextBlock Text="×" Style="{StaticResource BodyTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.MetaHeight, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                                <TextBlock Text="px" Style="{StaticResource BodyTextBlockStyle}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="ファイルサイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.SelectedItem.FileSize, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="撮影日時" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDateTaken, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="カメラ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaCamera, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="200" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="ISO" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaIso, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="露光時間" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaExposure, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="F値" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaFNumber, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
 
-                <!-- 中: 区切り -->
-                <Border
-                    Grid.Column="1"
-                    Width="1" Height="12"
-                    Background="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    Margin="8,0" />
+                <!-- 下段: フォルダーパス・画像パス -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
 
-                <!-- 右: 画像パス -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xE722;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock
-                        Text="{x:Bind ViewModel.ImagePath, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-            </Grid>
+                    <!-- 左: フォルダーパス -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE838;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.FolderPath, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <!-- 中: 区切り -->
+                    <Border
+                        Grid.Column="1"
+                        Width="1" Height="12"
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        Margin="8,0" />
+
+                    <!-- 右: 画像パス -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE722;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.ImagePath, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 </Window>
