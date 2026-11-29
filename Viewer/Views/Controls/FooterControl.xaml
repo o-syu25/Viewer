@@ -86,12 +86,13 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- 下段: フォルダーパス・画像パス・拡大縮小ボタン -->
+            <!-- 下段: フォルダーパス・画像パス・画像の番号・拡大縮小ボタン -->
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
@@ -143,8 +144,41 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
 
+                <!-- 右: 画像の番号 / 件数 (番号を入力して Enter で移動、Esc で取り消し。Ctrl+G で入力欄へ移動) -->
+                <StackPanel
+                    Grid.Column="3"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    Margin="12,0"
+                    VerticalAlignment="Center">
+                    <TextBox
+                        x:Name="NumberInput"
+                        Width="72"
+                        MinHeight="0"
+                        Padding="6,1"
+                        FontSize="12"
+                        TextAlignment="Right"
+                        InputScope="Number"
+                        IsEnabled="{x:Bind ViewModel.HasFiles, Mode=OneWay}"
+                        Text="{x:Bind ViewModel.CurrentNumberText, Mode=OneWay}"
+                        ToolTipService.ToolTip="番号を入力して Enter で移動 (Ctrl+G)"
+                        GotFocus="OnNumberInputGotFocus"
+                        LostFocus="OnNumberInputLostFocus"
+                        KeyDown="OnNumberInputKeyDown" />
+                    <TextBlock
+                        Text="/"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.TotalCount, Mode=OneWay}"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
                 <!-- 右端: 拡大・縮小ボタン (押してもフォーカスを取らず、矢印キーでの画像切り替えを妨げない) -->
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                     <Button
                         Padding="6,2"
                         Background="Transparent"

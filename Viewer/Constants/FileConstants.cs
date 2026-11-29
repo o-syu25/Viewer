@@ -75,14 +75,9 @@ namespace Viewer.Constants
         public const int NoSelectionIndex = -1;
 
         /// <summary>
-        /// フォルダー読み込み時に、先頭の画像を表示するため最初に取得するファイル数
+        /// フォルダー内のファイルを列挙するときに、すべてのファイル名に一致させるパターン
         /// </summary>
-        public const uint FirstBatchSize = 1;
-
-        /// <summary>
-        /// フォルダー読み込み時に、残りのファイルを取得する1回あたりの件数
-        /// </summary>
-        public const uint LoadBatchSize = 200;
+        public const string AllFilesPattern = "*";
 
         /// <summary>
         /// 1 KB のバイト数

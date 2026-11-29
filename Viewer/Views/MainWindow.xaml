@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Viewer.Views.Controls"
+    xmlns:conv="using:Viewer.Converters"
     Title="Viewer">
     <Window.SystemBackdrop>
         <MicaBackdrop />
@@ -26,10 +27,23 @@
         <!-- ヘッダー: メニューバー -->
         <controls:HeaderControl x:Name="Header" Grid.Row="1" />
 
-        <!-- メインパネル: 画像表示 (拡大・縮小、拡大中のドラッグ移動) -->
-        <controls:MainPanelControl x:Name="MainPanel" Grid.Row="2" />
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-        <!-- フッター: メタデータ・比較先フォルダー・パス・拡大縮小ボタン -->
+            <!-- サイドパネル: ファイル名一覧 (表示メニュー・Ctrl+L で表示/非表示) -->
+            <controls:FileListControl
+                x:Name="FileList"
+                Width="260"
+                Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsFileListVisible), Mode=OneWay}" />
+
+            <!-- メインパネル: 画像表示 (拡大・縮小、拡大中のドラッグ移動) -->
+            <controls:MainPanelControl x:Name="MainPanel" Grid.Column="1" />
+        </Grid>
+
+        <!-- フッター: メタデータ・パス・画像の番号・拡大縮小ボタン -->
         <controls:FooterControl x:Name="Footer" Grid.Row="3" />
     </Grid>
 </Window>

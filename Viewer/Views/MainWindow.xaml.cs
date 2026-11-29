@@ -5,6 +5,7 @@
 
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 
 using Viewer.Services;
@@ -42,8 +43,12 @@ namespace Viewer.Views
 
             // 各 UserControl の x:Bind は画面の読み込み時に値を取得するため、ウィンドウを表示する前に設定する
             Header.Initialize(ViewModel);
+            FileList.Initialize(ViewModel);
             MainPanel.Initialize(ViewModel);
             Footer.Initialize(ViewModel);
+
+            // 番号の入力を終えたら、矢印キーで続けて画像を切り替えられるよう画像表示部へフォーカスを戻す
+            Footer.NumberInputFinished += OnNumberInputFinished;
 
             // タイトルバー領域までコンテンツを拡張し、独自のタイトルバーを使う
             ExtendsContentIntoTitleBar = true;
@@ -64,10 +69,21 @@ namespace Viewer.Views
 
 
         /// <summary>
+        /// 番号の入力を終えたときに、画像表示部へフォーカスを戻す
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">イベント引数</param>
+        private void OnNumberInputFinished(object? sender, EventArgs e)
+        {
+            MainPanel.FocusImage();
+        }
+
+
+        /// <summary>
         /// キー入力のハンドラー
-        /// 矢印キーで前後の画像に移動、Deleteキーで delete フォルダーに移動する
+        /// 矢印キーで前後の画像、Home / End で先頭・最後の画像に移動、Deleteキーで delete フォルダーに移動する
         /// Ctrl+O でフォルダー選択ダイアログ、Ctrl+R でリネームウィンドウ、Ctrl+K でフォルダー比較ウィンドウを開く
-        /// Ctrl+W でアプリを終了する
+        /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -112,6 +128,22 @@ namespace Viewer.Views
                 return;
             }
 
+            // Ctrl+G: フッターの番号入力欄へ移動する
+            if (isCtrlDown && e.Key == Windows.System.VirtualKey.G)
+            {
+                Footer.FocusNumberInput();
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+L: ファイル名一覧の表示/非表示を切り替える
+            if (isCtrlDown && e.Key == Windows.System.VirtualKey.L)
+            {
+                ViewModel.ToggleFileListCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
             // Ctrl++ / Ctrl+- / Ctrl+0: 画像の拡大・縮小・ウィンドウに合わせる (テンキーにも対応)
             if (isCtrlDown && (e.Key == OemPlusKey || e.Key == Windows.System.VirtualKey.Add))
             {
@@ -135,8 +167,27 @@ namespace Viewer.Views
                 return;
             }
 
+            // 番号入力欄など文字の入力中は、矢印キー・Home・End・Delete を文字の入力に使う
+            // (入力中の Delete で画像を移動しないようにする)
+            if (FocusManager.GetFocusedElement(Content.XamlRoot) is TextBox)
+            {
+                return;
+            }
+
             switch (e.Key)
             {
+                // Home: 先頭の画像へ
+                case Windows.System.VirtualKey.Home:
+                    ViewModel.SelectFirst();
+                    e.Handled = true;
+                    break;
+
+                // End: 最後の画像へ
+                case Windows.System.VirtualKey.End:
+                    ViewModel.SelectLast();
+                    e.Handled = true;
+                    break;
+
                 // 上・左矢印: 前の画像へ
                 case Windows.System.VirtualKey.Up:
                 case Windows.System.VirtualKey.Left:

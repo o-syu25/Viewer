@@ -3,10 +3,10 @@
 /// - MainWindowのViewModel
 /// </summary>
 
+using System.Collections.ObjectModel;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
-using Windows.Storage.Search;
 using Windows.Storage.Streams;
 using Windows.System;
 
@@ -55,6 +55,12 @@ namespace Viewer.ViewModels
         #region ヘッダー
         #region ファイル
         /// <summary>
+        /// 画像ファイルの一覧を取得するごとに増やす番号 (古い取得の結果で、新しい一覧を上書きしないために使う)
+        /// </summary>
+        private int _loadVersion = 0;
+
+
+        /// <summary>
         /// ヘッダーメニューの「フォルダーを開く」が押されたときのコマンド
         /// フォルダーを選択して画像ファイルを列挙する
         /// </summary>
@@ -77,10 +83,24 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            // 画像が1件もないフォルダーの場合は、エラーを表示して現在開いているフォルダーのままにする
-            if (!await HasImageFilesAsync(folder))
+            // 画像ファイルの一覧を取得する (取得中はフッターのフォルダーアイコンをグレーにする)
+            int version = ++_loadVersion;
+            bool wasLoaded = IsFolderLoaded;
+            IsFolderLoaded = false;
+            List<ImageFileEntry>? entries = await GetImageEntriesAsync(folder);
+
+            // 取得中に別のフォルダーを開いた場合は、新しい方の結果を残す
+            if (version != _loadVersion)
             {
-                await ShowDialogAsync(OpenFolderTitle, $"{NoImageFilesText}\n{folder.Path}", null);
+                return;
+            }
+
+            // 一覧を取得できない・画像が1件もない場合は、エラーを表示して現在開いているフォルダーのままにする
+            if (entries is null || entries.Count == 0)
+            {
+                IsFolderLoaded = wasLoaded;
+                string message = entries is null ? OpenFolderFailedText : $"{NoImageFilesText}\n{folder.Path}";
+                await ShowDialogAsync(OpenFolderTitle, message, null);
                 return;
             }
 
@@ -88,92 +108,75 @@ namespace Viewer.ViewModels
             _currentFolder = folder;
             OpenFolderInExplorerCommand.NotifyCanExecuteChanged();
             FolderPath = folder.Path;
-            await LoadFilesAsync(folder);
+            await ShowEntriesAsync(entries);
         }
 
 
         /// <summary>
-        /// 指定フォルダーの画像ファイルを _files に読み込む
-        /// 先頭のファイルだけを先に取得して表示し、残りは一定数ずつ順次追加する
-        /// すべて読み込むまでは IsFolderLoaded が false になる
+        /// フォルダー直下の画像ファイルの一覧を、ファイル名順 (大文字小文字は区別しない) で取得する
+        /// 画像そのものは読み込まず、パスだけを集めるため、ファイル数が多くてもすぐに一覧がそろう
         /// </summary>
-        /// <param name="folder">読み込み対象のフォルダー</param>
-        private async Task LoadFilesAsync(StorageFolder folder)
+        /// <param name="folder">対象のフォルダー</param>
+        /// <returns>画像ファイルの一覧 (フォルダーを読み込めない場合は null)</returns>
+        private static async Task<List<ImageFileEntry>?> GetImageEntriesAsync(StorageFolder folder)
         {
-            // 読み込み中の前回の処理があれば中止する
-            _loadCts?.Cancel();
-            _loadCts?.Dispose();
-            CancellationTokenSource cts = new();
-            _loadCts = cts;
-            CancellationToken token = cts.Token;
-
-            // 前回の読み込み結果を破棄し、読み込み中の状態にする
-            _files.Clear();
-            _currentIndex = NoSelectionIndex;
-            _isLoading = true;
-            IsFolderLoaded = false;
-
-            // 対象とする画像の拡張子を指定してクエリを作成する
-            QueryOptions queryOptions = new(
-                CommonFileQuery.DefaultQuery,
-                ImageExtensions
-            );
-            StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
-
-            // 先頭のファイルだけを先に取得する
-            IReadOnlyList<StorageFile> firstFiles = await query.GetFilesAsync(0, FirstBatchSize);
-            if (token.IsCancellationRequested)
+            string folderPath = folder.Path;
+            try
             {
+                // ファイル数が多い場合に画面が止まらないよう、別スレッドで列挙する
+                return await Task.Run(() => EnumerateImageEntries(folderPath));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+
+        /// <summary>
+        /// フォルダー直下の画像ファイルを列挙して、ファイル名順に並べる
+        /// 隠しファイル・システムファイルと、アクセスできないファイルは対象にしない (EnumerationOptions の既定)
+        /// </summary>
+        /// <param name="folderPath">対象のフォルダーのパス</param>
+        /// <returns>画像ファイルの一覧</returns>
+        private static List<ImageFileEntry> EnumerateImageEntries(string folderPath)
+        {
+            HashSet<string> extensions = new(ImageExtensions, StringComparer.OrdinalIgnoreCase);
+            List<ImageFileEntry> entries = [];
+            foreach (string path in Directory.EnumerateFiles(folderPath, AllFilesPattern, new EnumerationOptions()))
+            {
+                if (extensions.Contains(Path.GetExtension(path)))
+                {
+                    entries.Add(new ImageFileEntry(path));
+                }
+            }
+
+            entries.Sort((x, y) => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase));
+            return entries;
+        }
+
+
+        /// <summary>
+        /// 取得した画像ファイルの一覧に入れ替えて、先頭の画像を表示する
+        /// </summary>
+        /// <param name="entries">画像ファイルの一覧</param>
+        private async Task ShowEntriesAsync(List<ImageFileEntry> entries)
+        {
+            // 一覧を入れ替える前に未選択にして、ファイル名一覧の選択の変化で画像を切り替えないようにする
+            // (選択も未選択に戻しておき、入れ替え後に先頭を選んだときに必ず選択が反映されるようにする)
+            _currentIndex = NoSelectionIndex;
+            UpdatePosition();
+            FileEntries = new(entries);
+            TotalCount = entries.Count;
+            IsFolderLoaded = true;
+
+            if (entries.Count == 0)
+            {
+                ClearSelection();
                 return;
             }
 
-            // 先頭の画像を表示する (画像の読み込みは待たず、残りの列挙と並行して進める)
-            _files.AddRange(firstFiles);
-            Task showFirstTask = Task.CompletedTask;
-            if (_files.Count > 0)
-            {
-                showFirstTask = SelectFileAtAsync(0);
-            }
-
-            // 残りのファイルを一定数ずつ取得して追加する (取得数が満たない場合は最後まで読み込んだ)
-            if (firstFiles.Count == FirstBatchSize)
-            {
-                IReadOnlyList<StorageFile> batch;
-                do
-                {
-                    batch = await query.GetFilesAsync((uint)_files.Count, LoadBatchSize);
-                    if (token.IsCancellationRequested)
-                    {
-                        return;
-                    }
-
-                    _files.AddRange(batch);
-                }
-                while (batch.Count == LoadBatchSize);
-            }
-
-            // すべて読み込んだことを通知する
-            _isLoading = false;
-            IsFolderLoaded = true;
-            await showFirstTask;
-        }
-
-
-        /// <summary>
-        /// フォルダー直下に、表示対象の画像ファイルが1件以上あるかを返す
-        /// 全件を数えると時間がかかるため、先頭の1件だけを取得して判定する
-        /// </summary>
-        /// <param name="folder">確認するフォルダー</param>
-        /// <returns>画像ファイルが1件以上あれば true</returns>
-        private static async Task<bool> HasImageFilesAsync(StorageFolder folder)
-        {
-            QueryOptions queryOptions = new(
-                CommonFileQuery.DefaultQuery,
-                ImageExtensions
-            );
-            StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
-            IReadOnlyList<StorageFile> files = await query.GetFilesAsync(0, FirstBatchSize);
-            return files.Count > 0;
+            await SelectFileAtAsync(0);
         }
 
 
@@ -190,7 +193,15 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            await LoadFilesAsync(_currentFolder);
+            int version = ++_loadVersion;
+            IsFolderLoaded = false;
+            List<ImageFileEntry>? entries = await GetImageEntriesAsync(_currentFolder);
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
+            await ShowEntriesAsync(entries ?? []);
         }
         #endregion ファイル
 
@@ -441,6 +452,41 @@ namespace Viewer.ViewModels
         [RelayCommand]
         private void ToggleMetadata() => MetaDataProperties.IsMetadataVisible = !MetaDataProperties.IsMetadataVisible;
         #endregion メタデータ
+
+        #region ファイル名一覧
+        /// <summary>
+        /// ファイル名一覧 (サイドパネル) の表示/非表示
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsFileListVisible { get; set; } = true;
+
+        /// <summary>
+        /// ファイル名一覧で選択している行 (表示中の画像の番号と連動する。未選択時は -1)
+        /// </summary>
+        [ObservableProperty]
+        public partial int SelectedFileIndex { get; set; } = NoSelectionIndex;
+
+
+        /// <summary>
+        /// ファイル名一覧で行が選ばれたときに、その画像に移動する
+        /// 画像の切り替えで選択を合わせた場合 (表示中の画像と同じ行) は何もしない
+        /// </summary>
+        /// <param name="value">選ばれた行の番号</param>
+        partial void OnSelectedFileIndexChanged(int value)
+        {
+            if (value >= 0 && value != _currentIndex)
+            {
+                _ = SelectFileAtAsync(value);
+            }
+        }
+
+
+        /// <summary>
+        /// 「表示」メニューの「ファイル名一覧の表示/非表示」、Ctrl+L のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void ToggleFileList() => IsFileListVisible = !IsFileListVisible;
+        #endregion ファイル名一覧
         #endregion 表示
 
         #region 比較
@@ -491,14 +537,11 @@ namespace Viewer.ViewModels
 
         #region 画像表示
         /// <summary>
-        /// 読み込み済みの画像ファイル一覧 (内部管理)
+        /// 開いているフォルダーの画像ファイルの一覧 (ファイル名一覧にも表示する)
+        /// フォルダーを開くたびに新しい一覧に入れ替える
         /// </summary>
-        private readonly List<StorageFile> _files = [];
-
-        /// <summary>
-        /// フォルダーを読み込み中か (読み込み中は削除を受け付けない)
-        /// </summary>
-        private bool _isLoading = false;
+        [ObservableProperty]
+        public partial ObservableCollection<ImageFileEntry> FileEntries { get; set; } = [];
 
         /// <summary>
         /// 画像を delete フォルダーへ移動中か (移動中は次の削除を受け付けない)
@@ -506,12 +549,7 @@ namespace Viewer.ViewModels
         private bool _isDeleting = false;
 
         /// <summary>
-        /// 読み込み処理を中止するためのトークン元 (フォルダーを切り替えたときに前回分を中止する)
-        /// </summary>
-        private CancellationTokenSource? _loadCts;
-
-        /// <summary>
-        /// 表示中の画像の _files 内インデックス (未選択時は -1)
+        /// 表示中の画像の FileEntries 内インデックス (未選択時は -1)
         /// </summary>
         private int _currentIndex = NoSelectionIndex;
 
@@ -539,8 +577,9 @@ namespace Viewer.ViewModels
         /// StorageFile から BitmapImage を生成して ImageSource に設定する
         /// 読み込みに失敗した場合 (ファイルの破損・未対応の形式など) は、画像を消してエラーメッセージを設定する
         /// </summary>
+        /// <param name="entry">表示する画像ファイルの一覧の項目</param>
         /// <param name="file">表示する画像ファイル</param>
-        private async Task LoadImageAsync(StorageFile file)
+        private async Task LoadImageAsync(ImageFileEntry entry, StorageFile file)
         {
             BitmapImage bitmap = new();
             bool isLoaded;
@@ -556,7 +595,7 @@ namespace Viewer.ViewModels
             }
 
             // 読み込み中に別の画像・フォルダーへ切り替わっていた場合は反映しない
-            if (!IsCurrentFile(file))
+            if (!IsCurrentEntry(entry))
             {
                 return;
             }
@@ -568,32 +607,70 @@ namespace Viewer.ViewModels
             }
             else
             {
-                // 前の画像が残ったままにならないよう画像を消し、どのファイルが読めなかったかを表示する
-                ImageSource = null;
-                ImageErrorText = $"{ImageLoadFailedText}\n{file.Name}";
+                ShowImageError(entry);
             }
         }
 
 
         /// <summary>
-        /// 指定インデックスのファイルを選択して画像・メタデータを更新する
+        /// 画像を読み込めなかったときに、前の画像が残ったままにならないよう画像を消し、
+        /// どのファイルが読めなかったかを表示する
         /// </summary>
-        /// <param name="index">_files 内のインデックス</param>
+        /// <param name="entry">読み込めなかった画像ファイルの一覧の項目</param>
+        private void ShowImageError(ImageFileEntry entry)
+        {
+            ImageSource = null;
+            ImageErrorText = $"{ImageLoadFailedText}\n{entry.Name}";
+        }
+
+
+        /// <summary>
+        /// 指定インデックスの画像を選択して画像・メタデータを更新する
+        /// 番号の表示とファイル名一覧の選択は、画像の読み込みを待たずにすぐ切り替える
+        /// </summary>
+        /// <param name="index">FileEntries 内のインデックス</param>
         private async Task SelectFileAtAsync(int index)
         {
             // 範囲外の場合は何もしない
-            if (index < 0 || index >= _files.Count)
+            if (index < 0 || index >= FileEntries.Count)
             {
                 return;
             }
 
             _currentIndex = index;
-            StorageFile file = _files[index];
-            ImagePath = file.Path;
-            await LoadImageAsync(file);
+            ImageFileEntry entry = FileEntries[index];
+            UpdatePosition();
+            ImagePath = entry.Path;
+
+            // 一覧を取得した後にファイルが移動・削除されている場合があるため、表示するときにファイルを取得する
+            StorageFile? file;
+            try
+            {
+                file = await StorageFile.GetFileFromPathAsync(entry.Path);
+            }
+            catch (Exception)
+            {
+                file = null;
+            }
+
+            // ファイルの取得中に切り替わっていた場合は反映しない
+            if (!IsCurrentEntry(entry))
+            {
+                return;
+            }
+
+            if (file is null)
+            {
+                ShowImageError(entry);
+                ClearMetadata();
+                MetaDataProperties.MetaFileName = entry.Name;
+                return;
+            }
+
+            await LoadImageAsync(entry, file);
 
             // 画像の読み込み中に切り替わっていた場合は、メタデータも更新しない
-            if (!IsCurrentFile(file))
+            if (!IsCurrentEntry(entry))
             {
                 return;
             }
@@ -612,15 +689,39 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 指定ファイルが、現在選択中の画像かどうかを返す
+        /// 表示中の画像の位置を、フッターの番号とファイル名一覧の選択に反映する
         /// </summary>
-        /// <param name="file">確認するファイル</param>
+        private void UpdatePosition()
+        {
+            SelectedFileIndex = _currentIndex;
+            CurrentNumberText = _currentIndex == NoSelectionIndex ? string.Empty : (_currentIndex + 1).ToString();
+        }
+
+
+        /// <summary>
+        /// 画像が無くなったときに、画像表示・番号・パス・メタデータをクリアする
+        /// </summary>
+        private void ClearSelection()
+        {
+            _currentIndex = NoSelectionIndex;
+            UpdatePosition();
+            ImageSource = null;
+            ImageErrorText = string.Empty;
+            ImagePath = NoImageText;
+            ClearMetadata();
+        }
+
+
+        /// <summary>
+        /// 指定した項目が、現在選択中の画像かどうかを返す
+        /// </summary>
+        /// <param name="entry">確認する項目</param>
         /// <returns>現在選択中の画像であれば true</returns>
-        private bool IsCurrentFile(StorageFile file)
+        private bool IsCurrentEntry(ImageFileEntry entry)
         {
             return _currentIndex != NoSelectionIndex
-                && _currentIndex < _files.Count
-                && _files[_currentIndex] == file;
+                && _currentIndex < FileEntries.Count
+                && FileEntries[_currentIndex] == entry;
         }
 
 
@@ -643,9 +744,54 @@ namespace Viewer.ViewModels
         public async void SelectNext()
         {
             // 末尾の場合はそれ以上進まない
-            if (_currentIndex < _files.Count - 1)
+            if (_currentIndex < FileEntries.Count - 1)
             {
                 await SelectFileAtAsync(_currentIndex + 1);
+            }
+        }
+
+
+        /// <summary>
+        /// 先頭の画像に移動する（Home キー）
+        /// </summary>
+        public async void SelectFirst()
+        {
+            if (FileEntries.Count > 0 && _currentIndex != 0)
+            {
+                await SelectFileAtAsync(0);
+            }
+        }
+
+
+        /// <summary>
+        /// 最後の画像に移動する（End キー）
+        /// </summary>
+        public async void SelectLast()
+        {
+            int lastIndex = FileEntries.Count - 1;
+            if (lastIndex >= 0 && _currentIndex != lastIndex)
+            {
+                await SelectFileAtAsync(lastIndex);
+            }
+        }
+
+
+        /// <summary>
+        /// 入力された番号 (1 始まり) の画像に移動する（フッターの番号入力欄）
+        /// 範囲外の番号は先頭・末尾に収め、数値でない場合は何もしない
+        /// </summary>
+        /// <param name="numberText">入力された番号</param>
+        public async Task JumpToNumberAsync(string numberText)
+        {
+            if (FileEntries.Count == 0 || !int.TryParse(numberText.Trim(), out int number))
+            {
+                return;
+            }
+
+            int index = Math.Clamp(number - 1, 0, FileEntries.Count - 1);
+            if (index != _currentIndex)
+            {
+                await SelectFileAtAsync(index);
             }
         }
 
@@ -657,41 +803,35 @@ namespace Viewer.ViewModels
         /// </summary>
         public async Task DeleteSelectedAsync()
         {
-            // 読み込み中は、取得済みの位置がずれるため削除を受け付けない
-            // 移動中に再度呼ばれた場合も、同じ画像を二重に処理しないよう受け付けない
-            if (_isLoading || _isDeleting)
+            // 移動中に再度呼ばれた場合は、同じ画像を二重に処理しないよう受け付けない
+            if (_isDeleting)
             {
                 return;
             }
 
             // フォルダーを開いていない場合や、画像が選択されていない場合は何もしない
-            if (_currentFolder is null || _currentIndex < 0 || _currentIndex >= _files.Count)
+            if (_currentFolder is null || _currentIndex < 0 || _currentIndex >= FileEntries.Count)
             {
                 return;
             }
 
-            StorageFile target = _files[_currentIndex];
-
-            // 削除後に表示する画像のインデックスを決める (末尾を削除した場合は1つ前)
-            int nextIndex = NoSelectionIndex;
-            if (_files.Count > 1)
-            {
-                nextIndex = Math.Min(_currentIndex, _files.Count - 2);
-            }
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            ImageFileEntry target = entries[_currentIndex];
 
             // 開いているフォルダー内の delete フォルダー (既にあればそのまま使う) へ移動する
             // 同名ファイルが既にある場合は、連番を付けて移動する (上書きしない)
             _isDeleting = true;
             try
             {
+                StorageFile file = await StorageFile.GetFileFromPathAsync(target.Path);
                 StorageFolder deleteFolder = await _currentFolder.CreateFolderAsync(
                     DeleteFolderName, CreationCollisionOption.OpenIfExists
                 );
-                await target.MoveAsync(deleteFolder, target.Name, NameCollisionOption.GenerateUniqueName);
+                await file.MoveAsync(deleteFolder, file.Name, NameCollisionOption.GenerateUniqueName);
             }
             catch (Exception)
             {
-                // フォルダーの作成や移動に失敗した場合 (使用中・書き込み禁止など) は、一覧を変えずに知らせる
+                // ファイルの取得・フォルダーの作成・移動に失敗した場合 (使用中・書き込み禁止など) は、一覧を変えずに知らせる
                 await ShowDialogAsync(DeleteImageTitle, DeleteFailedText, null);
                 return;
             }
@@ -700,21 +840,41 @@ namespace Viewer.ViewModels
                 _isDeleting = false;
             }
 
-            _files.RemoveAt(_currentIndex);
-
-            if (nextIndex != NoSelectionIndex)
+            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
+            int removedIndex = entries.IndexOf(target);
+            if (entries != FileEntries || removedIndex < 0)
             {
-                // 残りの画像がある場合は次の画像を表示する
-                await SelectFileAtAsync(nextIndex);
+                return;
+            }
+
+            // 一覧から取り除く前に表示中の位置を合わせ、ファイル名一覧の選択の変化で画像を切り替えないようにする
+            // (移動中に別の画像へ切り替えていた場合は、その画像の表示を続ける)
+            bool isCurrentRemoved = removedIndex == _currentIndex;
+            if (isCurrentRemoved)
+            {
+                _currentIndex = NoSelectionIndex;
+            }
+            else if (removedIndex < _currentIndex)
+            {
+                _currentIndex--;
+            }
+
+            entries.RemoveAt(removedIndex);
+            TotalCount = entries.Count;
+
+            if (entries.Count == 0)
+            {
+                // 画像が無くなった場合は表示をクリアする
+                ClearSelection();
+            }
+            else if (isCurrentRemoved)
+            {
+                // 同じ位置の次の画像を表示する (末尾を削除した場合は1つ前)
+                await SelectFileAtAsync(Math.Min(removedIndex, entries.Count - 1));
             }
             else
             {
-                // 画像が無くなった場合は表示をクリアする
-                _currentIndex = NoSelectionIndex;
-                ImageSource = null;
-                ImageErrorText = string.Empty;
-                ImagePath = NoImageText;
-                ClearMetadata();
+                UpdatePosition();
             }
         }
 
@@ -773,6 +933,24 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         public partial bool IsFolderLoaded { get; set; } = false;
+
+        /// <summary>
+        /// 表示中の画像の番号 (1 始まり。未選択時は空)
+        /// </summary>
+        [ObservableProperty]
+        public partial string CurrentNumberText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 開いているフォルダーの画像の件数
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasFiles))]
+        public partial int TotalCount { get; set; } = 0;
+
+        /// <summary>
+        /// 画像が1件以上あるか (フッターの番号入力欄は、画像がある場合だけ使える)
+        /// </summary>
+        public bool HasFiles => TotalCount > 0;
 
 
         /// <summary>

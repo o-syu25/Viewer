@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Viewer.Views.Controls.FileListControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:Viewer.Models">
+
+    <!-- ファイル名一覧 (クリック・矢印キーで選んだ画像を表示する。表示中の画像の行を選択状態にする) -->
+    <Border
+        Background="{ThemeResource LayerFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+        BorderThickness="0,0,1,0">
+        <ListView
+            x:Name="FileListView"
+            SelectionMode="Single"
+            ItemsSource="{x:Bind ViewModel.FileEntries, Mode=OneWay}"
+            SelectedIndex="{x:Bind ViewModel.SelectedFileIndex, Mode=TwoWay}"
+            SelectionChanged="OnSelectionChanged">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="MinHeight" Value="28" />
+                    <Setter Property="Padding" Value="12,0" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="models:ImageFileEntry">
+                    <TextBlock
+                        Text="{x:Bind Name}"
+                        TextTrimming="CharacterEllipsis"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        ToolTipService.ToolTip="{x:Bind Name}" />
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Border>
+</UserControl>

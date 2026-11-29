@@ -42,6 +42,14 @@
                     <FontIcon Glyph="&#xE946;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="ファイル名一覧の表示/非表示"
+                Command="{x:Bind ViewModel.ToggleFileListCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8FD;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+L</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Text="拡大"

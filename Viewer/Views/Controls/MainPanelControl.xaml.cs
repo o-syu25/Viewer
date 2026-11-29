@@ -80,6 +80,16 @@ namespace Viewer.Views.Controls
 
 
         /// <summary>
+        /// 画像表示部にフォーカスを移す (番号の入力を終えたときなど)
+        /// 画像表示部は矢印キーを使わないため、MainWindow のキー入力で画像を切り替えられる
+        /// </summary>
+        public void FocusImage()
+        {
+            Focus(FocusState.Programmatic);
+        }
+
+
+        /// <summary>
         /// 表示中の画像が切り替わったときに、倍率をウィンドウに合わせた大きさへ戻す
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -183,6 +193,9 @@ namespace Viewer.Views.Controls
         /// <param name="e">ポインターのイベント引数</param>
         private void OnImagePointerPressed(object sender, PointerRoutedEventArgs e)
         {
+            // 番号入力欄・ファイル名一覧からフォーカスを外し、矢印キーで画像を切り替えられるようにする
+            Focus(FocusState.Pointer);
+
             PointerPoint point = e.GetCurrentPoint(ImageScrollViewer);
             if (!IsZoomed()
                 || e.Pointer.PointerDeviceType != PointerDeviceType.Mouse
