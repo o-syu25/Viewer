@@ -388,7 +388,7 @@ namespace Viewer.ViewModels.Controls
                 }
             }
 
-            SummaryText = $"対象 {sortedFiles.Count} 件 / 変更 {changeCount} 件 / エラー {errorCount} 件";
+            SummaryText = string.Format(RenameSummaryFormat, sortedFiles.Count, changeCount, errorCount);
             CanRename = !_isBusy && changeCount > 0 && errorCount == 0;
         }
 
@@ -662,7 +662,7 @@ namespace Viewer.ViewModels.Controls
             _isBusy = false;
             if (isSuccess)
             {
-                ResultText = $"{renamePairs.Count} 件の名前を変更しました。";
+                ResultText = string.Format(RenameResultFormat, renamePairs.Count);
             }
             else if (isRestoreFailed)
             {

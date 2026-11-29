@@ -183,9 +183,11 @@ namespace Viewer.ViewModels.Controls
         /// <summary>
         /// 差分削除の確認ダイアログに表示するメッセージ
         /// </summary>
-        public string ConfirmMessage =>
-            $"JPGが存在しないARWファイル {_diffFiles.Count} 件を、\n"
-            + $"{Path.Combine(_arwFolder?.Path ?? string.Empty, DeleteFolderName)} に移動します。よろしいですか？";
+        public string ConfirmMessage => string.Format(
+            ConfirmMessageFormat,
+            _diffFiles.Count,
+            Path.Combine(_arwFolder?.Path ?? string.Empty, DeleteFolderName)
+        );
 
 
         /// <summary>
@@ -276,13 +278,13 @@ namespace Viewer.ViewModels.Controls
 
             diffFiles.Sort((x, y) => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase));
 
-            string counts = $"JPG {jpgFiles.Count} 件 / ARW {arwFiles.Count} 件";
+            string counts = string.Format(FileCountsFormat, jpgFiles.Count, arwFiles.Count);
             if (diffFiles.Count == 0)
             {
-                return $"{counts} / {NoDiffText}";
+                return string.Format(NoDiffSummaryFormat, counts, NoDiffText);
             }
 
-            return $"{counts} / 移動対象 {diffFiles.Count} 件";
+            return string.Format(DiffSummaryFormat, counts, diffFiles.Count);
         }
 
 
@@ -374,7 +376,7 @@ namespace Viewer.ViewModels.Controls
                 _isBusy = false;
             }
 
-            ResultText = $"{movedCount} 件移動しました。(失敗: {failedCount} 件)";
+            ResultText = string.Format(MoveResultFormat, movedCount, failedCount);
             await RefreshAsync();
         }
         #endregion 実行

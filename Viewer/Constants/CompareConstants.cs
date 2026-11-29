@@ -52,5 +52,31 @@ namespace Viewer.Constants
         /// 差分削除の確認ダイアログの実行ボタンの文言
         /// </summary>
         public const string MoveButtonLabel = "移動する";
+
+        /// <summary>
+        /// 差分削除の確認ダイアログのメッセージ ({0}: 移動対象の件数、{1}: 移動先の delete フォルダーのパス)
+        /// </summary>
+        public const string ConfirmMessageFormat =
+            "JPGが存在しないARWファイル {0} 件を、\n{1} に移動します。よろしいですか？";
+
+        /// <summary>
+        /// 比較したファイルの件数の表示 ({0}: JPG の件数、{1}: ARW の件数)
+        /// </summary>
+        public const string FileCountsFormat = "JPG {0} 件 / ARW {1} 件";
+
+        /// <summary>
+        /// 件数と移動対象の件数の表示 ({0}: ファイルの件数の表示、{1}: 移動対象の件数)
+        /// </summary>
+        public const string DiffSummaryFormat = "{0} / 移動対象 {1} 件";
+
+        /// <summary>
+        /// 件数と差分なしの表示 ({0}: ファイルの件数の表示、{1}: 差分が無いときのメッセージ)
+        /// </summary>
+        public const string NoDiffSummaryFormat = "{0} / {1}";
+
+        /// <summary>
+        /// 差分削除の実行結果のメッセージ ({0}: 移動した件数、{1}: 移動に失敗した件数)
+        /// </summary>
+        public const string MoveResultFormat = "{0} 件移動しました。(失敗: {1} 件)";
     }
 }

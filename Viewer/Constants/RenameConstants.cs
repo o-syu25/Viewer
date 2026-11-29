@@ -126,5 +126,15 @@ namespace Viewer.Constants
         /// </summary>
         public const string RestoreFailedText =
             "リネームに失敗し、元の名前に戻せないファイルがあります。フォルダーを確認してください。";
+
+        /// <summary>
+        /// プレビューの件数の表示 ({0}: 対象の件数、{1}: 変更する件数、{2}: エラーの件数)
+        /// </summary>
+        public const string RenameSummaryFormat = "対象 {0} 件 / 変更 {1} 件 / エラー {2} 件";
+
+        /// <summary>
+        /// リネームの実行結果のメッセージ ({0}: 名前を変更した件数)
+        /// </summary>
+        public const string RenameResultFormat = "{0} 件の名前を変更しました。";
     }
 }
