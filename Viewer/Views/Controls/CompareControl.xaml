@@ -35,12 +35,15 @@
                 </StackPanel>
             </Button>
             <Button Grid.Column="2" Content="解除" Command="{x:Bind ViewModel.ClearJpgFolderCommand}" />
-            <TextBlock
+            <!-- JPG フォルダーのパス (クリックでエクスプローラーを開く。未選択時は押せない) -->
+            <HyperlinkButton
                 Grid.Column="3"
-                Text="{x:Bind ViewModel.JpgFolderPath, Mode=OneWay}"
+                Padding="0"
                 VerticalAlignment="Center"
-                TextTrimming="CharacterEllipsis"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                Command="{x:Bind ViewModel.OpenJpgFolderInExplorerCommand}"
+                ToolTipService.ToolTip="エクスプローラーで開く">
+                <TextBlock Text="{x:Bind ViewModel.JpgFolderPath, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+            </HyperlinkButton>
 
             <!-- ARW フォルダー -->
             <TextBlock Grid.Row="1" Text="ARWフォルダー" VerticalAlignment="Center" />
@@ -55,13 +58,16 @@
                 Grid.Column="2"
                 Content="解除"
                 Command="{x:Bind ViewModel.ClearArwFolderCommand}" />
-            <TextBlock
+            <!-- ARW フォルダーのパス (クリックでエクスプローラーを開く。未選択時は押せない) -->
+            <HyperlinkButton
                 Grid.Row="1"
                 Grid.Column="3"
-                Text="{x:Bind ViewModel.ArwFolderPath, Mode=OneWay}"
+                Padding="0"
                 VerticalAlignment="Center"
-                TextTrimming="CharacterEllipsis"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                Command="{x:Bind ViewModel.OpenArwFolderInExplorerCommand}"
+                ToolTipService.ToolTip="エクスプローラーで開く">
+                <TextBlock Text="{x:Bind ViewModel.ArwFolderPath, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+            </HyperlinkButton>
 
             <TextBlock
                 Grid.Row="2"

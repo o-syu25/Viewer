@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Controls;
 
 using Viewer.ViewModels.Controls;
 
+using static Viewer.Constants.UiConstants;
+
 
 namespace Viewer.Views.Controls
 {
@@ -34,6 +36,9 @@ namespace Viewer.Views.Controls
         public RenameControl()
         {
             InitializeComponent();
+
+            // フォルダーをエクスプローラーで開けなかったときに、ダイアログで知らせる
+            ViewModel.OpenFolderFailed += OnOpenFolderFailed;
         }
 
 
@@ -55,6 +60,23 @@ namespace Viewer.Views.Controls
         private void OnCloseClick(object sender, RoutedEventArgs e)
         {
             CloseRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+
+        /// <summary>
+        /// フォルダーをエクスプローラーで開けなかったときに、ダイアログで知らせる
+        /// </summary>
+        private async void OnOpenFolderFailed()
+        {
+            ContentDialog dialog = new()
+            {
+                Title = OpenInExplorerTitle,
+                Content = OpenFolderFailedText,
+                CloseButtonText = CloseButtonLabel,
+                XamlRoot = XamlRoot,
+            };
+
+            await dialog.ShowAsync();
         }
     }
 }

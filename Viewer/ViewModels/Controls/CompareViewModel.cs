@@ -6,6 +6,7 @@
 using System.Collections.ObjectModel;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.System;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -44,13 +45,20 @@ namespace Viewer.ViewModels.Controls
         /// 選択中の JPG フォルダーのパス
         /// </summary>
         [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(OpenJpgFolderInExplorerCommand))]
         public partial string JpgFolderPath { get; set; } = UnselectedText;
 
         /// <summary>
         /// 選択中の ARW フォルダーのパス
         /// </summary>
         [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(OpenArwFolderInExplorerCommand))]
         public partial string ArwFolderPath { get; set; } = UnselectedText;
+
+        /// <summary>
+        /// フォルダーをエクスプローラーで開けなかったときに通知するイベント (画面でダイアログを表示する)
+        /// </summary>
+        public event Action? OpenFolderFailed;
 
 
         /// <summary>
@@ -144,6 +152,65 @@ namespace Viewer.ViewModels.Controls
             WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowHandle);
 
             return await picker.PickSingleFolderAsync();
+        }
+
+
+        /// <summary>
+        /// 「JPG フォルダー」のパスが押されたときのコマンド
+        /// 選択中の JPG フォルダーをエクスプローラーで開く
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanOpenJpgFolderInExplorer))]
+        private async Task OpenJpgFolderInExplorerAsync() => await OpenInExplorerAsync(_jpgFolder);
+
+
+        /// <summary>
+        /// 「ARW フォルダー」のパスが押されたときのコマンド
+        /// 選択中の ARW フォルダーをエクスプローラーで開く
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanOpenArwFolderInExplorer))]
+        private async Task OpenArwFolderInExplorerAsync() => await OpenInExplorerAsync(_arwFolder);
+
+
+        /// <summary>
+        /// JPG フォルダーをエクスプローラーで開けるか (JPG フォルダーを選択している場合のみ)
+        /// </summary>
+        /// <returns>JPG フォルダーを選択していれば true</returns>
+        private bool CanOpenJpgFolderInExplorer() => _jpgFolder is not null;
+
+
+        /// <summary>
+        /// ARW フォルダーをエクスプローラーで開けるか (ARW フォルダーを選択している場合のみ)
+        /// </summary>
+        /// <returns>ARW フォルダーを選択していれば true</returns>
+        private bool CanOpenArwFolderInExplorer() => _arwFolder is not null;
+
+
+        /// <summary>
+        /// フォルダーをエクスプローラーで開く
+        /// フォルダーが移動・削除されていると開けないため、失敗した場合は OpenFolderFailed で通知する
+        /// </summary>
+        /// <param name="folder">開くフォルダー (未選択の場合は null)</param>
+        private async Task OpenInExplorerAsync(StorageFolder? folder)
+        {
+            if (folder is null)
+            {
+                return;
+            }
+
+            bool isLaunched;
+            try
+            {
+                isLaunched = await Launcher.LaunchFolderAsync(folder);
+            }
+            catch (Exception)
+            {
+                isLaunched = false;
+            }
+
+            if (!isLaunched)
+            {
+                OpenFolderFailed?.Invoke();
+            }
         }
         #endregion フォルダー
 
