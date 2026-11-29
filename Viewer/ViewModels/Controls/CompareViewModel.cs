@@ -20,8 +20,8 @@ namespace Viewer.ViewModels.Controls
 {
     /// <summary>
     /// フォルダー比較画面 (CompareControl) のViewModel
-    /// JPG フォルダーと ARW フォルダーのファイル名を比較し、同名の JPG が無い ARW を
-    /// ARW フォルダー内の delete フォルダーへ移動する (ファイル自体は削除しない)
+    /// JPG フォルダーと RAW フォルダーのファイル名を比較し、同名の JPG が無い RAW を
+    /// RAW フォルダー内の delete フォルダーへ移動する (ファイル自体は削除しない)
     /// </summary>
     public partial class CompareViewModel : ObservableObject
     {
@@ -37,9 +37,9 @@ namespace Viewer.ViewModels.Controls
         private StorageFolder? _jpgFolder;
 
         /// <summary>
-        /// 選択された ARW フォルダー
+        /// 選択された RAW フォルダー
         /// </summary>
-        private StorageFolder? _arwFolder;
+        private StorageFolder? _rawFolder;
 
         /// <summary>
         /// 選択中の JPG フォルダーのパス
@@ -49,11 +49,11 @@ namespace Viewer.ViewModels.Controls
         public partial string JpgFolderPath { get; set; } = UnselectedText;
 
         /// <summary>
-        /// 選択中の ARW フォルダーのパス
+        /// 選択中の RAW フォルダーのパス
         /// </summary>
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(OpenArwFolderInExplorerCommand))]
-        public partial string ArwFolderPath { get; set; } = UnselectedText;
+        [NotifyCanExecuteChangedFor(nameof(OpenRawFolderInExplorerCommand))]
+        public partial string RawFolderPath { get; set; } = UnselectedText;
 
         /// <summary>
         /// フォルダーをエクスプローラーで開けなかったときに通知するイベント (画面でダイアログを表示する)
@@ -92,10 +92,10 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 「ARW フォルダー」の「選択」が押されたときのコマンド
+        /// 「RAW フォルダー」の「選択」が押されたときのコマンド
         /// </summary>
         [RelayCommand]
-        private async Task PickArwFolderAsync()
+        private async Task PickRawFolderAsync()
         {
             StorageFolder? folder = await PickFolderAsync();
             if (folder is null)
@@ -103,8 +103,8 @@ namespace Viewer.ViewModels.Controls
                 return;
             }
 
-            _arwFolder = folder;
-            ArwFolderPath = folder.Path;
+            _rawFolder = folder;
+            RawFolderPath = folder.Path;
             ResultText = string.Empty;
             await RefreshAsync();
         }
@@ -124,13 +124,13 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 「ARW フォルダー」の「解除」が押されたときのコマンド
+        /// 「RAW フォルダー」の「解除」が押されたときのコマンド
         /// </summary>
         [RelayCommand]
-        private async Task ClearArwFolderAsync()
+        private async Task ClearRawFolderAsync()
         {
-            _arwFolder = null;
-            ArwFolderPath = UnselectedText;
+            _rawFolder = null;
+            RawFolderPath = UnselectedText;
             ResultText = string.Empty;
             await RefreshAsync();
         }
@@ -164,11 +164,11 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 「ARW フォルダー」のパスが押されたときのコマンド
-        /// 選択中の ARW フォルダーをエクスプローラーで開く
+        /// 「RAW フォルダー」のパスが押されたときのコマンド
+        /// 選択中の RAW フォルダーをエクスプローラーで開く
         /// </summary>
-        [RelayCommand(CanExecute = nameof(CanOpenArwFolderInExplorer))]
-        private async Task OpenArwFolderInExplorerAsync() => await OpenInExplorerAsync(_arwFolder);
+        [RelayCommand(CanExecute = nameof(CanOpenRawFolderInExplorer))]
+        private async Task OpenRawFolderInExplorerAsync() => await OpenInExplorerAsync(_rawFolder);
 
 
         /// <summary>
@@ -179,10 +179,10 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// ARW フォルダーをエクスプローラーで開けるか (ARW フォルダーを選択している場合のみ)
+        /// RAW フォルダーをエクスプローラーで開けるか (RAW フォルダーを選択している場合のみ)
         /// </summary>
-        /// <returns>ARW フォルダーを選択していれば true</returns>
-        private bool CanOpenArwFolderInExplorer() => _arwFolder is not null;
+        /// <returns>RAW フォルダーを選択していれば true</returns>
+        private bool CanOpenRawFolderInExplorer() => _rawFolder is not null;
 
 
         /// <summary>
@@ -216,7 +216,7 @@ namespace Viewer.ViewModels.Controls
 
         #region 比較結果
         /// <summary>
-        /// 移動対象 (同名の JPG が無い) の ARW ファイル
+        /// 移動対象 (同名の JPG が無い) の RAW ファイル
         /// </summary>
         private readonly List<StorageFile> _diffFiles = [];
 
@@ -231,7 +231,7 @@ namespace Viewer.ViewModels.Controls
         private bool _isBusy = false;
 
         /// <summary>
-        /// 移動対象の ARW ファイル名の一覧 (プレビュー)
+        /// 移動対象の RAW ファイル名の一覧 (プレビュー)
         /// </summary>
         public ObservableCollection<string> DiffFileNames { get; } = [];
 
@@ -253,7 +253,7 @@ namespace Viewer.ViewModels.Controls
         public string ConfirmMessage => string.Format(
             ConfirmMessageFormat,
             _diffFiles.Count,
-            Path.Combine(_arwFolder?.Path ?? string.Empty, DeleteFolderName)
+            Path.Combine(_rawFolder?.Path ?? string.Empty, DeleteFolderName)
         );
 
 
@@ -268,13 +268,13 @@ namespace Viewer.ViewModels.Controls
 
             List<StorageFile> diffFiles = [];
             string summary;
-            if (_jpgFolder is null || _arwFolder is null)
+            if (_jpgFolder is null || _rawFolder is null)
             {
                 summary = SelectFoldersText;
             }
             else
             {
-                summary = await CompareAsync(_jpgFolder, _arwFolder, diffFiles);
+                summary = await CompareAsync(_jpgFolder, _rawFolder, diffFiles);
             }
 
             // 比較中に別の更新が始まっていた場合は、新しい方の結果を残す
@@ -297,31 +297,31 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// JPG フォルダーと ARW フォルダーを比較し、同名の JPG が無い ARW を集める
+        /// JPG フォルダーと RAW フォルダーを比較し、同名の JPG が無い RAW を集める
         /// </summary>
         /// <param name="jpgFolder">JPG フォルダー</param>
-        /// <param name="arwFolder">ARW フォルダー</param>
-        /// <param name="diffFiles">移動対象の ARW を追加するリスト</param>
+        /// <param name="rawFolder">RAW フォルダー</param>
+        /// <param name="diffFiles">移動対象の RAW を追加するリスト</param>
         /// <returns>件数・案内の表示</returns>
         private static async Task<string> CompareAsync(
             StorageFolder jpgFolder,
-            StorageFolder arwFolder,
+            StorageFolder rawFolder,
             List<StorageFile> diffFiles
         )
         {
             List<StorageFile> jpgFiles;
-            List<StorageFile> arwFiles;
+            List<StorageFile> rawFiles;
             try
             {
                 jpgFiles = await GetFilesByExtensionAsync(jpgFolder, JpgExtension, JpegExtension);
-                arwFiles = await GetFilesByExtensionAsync(arwFolder, ArwExtension);
+                rawFiles = await GetFilesByExtensionAsync(rawFolder, RawExtensions);
             }
             catch (Exception)
             {
                 return CompareLoadFailedText;
             }
 
-            // JPG が1件も無い場合は、すべての ARW が差分になってしまうため対象にしない
+            // JPG が1件も無い場合は、すべての RAW が差分になってしまうため対象にしない
             if (jpgFiles.Count == 0)
             {
                 return NoJpgFilesText;
@@ -334,8 +334,8 @@ namespace Viewer.ViewModels.Controls
                 jpgNames.Add(Path.GetFileNameWithoutExtension(file.Name));
             }
 
-            // 同名の JPG が無い ARW を差分とする (名前順に並べる)
-            foreach (StorageFile file in arwFiles)
+            // 同名の JPG が無い RAW を差分とする (名前順に並べる)
+            foreach (StorageFile file in rawFiles)
             {
                 if (!jpgNames.Contains(Path.GetFileNameWithoutExtension(file.Name)))
                 {
@@ -345,7 +345,7 @@ namespace Viewer.ViewModels.Controls
 
             diffFiles.Sort((x, y) => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase));
 
-            string counts = string.Format(FileCountsFormat, jpgFiles.Count, arwFiles.Count);
+            string counts = string.Format(FileCountsFormat, jpgFiles.Count, rawFiles.Count);
             if (diffFiles.Count == 0)
             {
                 return string.Format(NoDiffSummaryFormat, counts, NoDiffText);
@@ -394,12 +394,12 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 移動対象の ARW を、ARW フォルダー内の delete フォルダーへ移動する
+        /// 移動対象の RAW を、RAW フォルダー内の delete フォルダーへ移動する
         /// 確認は画面 (CompareControl) で行ってから呼ぶ。移動後は比較結果を更新する
         /// </summary>
         public async Task DeleteDiffAsync()
         {
-            if (_isBusy || _arwFolder is null || _diffFiles.Count == 0)
+            if (_isBusy || _rawFolder is null || _diffFiles.Count == 0)
             {
                 return;
             }
@@ -414,7 +414,7 @@ namespace Viewer.ViewModels.Controls
             try
             {
                 // delete フォルダーを作成 (既にあればそのまま開く) して、差分を移動する
-                StorageFolder deleteFolder = await _arwFolder.CreateFolderAsync(
+                StorageFolder deleteFolder = await _rawFolder.CreateFolderAsync(
                     DeleteFolderName, CreationCollisionOption.OpenIfExists
                 );
 

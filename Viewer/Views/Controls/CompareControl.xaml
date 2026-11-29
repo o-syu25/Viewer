@@ -12,7 +12,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- フォルダー選択 (JPG / ARW を別々に選択する) -->
+        <!-- フォルダー選択 (JPG / RAW を別々に選択する) -->
         <Grid ColumnSpacing="12" RowSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="110" />
@@ -45,9 +45,9 @@
                 <TextBlock Text="{x:Bind ViewModel.JpgFolderPath, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
             </HyperlinkButton>
 
-            <!-- ARW フォルダー -->
-            <TextBlock Grid.Row="1" Text="ARWフォルダー" VerticalAlignment="Center" />
-            <Button Grid.Row="1" Grid.Column="1" Command="{x:Bind ViewModel.PickArwFolderCommand}">
+            <!-- RAW フォルダー -->
+            <TextBlock Grid.Row="1" Text="RAWフォルダー" VerticalAlignment="Center" />
+            <Button Grid.Row="1" Grid.Column="1" Command="{x:Bind ViewModel.PickRawFolderCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE838;" FontSize="14" />
                     <TextBlock Text="選択" />
@@ -57,27 +57,27 @@
                 Grid.Row="1"
                 Grid.Column="2"
                 Content="解除"
-                Command="{x:Bind ViewModel.ClearArwFolderCommand}" />
-            <!-- ARW フォルダーのパス (クリックでエクスプローラーを開く。未選択時は押せない) -->
+                Command="{x:Bind ViewModel.ClearRawFolderCommand}" />
+            <!-- RAW フォルダーのパス (クリックでエクスプローラーを開く。未選択時は押せない) -->
             <HyperlinkButton
                 Grid.Row="1"
                 Grid.Column="3"
                 Padding="0"
                 VerticalAlignment="Center"
-                Command="{x:Bind ViewModel.OpenArwFolderInExplorerCommand}"
+                Command="{x:Bind ViewModel.OpenRawFolderInExplorerCommand}"
                 ToolTipService.ToolTip="エクスプローラーで開く">
-                <TextBlock Text="{x:Bind ViewModel.ArwFolderPath, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{x:Bind ViewModel.RawFolderPath, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
             </HyperlinkButton>
 
             <TextBlock
                 Grid.Row="2"
                 Grid.ColumnSpan="4"
-                Text="同名のJPGが無いARWファイルを、ARWフォルダー内の delete フォルダーへ移動します (削除はしません)。ファイル名の比較は大文字小文字を区別しません。"
+                Text="同名のJPGが無いRAWファイルを、RAWフォルダー内の delete フォルダーへ移動します (削除はしません)。ファイル名の比較は大文字小文字を区別しません。"
                 TextWrapping="Wrap"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </Grid>
 
-        <!-- プレビュー (移動対象の ARW) -->
+        <!-- プレビュー (移動対象の RAW) -->
         <Grid Grid.Row="1" RowSpacing="4">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -90,7 +90,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock
-                    Text="移動対象のARWファイル"
+                    Text="移動対象のRAWファイル"
                     VerticalAlignment="Center"
                     Style="{StaticResource BodyStrongTextBlockStyle}" />
                 <Button Grid.Column="1" Command="{x:Bind ViewModel.RefreshCommand}">

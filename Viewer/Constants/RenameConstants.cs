@@ -87,12 +87,12 @@ namespace Viewer.Constants
         public const string StatusNoChange = "変更なし";
 
         /// <summary>
-        /// プレビューの状態: JPG に対応する ARW が無い (両方のフォルダーを選択した場合)
+        /// プレビューの状態: JPG に対応する RAW が無い (両方のフォルダーを選択した場合)
         /// </summary>
-        public const string StatusNoArw = "対応するARWがありません";
+        public const string StatusNoRaw = "対応するRAWがありません";
 
         /// <summary>
-        /// プレビューの状態: ARW に対応する JPG が無い (両方のフォルダーを選択した場合)
+        /// プレビューの状態: RAW に対応する JPG が無い (両方のフォルダーを選択した場合)
         /// </summary>
         public const string StatusNoJpg = "対応するJPGがありません";
 

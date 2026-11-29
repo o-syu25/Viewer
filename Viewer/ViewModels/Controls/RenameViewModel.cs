@@ -23,7 +23,7 @@ namespace Viewer.ViewModels.Controls
 {
     /// <summary>
     /// リネーム画面 (RenameControl) のViewModel
-    /// JPG フォルダーと ARW フォルダーのファイル名を「置き換え」または「任意の文字列 + 連番」で一括変更する
+    /// JPG フォルダーと RAW フォルダーのファイル名を「置き換え」または「任意の文字列 + 連番」で一括変更する
     /// 片方のフォルダーだけを選択した場合はそのフォルダーだけを、両方選択した場合は両方を同じ規則で変更する
     /// </summary>
     public partial class RenameViewModel : ObservableObject
@@ -40,9 +40,9 @@ namespace Viewer.ViewModels.Controls
         private StorageFolder? _jpgFolder;
 
         /// <summary>
-        /// 選択された ARW フォルダー
+        /// 選択された RAW フォルダー
         /// </summary>
-        private StorageFolder? _arwFolder;
+        private StorageFolder? _rawFolder;
 
         /// <summary>
         /// JPG フォルダーのリネーム対象 (.jpg / .jpeg)
@@ -50,9 +50,9 @@ namespace Viewer.ViewModels.Controls
         private readonly List<StorageFile> _jpgFiles = [];
 
         /// <summary>
-        /// ARW フォルダーのリネーム対象 (.arw)
+        /// RAW フォルダーのリネーム対象 (RawExtensions の拡張子のファイル)
         /// </summary>
-        private readonly List<StorageFile> _arwFiles = [];
+        private readonly List<StorageFile> _rawFiles = [];
 
         /// <summary>
         /// 選択したフォルダー内に存在するすべてのファイルのパス (対象外のファイルを含む。大文字小文字を区別しない)
@@ -72,11 +72,11 @@ namespace Viewer.ViewModels.Controls
         public partial string JpgFolderPath { get; set; } = UnselectedText;
 
         /// <summary>
-        /// 選択中の ARW フォルダーのパス
+        /// 選択中の RAW フォルダーのパス
         /// </summary>
         [ObservableProperty]
-        [NotifyCanExecuteChangedFor(nameof(OpenArwFolderInExplorerCommand))]
-        public partial string ArwFolderPath { get; set; } = UnselectedText;
+        [NotifyCanExecuteChangedFor(nameof(OpenRawFolderInExplorerCommand))]
+        public partial string RawFolderPath { get; set; } = UnselectedText;
 
         /// <summary>
         /// フォルダーをエクスプローラーで開けなかったときに通知するイベント (画面でダイアログを表示する)
@@ -113,10 +113,10 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 「ARW フォルダー」の「選択」が押されたときのコマンド
+        /// 「RAW フォルダー」の「選択」が押されたときのコマンド
         /// </summary>
         [RelayCommand]
-        private async Task PickArwFolderAsync()
+        private async Task PickRawFolderAsync()
         {
             StorageFolder? folder = await PickFolderAsync();
             if (folder is null)
@@ -124,8 +124,8 @@ namespace Viewer.ViewModels.Controls
                 return;
             }
 
-            _arwFolder = folder;
-            ArwFolderPath = folder.Path;
+            _rawFolder = folder;
+            RawFolderPath = folder.Path;
             ResultText = string.Empty;
             await LoadFoldersAsync();
         }
@@ -145,13 +145,13 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 「ARW フォルダー」の「解除」が押されたときのコマンド
+        /// 「RAW フォルダー」の「解除」が押されたときのコマンド
         /// </summary>
         [RelayCommand]
-        private async Task ClearArwFolderAsync()
+        private async Task ClearRawFolderAsync()
         {
-            _arwFolder = null;
-            ArwFolderPath = UnselectedText;
+            _rawFolder = null;
+            RawFolderPath = UnselectedText;
             ResultText = string.Empty;
             await LoadFoldersAsync();
         }
@@ -185,11 +185,11 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 「ARW フォルダー」のパスが押されたときのコマンド
-        /// 選択中の ARW フォルダーをエクスプローラーで開く
+        /// 「RAW フォルダー」のパスが押されたときのコマンド
+        /// 選択中の RAW フォルダーをエクスプローラーで開く
         /// </summary>
-        [RelayCommand(CanExecute = nameof(CanOpenArwFolderInExplorer))]
-        private async Task OpenArwFolderInExplorerAsync() => await OpenInExplorerAsync(_arwFolder);
+        [RelayCommand(CanExecute = nameof(CanOpenRawFolderInExplorer))]
+        private async Task OpenRawFolderInExplorerAsync() => await OpenInExplorerAsync(_rawFolder);
 
 
         /// <summary>
@@ -200,10 +200,10 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// ARW フォルダーをエクスプローラーで開けるか (ARW フォルダーを選択している場合のみ)
+        /// RAW フォルダーをエクスプローラーで開けるか (RAW フォルダーを選択している場合のみ)
         /// </summary>
-        /// <returns>ARW フォルダーを選択していれば true</returns>
-        private bool CanOpenArwFolderInExplorer() => _arwFolder is not null;
+        /// <returns>RAW フォルダーを選択していれば true</returns>
+        private bool CanOpenRawFolderInExplorer() => _rawFolder is not null;
 
 
         /// <summary>
@@ -241,7 +241,7 @@ namespace Viewer.ViewModels.Controls
         private async Task LoadFoldersAsync()
         {
             _jpgFiles.Clear();
-            _arwFiles.Clear();
+            _rawFiles.Clear();
             _existingPaths.Clear();
 
             if (_jpgFolder is not null)
@@ -249,9 +249,9 @@ namespace Viewer.ViewModels.Controls
                 _jpgFiles.AddRange(await LoadFolderAsync(_jpgFolder, JpgExtension, JpegExtension));
             }
 
-            if (_arwFolder is not null)
+            if (_rawFolder is not null)
             {
-                _arwFiles.AddRange(await LoadFolderAsync(_arwFolder, ArwExtension));
+                _rawFiles.AddRange(await LoadFolderAsync(_rawFolder, RawExtensions));
             }
 
             UpdatePreview();
@@ -395,15 +395,15 @@ namespace Viewer.ViewModels.Controls
             PreviewItems.Clear();
 
             // 両方のフォルダーの対象ファイルを、名前順 (拡張子を除いた名前 → 拡張子) に並べる
-            List<StorageFile> sortedFiles = [.. _jpgFiles, .. _arwFiles];
+            List<StorageFile> sortedFiles = [.. _jpgFiles, .. _rawFiles];
             sortedFiles.Sort(CompareByName);
 
-            // 両方のフォルダーを選択した場合は、名前の対応 (JPG と ARW の組) を確認する
-            bool isBothSelected = _jpgFolder is not null && _arwFolder is not null;
+            // 両方のフォルダーを選択した場合は、名前の対応 (JPG と RAW の組) を確認する
+            bool isBothSelected = _jpgFolder is not null && _rawFolder is not null;
             HashSet<string> jpgStems = CreateStemSet(_jpgFiles);
-            HashSet<string> arwStems = CreateStemSet(_arwFiles);
+            HashSet<string> rawStems = CreateStemSet(_rawFiles);
 
-            // 連番の場合は、同じ名前 (JPG と ARW の組) に同じ番号を割り当てる
+            // 連番の場合は、同じ名前 (JPG と RAW の組) に同じ番号を割り当てる
             Dictionary<string, int> numberMap = BuildNumberMap(sortedFiles);
 
             // 変更後の名前を決める
@@ -434,7 +434,7 @@ namespace Viewer.ViewModels.Controls
             {
                 StorageFile file = sortedFiles[i];
                 string status = isBothSelected
-                    ? GetPairStatus(file, jpgStems, arwStems)
+                    ? GetPairStatus(file, jpgStems, rawStems)
                     : string.Empty;
                 if (string.IsNullOrEmpty(status))
                 {
@@ -478,25 +478,25 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 両方のフォルダーを選択した場合に、JPG と ARW の名前が対応しているかを判定する
+        /// 両方のフォルダーを選択した場合に、JPG と RAW の名前が対応しているかを判定する
         /// </summary>
         /// <param name="file">対象のファイル</param>
         /// <param name="jpgStems">JPG の、拡張子を除いた名前の集合</param>
-        /// <param name="arwStems">ARW の、拡張子を除いた名前の集合</param>
+        /// <param name="rawStems">RAW の、拡張子を除いた名前の集合</param>
         /// <returns>対応していない場合はエラーの文言、対応している場合は空文字</returns>
-        private static string GetPairStatus(StorageFile file, HashSet<string> jpgStems, HashSet<string> arwStems)
+        private static string GetPairStatus(StorageFile file, HashSet<string> jpgStems, HashSet<string> rawStems)
         {
             string stem = Path.GetFileNameWithoutExtension(file.Name);
-            bool isArw = Path.GetExtension(file.Name).Equals(ArwExtension, StringComparison.OrdinalIgnoreCase);
+            bool isRaw = RawExtensions.Contains(Path.GetExtension(file.Name), StringComparer.OrdinalIgnoreCase);
 
-            if (isArw && !jpgStems.Contains(stem))
+            if (isRaw && !jpgStems.Contains(stem))
             {
                 return StatusNoJpg;
             }
 
-            if (!isArw && !arwStems.Contains(stem))
+            if (!isRaw && !rawStems.Contains(stem))
             {
-                return StatusNoArw;
+                return StatusNoRaw;
             }
 
             return string.Empty;
@@ -531,7 +531,7 @@ namespace Viewer.ViewModels.Controls
 
         /// <summary>
         /// 連番モードで、拡張子を除いた名前ごとに番号を割り当てる
-        /// 同じ名前のファイル (JPG と ARW の組) には同じ番号を割り当てる
+        /// 同じ名前のファイル (JPG と RAW の組) には同じ番号を割り当てる
         /// </summary>
         /// <param name="sortedFiles">名前順に並べた対象ファイル</param>
         /// <returns>拡張子を除いた名前と番号の対応 (連番モード以外は空)</returns>

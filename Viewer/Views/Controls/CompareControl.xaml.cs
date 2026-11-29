@@ -15,7 +15,7 @@ using static Viewer.Constants.UiConstants;
 namespace Viewer.Views.Controls
 {
     /// <summary>
-    /// JPG フォルダーと ARW フォルダーを比較し、差分の ARW を delete フォルダーへ移動する UserControl
+    /// JPG フォルダーと RAW フォルダーを比較し、差分の RAW を delete フォルダーへ移動する UserControl
     /// SubWindow に貼り付けて、メインウィンドウとは別のウィンドウとして表示する
     /// </summary>
     public sealed partial class CompareControl : UserControl, ISubWindowContent

@@ -30,12 +30,37 @@ namespace Viewer.Constants
         public const string JpegExtension = ".jpeg";
 
         /// <summary>
-        /// ARW (Sony RAW) の拡張子
+        /// 比較・リネームで対象とする RAW データの拡張子
         /// </summary>
-        public const string ArwExtension = ".arw";
+        public static readonly string[] RawExtensions =
+        [
+            // 汎用・標準規格
+            ".dng",
+
+            // Canon
+            ".cr2", ".cr3",
+
+            // Nikon
+            ".nef", ".nrw",
+
+            // Sony
+            ".arw", ".sr2", ".srf",
+
+            // Fujifilm
+            ".raf",
+
+            // OM SYSTEM / Olympus
+            ".orf",
+
+            // Panasonic
+            ".rw2",
+
+            // 汎用 (一部機種・変換データなど)
+            ".raw",
+        ];
 
         /// <summary>
-        /// 差分の ARW を移動する先のフォルダー名
+        /// 差分の RAW データを移動する先のフォルダー名
         /// </summary>
         public const string DeleteFolderName = "delete";
 

@@ -29,18 +29,18 @@ namespace Viewer.Constants
         /// <summary>
         /// フォルダーが選択されていないときの案内
         /// </summary>
-        public const string SelectFoldersText = "JPGフォルダーとARWフォルダーを選択してください。";
+        public const string SelectFoldersText = "JPGフォルダーとRAWフォルダーを選択してください。";
 
         /// <summary>
-        /// JPG フォルダーに JPG が1件も無いときのメッセージ (すべての ARW が対象になってしまうため実行させない)
+        /// JPG フォルダーに JPG が1件も無いときのメッセージ (すべての RAW が対象になってしまうため実行させない)
         /// </summary>
         public const string NoJpgFilesText =
-            "JPGフォルダーにJPGファイルがありません。すべてのARWが移動対象になってしまうため、差分削除はできません。";
+            "JPGフォルダーにJPGファイルがありません。すべてのRAWが移動対象になってしまうため、差分削除はできません。";
 
         /// <summary>
-        /// 移動対象の ARW が無いときのメッセージ
+        /// 移動対象の RAW が無いときのメッセージ
         /// </summary>
-        public const string NoDiffText = "差分のARWファイルはありません。";
+        public const string NoDiffText = "差分のRAWファイルはありません。";
 
         /// <summary>
         /// フォルダーの読み込みに失敗したときのメッセージ
@@ -57,12 +57,12 @@ namespace Viewer.Constants
         /// 差分削除の確認ダイアログのメッセージ ({0}: 移動対象の件数、{1}: 移動先の delete フォルダーのパス)
         /// </summary>
         public const string ConfirmMessageFormat =
-            "JPGが存在しないARWファイル {0} 件を、\n{1} に移動します。よろしいですか？";
+            "JPGが存在しないRAWファイル {0} 件を、\n{1} に移動します。よろしいですか？";
 
         /// <summary>
-        /// 比較したファイルの件数の表示 ({0}: JPG の件数、{1}: ARW の件数)
+        /// 比較したファイルの件数の表示 ({0}: JPG の件数、{1}: RAW の件数)
         /// </summary>
-        public const string FileCountsFormat = "JPG {0} 件 / ARW {1} 件";
+        public const string FileCountsFormat = "JPG {0} 件 / RAW {1} 件";
 
         /// <summary>
         /// 件数と移動対象の件数の表示 ({0}: ファイルの件数の表示、{1}: 移動対象の件数)
