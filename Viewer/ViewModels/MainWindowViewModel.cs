@@ -8,12 +8,15 @@ using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
 using Windows.Storage.Search;
 using Windows.Storage.Streams;
+using Windows.System;
 
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
+using Viewer.Models;
 
 using Viewer.Services;
 
@@ -74,8 +77,9 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            // 比較機能で参照できるよう、開いたフォルダーを保持する
+            // 比較機能・エクスプローラーで開く機能で参照できるよう、開いたフォルダーを保持する
             _currentFolder = folder;
+            OpenFolderInExplorerCommand.NotifyCanExecuteChanged();
             UpdateComparePaths();
             FolderPath = folder.Path;
             await LoadFilesAsync(folder);
@@ -858,6 +862,35 @@ namespace Viewer.ViewModels
         private async Task DeleteAsync() => await DeleteSelectedAsync();
         #endregion 画像表示
 
+        #region 拡大表示
+        /// <summary>
+        /// 拡大・縮小の操作を、画像表示部 (MainPanelControl) に依頼するイベント
+        /// 倍率やスクロール位置は画面だけの状態なので、ViewModel では持たずに画像表示部へ任せる
+        /// </summary>
+        public event Action<ZoomAction>? ZoomRequested;
+
+
+        /// <summary>
+        /// 「表示」メニュー・フッターの「拡大」、Ctrl++ のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void ZoomIn() => ZoomRequested?.Invoke(ZoomAction.ZoomIn);
+
+
+        /// <summary>
+        /// 「表示」メニュー・フッターの「縮小」、Ctrl+- のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void ZoomOut() => ZoomRequested?.Invoke(ZoomAction.ZoomOut);
+
+
+        /// <summary>
+        /// 「表示」メニュー・フッターの「ウィンドウに合わせる」、Ctrl+0 のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void ResetZoom() => ZoomRequested?.Invoke(ZoomAction.Reset);
+        #endregion 拡大表示
+
         #region フッター
         /// <summary>
         /// 現在開いているフォルダーのパス
@@ -876,6 +909,43 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         public partial bool IsFolderLoaded { get; set; } = false;
+
+
+        /// <summary>
+        /// フッターのフォルダーパスが押されたときのコマンド
+        /// 現在開いているフォルダーをエクスプローラーで開く
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanOpenFolderInExplorer))]
+        private async Task OpenFolderInExplorerAsync()
+        {
+            if (_currentFolder is null)
+            {
+                return;
+            }
+
+            // フォルダーが移動・削除されていると開けないため、失敗した場合はダイアログで知らせる
+            bool isLaunched;
+            try
+            {
+                isLaunched = await Launcher.LaunchFolderAsync(_currentFolder);
+            }
+            catch (Exception)
+            {
+                isLaunched = false;
+            }
+
+            if (!isLaunched)
+            {
+                await ShowDialogAsync(OpenInExplorerTitle, OpenFolderFailedText, null);
+            }
+        }
+
+
+        /// <summary>
+        /// エクスプローラーで開けるか (フォルダーを開いている場合のみ)
+        /// </summary>
+        /// <returns>フォルダーを開いていれば true</returns>
+        private bool CanOpenFolderInExplorer() => _currentFolder is not null;
         #endregion フッター
     }
 }

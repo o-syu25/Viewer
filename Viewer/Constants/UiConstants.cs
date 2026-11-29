@@ -47,6 +47,17 @@ namespace Viewer.Constants
         public const double HiddenOpacity = 0.0;
 
         /// <summary>
+        /// 「エクスプローラーで開く」のダイアログタイトル
+        /// </summary>
+        public const string OpenInExplorerTitle = "エクスプローラーで開く";
+
+        /// <summary>
+        /// フォルダーをエクスプローラーで開けなかったときのメッセージ
+        /// </summary>
+        public const string OpenFolderFailedText =
+            "フォルダーを開けませんでした。フォルダーが移動・削除されていないか確認してください。";
+
+        /// <summary>
         /// 差分削除のダイアログタイトル
         /// </summary>
         public const string DiffDeleteTitle = "差分削除";
