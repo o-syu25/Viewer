@@ -380,6 +380,25 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
+        /// メタデータの表示をすべて未取得の状態 ("-") に戻す (表示/非表示の設定は変えない)
+        /// </summary>
+        private void ClearMetadata()
+        {
+            MetaDataProperties.MetaFileName = Placeholder;
+            MetaDataProperties.MetaWidth = Placeholder;
+            MetaDataProperties.MetaHeight = Placeholder;
+            MetaDataProperties.MetaFileSize = Placeholder;
+            MetaDataProperties.MetaDateTaken = Placeholder;
+            MetaDataProperties.MetaCamera = Placeholder;
+            MetaDataProperties.MetaLensModel = Placeholder;
+            MetaDataProperties.MetaIso = Placeholder;
+            MetaDataProperties.MetaExposure = Placeholder;
+            MetaDataProperties.MetaFNumber = Placeholder;
+            MetaDataProperties.MetaFocalLength = Placeholder;
+        }
+
+
+        /// <summary>
         /// バイト数を B / KB / MB の表示用文字列に変換する
         /// </summary>
         /// <param name="bytes">ファイルサイズ (バイト)</param>
@@ -719,14 +738,37 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
+        /// 画像の読み込みに失敗したときのエラーメッセージ (読み込めている間は空)
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsImageError))]
+        public partial string ImageErrorText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 画像の読み込みに失敗しているか (true の間は、画像の代わりにエラーを表示する)
+        /// </summary>
+        public bool IsImageError => !string.IsNullOrEmpty(ImageErrorText);
+
+
+        /// <summary>
         /// StorageFile から BitmapImage を生成して ImageSource に設定する
+        /// 読み込みに失敗した場合 (ファイルの破損・未対応の形式など) は、画像を消してエラーメッセージを設定する
         /// </summary>
         /// <param name="file">表示する画像ファイル</param>
         private async Task LoadImageAsync(StorageFile file)
         {
             BitmapImage bitmap = new();
-            using IRandomAccessStreamWithContentType stream = await file.OpenReadAsync();
-            await bitmap.SetSourceAsync(stream);
+            bool isLoaded;
+            try
+            {
+                using IRandomAccessStreamWithContentType stream = await file.OpenReadAsync();
+                await bitmap.SetSourceAsync(stream);
+                isLoaded = true;
+            }
+            catch (Exception)
+            {
+                isLoaded = false;
+            }
 
             // 読み込み中に別の画像・フォルダーへ切り替わっていた場合は反映しない
             if (!IsCurrentFile(file))
@@ -734,7 +776,17 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            ImageSource = bitmap;
+            if (isLoaded)
+            {
+                ImageSource = bitmap;
+                ImageErrorText = string.Empty;
+            }
+            else
+            {
+                // 前の画像が残ったままにならないよう画像を消し、どのファイルが読めなかったかを表示する
+                ImageSource = null;
+                ImageErrorText = $"{ImageLoadFailedText}\n{file.Name}";
+            }
         }
 
 
@@ -761,7 +813,16 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            await LoadMetadataAsync(file);
+            // メタデータを取得できなかった場合も、前の画像の情報が残らないよう未取得の状態に戻す
+            try
+            {
+                await LoadMetadataAsync(file);
+            }
+            catch (Exception)
+            {
+                ClearMetadata();
+                MetaDataProperties.MetaFileName = file.Name;
+            }
         }
 
 
@@ -866,18 +927,9 @@ namespace Viewer.ViewModels
                 // 画像が無くなった場合は表示をクリアする
                 _currentIndex = NoSelectionIndex;
                 ImageSource = null;
+                ImageErrorText = string.Empty;
                 ImagePath = NoImageText;
-                MetaDataProperties.MetaFileName = Placeholder;
-                MetaDataProperties.MetaHeight = Placeholder;
-                MetaDataProperties.MetaWidth = Placeholder;
-                MetaDataProperties.MetaFileSize = Placeholder;
-                MetaDataProperties.MetaDateTaken = Placeholder;
-                MetaDataProperties.MetaCamera = Placeholder;
-                MetaDataProperties.MetaLensModel = Placeholder;
-                MetaDataProperties.MetaIso = Placeholder;
-                MetaDataProperties.MetaExposure = Placeholder;
-                MetaDataProperties.MetaFNumber = Placeholder;
-                MetaDataProperties.MetaFocalLength = Placeholder;
+                ClearMetadata();
             }
         }
 

@@ -58,6 +58,12 @@ namespace Viewer.Constants
             "フォルダーを開けませんでした。フォルダーが移動・削除されていないか確認してください。";
 
         /// <summary>
+        /// 画像を読み込めなかったときに、画像の代わりに表示するメッセージ (この後にファイル名を続ける)
+        /// </summary>
+        public const string ImageLoadFailedText =
+            "画像を読み込めませんでした。ファイルが壊れているか、未対応の形式の可能性があります。";
+
+        /// <summary>
         /// 画像の削除 (delete フォルダーへの移動) のダイアログタイトル
         /// </summary>
         public const string DeleteImageTitle = "削除";
