@@ -27,7 +27,7 @@ namespace Viewer.Constants
         public const string NoImageText = "画像が選択されていません";
 
         /// <summary>
-        /// 比較先フォルダー未選択時にフッターへ表示する文言
+        /// フォルダー比較・リネームウィンドウで、フォルダー未選択時に表示する文言
         /// </summary>
         public const string UnselectedText = "未選択";
 
