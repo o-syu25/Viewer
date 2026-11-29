@@ -12,33 +12,38 @@ using Viewer.Services;
 using Viewer.ViewModels;
 
 using static Viewer.Constants.UiConstants;
+using static Viewer.Constants.ZoomConstants;
 
 
 namespace Viewer.Views
 {
     /// <summary>
     /// アプリケーションのメインウィンドウ
-    /// Frame / Page を使わず、UI をこのウィンドウ上に直接配置する
+    /// タイトルバーの下に、ヘッダー・メインパネル・フッターの UserControl を並べる
     /// </summary>
     public sealed partial class MainWindow : Window
     {
         /// <summary>
-        /// XAML の x:Bind から参照する ViewModel
+        /// ヘッダー・メインパネル・フッターで共有する ViewModel
         /// </summary>
         public MainWindowViewModel ViewModel { get; }
 
 
         /// <summary>
         /// コンストラクタ
-        /// タイトルバー・アイコンの設定とキーボード入力の購読を行う
+        /// 各 UserControl への ViewModel の設定、タイトルバー・アイコンの設定とキーボード入力の購読を行う
         /// </summary>
         /// <param name="windowService">ウィンドウの表示・管理を行うサービス</param>
         public MainWindow(IWindowService windowService)
         {
-            // x:Bind が参照するため、画面の生成より先に ViewModel を作る
             ViewModel = new MainWindowViewModel(windowService);
 
             InitializeComponent();
+
+            // 各 UserControl の x:Bind は画面の読み込み時に値を取得するため、ウィンドウを表示する前に設定する
+            Header.Initialize(ViewModel);
+            MainPanel.Initialize(ViewModel);
+            Footer.Initialize(ViewModel);
 
             // タイトルバー領域までコンテンツを拡張し、独自のタイトルバーを使う
             ExtendsContentIntoTitleBar = true;
@@ -60,8 +65,9 @@ namespace Viewer.Views
 
         /// <summary>
         /// キー入力のハンドラー
-        /// 矢印キーで前後の画像に移動、Deleteキーでゴミ箱に移動する
+        /// 矢印キーで前後の画像に移動、Deleteキーで delete フォルダーに移動する
         /// Ctrl+O でフォルダー選択ダイアログを開き、Ctrl+W でアプリを終了する
+        /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
         /// <param name="e">キー入力のイベント引数</param>
@@ -89,6 +95,29 @@ namespace Viewer.Views
                 return;
             }
 
+            // Ctrl++ / Ctrl+- / Ctrl+0: 画像の拡大・縮小・ウィンドウに合わせる (テンキーにも対応)
+            if (isCtrlDown && (e.Key == OemPlusKey || e.Key == Windows.System.VirtualKey.Add))
+            {
+                ViewModel.ZoomInCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            if (isCtrlDown && (e.Key == OemMinusKey || e.Key == Windows.System.VirtualKey.Subtract))
+            {
+                ViewModel.ZoomOutCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            if (isCtrlDown
+                && (e.Key == Windows.System.VirtualKey.Number0 || e.Key == Windows.System.VirtualKey.NumberPad0))
+            {
+                ViewModel.ResetZoomCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
             switch (e.Key)
             {
                 // 上・左矢印: 前の画像へ
@@ -105,7 +134,7 @@ namespace Viewer.Views
                     e.Handled = true;
                     break;
 
-                // Delete: 表示中の画像をゴミ箱へ移動
+                // Delete: 表示中の画像を delete フォルダーへ移動
                 case Windows.System.VirtualKey.Delete:
                     _ = ViewModel.DeleteSelectedAsync();
                     e.Handled = true;

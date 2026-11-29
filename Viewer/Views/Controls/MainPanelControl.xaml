@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Viewer.Views.Controls.MainPanelControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:Viewer.Converters">
+
+    <Grid>
+        <!-- 画像表示 (ホイール・ピンチ・キー・メニュー・フッター・ダブルクリックで拡大縮小、拡大中はドラッグで移動) -->
+        <!-- キー入力 (矢印キーでの画像切り替え) を奪わないよう、ScrollViewer にはフォーカスを渡さない -->
+        <ScrollViewer
+            x:Name="ImageScrollViewer"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            ZoomMode="Enabled"
+            HorizontalScrollMode="Enabled"
+            VerticalScrollMode="Enabled"
+            HorizontalScrollBarVisibility="Auto"
+            VerticalScrollBarVisibility="Auto"
+            IsTabStop="False"
+            AllowFocusOnInteraction="False"
+            SizeChanged="OnImageAreaSizeChanged">
+            <!-- 画像の表示枠 (表示領域と同じ大きさにして、倍率 1.0 でウィンドウに合わせる) -->
+            <Grid
+                x:Name="ImageHost"
+                Background="Transparent"
+                DoubleTapped="OnImageDoubleTapped"
+                PointerWheelChanged="OnImagePointerWheelChanged"
+                PointerPressed="OnImagePointerPressed"
+                PointerMoved="OnImagePointerMoved"
+                PointerReleased="OnImagePointerReleased"
+                PointerCaptureLost="OnImagePointerCaptureLost">
+                <Image
+                    Source="{x:Bind ViewModel.ImageSource, Mode=OneWay}"
+                    Stretch="Uniform" />
+            </Grid>
+        </ScrollViewer>
+
+        <!-- 画像の読み込みに失敗したときのエラー表示 (画像の代わりに中央へ表示する。操作は下の画像表示部へ通す) -->
+        <StackPanel
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            MaxWidth="480"
+            Spacing="12"
+            IsHitTestVisible="False"
+            Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsImageError), Mode=OneWay}">
+            <FontIcon
+                HorizontalAlignment="Center"
+                Glyph="&#xE7BA;"
+                FontSize="40"
+                Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+            <TextBlock
+                Text="{x:Bind ViewModel.ImageErrorText, Mode=OneWay}"
+                TextWrapping="Wrap"
+                TextAlignment="Center"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

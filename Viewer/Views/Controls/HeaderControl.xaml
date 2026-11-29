@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Viewer.Views.Controls.HeaderControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ヘッダー: メニューバー -->
+    <MenuBar HorizontalAlignment="Left">
+        <MenuBarItem Title="ファイル">
+            <MenuFlyoutItem
+                Text="フォルダーを開く"
+                Command="{x:Bind ViewModel.PickFolderCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE838;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+O</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem
+                Text="削除"
+                Command="{x:Bind ViewModel.DeleteCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE74D;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem
+                Text="終了"
+                Command="{x:Bind ViewModel.ExitCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE7E8;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+W</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+        </MenuBarItem>
+        <MenuBarItem Title="表示">
+            <MenuFlyoutItem
+                Text="メタデータの表示/非表示"
+                Command="{x:Bind ViewModel.ToggleMetadataCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE946;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="比較先フォルダーの表示/非表示"
+                Command="{x:Bind ViewModel.ToggleCompareCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8AB;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem
+                Text="拡大"
+                Command="{x:Bind ViewModel.ZoomInCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8A3;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl++</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="縮小"
+                Command="{x:Bind ViewModel.ZoomOutCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE71F;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+-</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="ウィンドウに合わせる"
+                Command="{x:Bind ViewModel.ResetZoomCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE9A6;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+0</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+        </MenuBarItem>
+        <MenuBarItem Title="リネーム">
+            <MenuFlyoutItem
+                Text="ファイル名の一括変更..."
+                Command="{x:Bind ViewModel.OpenRenameWindowCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8AC;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+        </MenuBarItem>
+        <MenuBarItem Title="比較">
+            <MenuFlyoutItem
+                Text="比較先(jpg)を選択"
+                Command="{x:Bind ViewModel.PickCompareJpgFolderCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8AB;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="比較先(arw)を選択"
+                Command="{x:Bind ViewModel.PickCompareArwFolderCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8AB;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem
+                Text="差分削除"
+                Command="{x:Bind ViewModel.DeleteDiffCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE74D;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+        </MenuBarItem>
+    </MenuBar>
+</UserControl>

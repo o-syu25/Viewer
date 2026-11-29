@@ -8,12 +8,15 @@ using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
 using Windows.Storage.Search;
 using Windows.Storage.Streams;
+using Windows.System;
 
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
+using Viewer.Models;
 
 using Viewer.Services;
 
@@ -74,8 +77,16 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            // 比較機能で参照できるよう、開いたフォルダーを保持する
+            // 画像が1件もないフォルダーの場合は、エラーを表示して現在開いているフォルダーのままにする
+            if (!await HasImageFilesAsync(folder))
+            {
+                await ShowDialogAsync(OpenFolderTitle, $"{NoImageFilesText}\n{folder.Path}", null);
+                return;
+            }
+
+            // 比較機能・エクスプローラーで開く機能で参照できるよう、開いたフォルダーを保持する
             _currentFolder = folder;
+            OpenFolderInExplorerCommand.NotifyCanExecuteChanged();
             UpdateComparePaths();
             FolderPath = folder.Path;
             await LoadFilesAsync(folder);
@@ -150,6 +161,24 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
+        /// フォルダー直下に、表示対象の画像ファイルが1件以上あるかを返す
+        /// 全件を数えると時間がかかるため、先頭の1件だけを取得して判定する
+        /// </summary>
+        /// <param name="folder">確認するフォルダー</param>
+        /// <returns>画像ファイルが1件以上あれば true</returns>
+        private static async Task<bool> HasImageFilesAsync(StorageFolder folder)
+        {
+            QueryOptions queryOptions = new(
+                CommonFileQuery.DefaultQuery,
+                ImageExtensions
+            );
+            StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
+            IReadOnlyList<StorageFile> files = await query.GetFilesAsync(0, FirstBatchSize);
+            return files.Count > 0;
+        }
+
+
+        /// <summary>
         /// リネームしたフォルダーが現在開いているフォルダーと同じ場合に、画像の一覧を読み込み直す
         /// </summary>
         /// <param name="folderPath">リネームしたフォルダーのパス</param>
@@ -195,65 +224,87 @@ namespace Viewer.ViewModels
 
         #region 表示
         #region メタデータ
-        /// <summary>
-        /// メタデータ表示部の表示/非表示
-        /// </summary>
-        [ObservableProperty]
-        public partial bool IsMetadataVisible { get; set; } = false;
+        public partial class MetaDataProperty : ObservableObject
+        {
+            /// <summary>
+            /// メタデータ表示部の表示/非表示
+            /// </summary>
+            [ObservableProperty]
+            public partial bool IsMetadataVisible { get; set; } = false;
 
-        /// <summary>
-        /// 選択中画像の撮影日時
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaDateTaken { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のファイル名
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFileName { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のカメラ (メーカー + モデル)
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaCamera { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像の幅 (px)
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaWidth { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のISO感度
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaIso { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像の高さ (px)
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaHeight { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像の露光時間
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaExposure { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のファイルサイズ
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFileSize { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のF値
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaFNumber { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像の撮影日時
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaDateTaken { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像の幅 (px)
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaWidth { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のカメラ (メーカー + モデル)
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaCamera { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像の高さ (px)
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaHeight { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のレンズモデル
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaLensModel { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のファイル名
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaFileName { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のISO感度
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaIso { get; set; } = Placeholder;
+
+            /// <summary>
+            /// 選択中画像のシャッタースピード
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaExposure { get; set; } = Placeholder;
+
+            /// <summary>
+            /// 選択中画像のF値
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFNumber { get; set; } = Placeholder;
+
+            /// <summary>
+            /// 選択中画像の焦点距離
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFocalLength { get; set; } = Placeholder;
+        }
+
 
         /// <summary>
         /// 選択中画像のファイルサイズ
         /// </summary>
         [ObservableProperty]
-        public partial string MetaFileSize { get; set; } = Placeholder;
+        public partial MetaDataProperty MetaDataProperties { get; set; } = new();
 
 
         /// <summary>
@@ -263,9 +314,9 @@ namespace Viewer.ViewModels
         private async Task LoadMetadataAsync(StorageFile file)
         {
             // ファイル名・ファイルサイズ
-            MetaFileName = file.Name;
+            MetaDataProperties.MetaFileName = file.Name;
             BasicProperties basicProps = await file.GetBasicPropertiesAsync();
-            MetaFileSize = FormatSize(basicProps.Size);
+            MetaDataProperties.MetaFileSize = FormatSize(basicProps.Size);
 
             // 撮影日時・カメラ・画像サイズ (ImageProperties から取得)
             ImageProperties imgProps = await file.Properties.GetImagePropertiesAsync();
@@ -273,11 +324,11 @@ namespace Viewer.ViewModels
             // 撮影日時が未設定の場合は "-" を表示する
             if (imgProps.DateTaken.Offset != default)
             {
-                MetaDateTaken = imgProps.DateTaken.ToString(DateTakenFormat);
+                MetaDataProperties.MetaDateTaken = imgProps.DateTaken.ToString(DateTakenFormat);
             }
             else
             {
-                MetaDateTaken = Placeholder;
+                MetaDataProperties.MetaDateTaken = Placeholder;
             }
 
             // メーカー名とモデル名を結合して表示する
@@ -285,50 +336,90 @@ namespace Viewer.ViewModels
             string model = imgProps.CameraModel ?? "";
             if (string.IsNullOrEmpty(maker) && string.IsNullOrEmpty(model))
             {
-                MetaCamera = Placeholder;
+                MetaDataProperties.MetaCamera = Placeholder;
             }
             else
             {
-                MetaCamera = $"{maker} {model}".Trim();
+                MetaDataProperties.MetaCamera = $"{maker} {model}".Trim();
             }
 
-            MetaWidth = imgProps.Width > 0 ? imgProps.Width.ToString() : Placeholder;
-            MetaHeight = imgProps.Height > 0 ? imgProps.Height.ToString() : Placeholder;
+            MetaDataProperties.MetaWidth = imgProps.Width > 0 ? imgProps.Width.ToString() : Placeholder;
+            MetaDataProperties.MetaHeight = imgProps.Height > 0 ? imgProps.Height.ToString() : Placeholder;
 
-            // ISO・露光時間・F値 は ImageProperties に無いためシステムプロパティから取得する
+            // ISO・露光時間・F値・焦点距離・レンズモデル は ImageProperties に無いためシステムプロパティから取得する
             IDictionary<string, object> extra = await file.Properties.RetrievePropertiesAsync(
-                (string[])[IsoSpeedKey, ExposureTimeKey, FNumberKey]
+                (string[])[IsoSpeedKey, ExposureTimeKey, FNumberKey, FocalLengthKey, LensModelKey]
             );
 
             // ISO感度
             if (extra.TryGetValue(IsoSpeedKey, out object? isoObj) && isoObj is ushort iso && iso > 0)
             {
-                MetaIso = iso.ToString();
+                MetaDataProperties.MetaIso = iso.ToString();
             }
             else
             {
-                MetaIso = Placeholder;
+                MetaDataProperties.MetaIso = Placeholder;
             }
 
-            // 露光時間 (1秒未満は 1/N 秒の形式で表示する)
+            // シャッタースピード (1秒未満は 1/N 秒の形式で表示する)
             if (extra.TryGetValue(ExposureTimeKey, out object? expObj) && expObj is double exp && exp > 0)
             {
-                MetaExposure = exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp.ToString(DecimalFormat)} 秒";
+                MetaDataProperties.MetaExposure
+                    = exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp.ToString(DecimalFormat)} 秒";
             }
             else
             {
-                MetaExposure = Placeholder;
+                MetaDataProperties.MetaExposure = Placeholder;
             }
 
             // F値
             if (extra.TryGetValue(FNumberKey, out object? fnObj) && fnObj is double fn && fn > 0)
             {
-                MetaFNumber = $"F{fn.ToString(DecimalFormat)}";
+                MetaDataProperties.MetaFNumber = $"F{fn.ToString(DecimalFormat)}";
             }
             else
             {
-                MetaFNumber = Placeholder;
+                MetaDataProperties.MetaFNumber = Placeholder;
             }
+
+            // 焦点距離 (mm単位で表示する)
+            if (extra.TryGetValue(FocalLengthKey, out object? flObj) && flObj is double fl && fl > 0)
+            {
+                MetaDataProperties.MetaFocalLength = $"{fl.ToString(DecimalFormat)} mm";
+            }
+            else
+            {
+                MetaDataProperties.MetaFocalLength = Placeholder;
+            }
+
+            // レンズモデル
+            if (extra.TryGetValue(LensModelKey, out object? lmObj) && lmObj is string lm)
+            {
+                MetaDataProperties.MetaLensModel = lm;
+            }
+            else
+            {
+                MetaDataProperties.MetaLensModel = Placeholder;
+            }
+        }
+
+
+        /// <summary>
+        /// メタデータの表示をすべて未取得の状態 ("-") に戻す (表示/非表示の設定は変えない)
+        /// </summary>
+        private void ClearMetadata()
+        {
+            MetaDataProperties.MetaFileName = Placeholder;
+            MetaDataProperties.MetaWidth = Placeholder;
+            MetaDataProperties.MetaHeight = Placeholder;
+            MetaDataProperties.MetaFileSize = Placeholder;
+            MetaDataProperties.MetaDateTaken = Placeholder;
+            MetaDataProperties.MetaCamera = Placeholder;
+            MetaDataProperties.MetaLensModel = Placeholder;
+            MetaDataProperties.MetaIso = Placeholder;
+            MetaDataProperties.MetaExposure = Placeholder;
+            MetaDataProperties.MetaFNumber = Placeholder;
+            MetaDataProperties.MetaFocalLength = Placeholder;
         }
 
 
@@ -349,7 +440,7 @@ namespace Viewer.ViewModels
         /// メタデータの表示/非表示を切り替える
         /// </summary>
         [RelayCommand]
-        private void ToggleMetadata() => IsMetadataVisible = !IsMetadataVisible;
+        private void ToggleMetadata() => MetaDataProperties.IsMetadataVisible = !MetaDataProperties.IsMetadataVisible;
         #endregion メタデータ
         #endregion 表示
 
@@ -650,6 +741,11 @@ namespace Viewer.ViewModels
         private bool _isLoading = false;
 
         /// <summary>
+        /// 画像を delete フォルダーへ移動中か (移動中は次の削除を受け付けない)
+        /// </summary>
+        private bool _isDeleting = false;
+
+        /// <summary>
         /// 読み込み処理を中止するためのトークン元 (フォルダーを切り替えたときに前回分を中止する)
         /// </summary>
         private CancellationTokenSource? _loadCts;
@@ -667,14 +763,37 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
+        /// 画像の読み込みに失敗したときのエラーメッセージ (読み込めている間は空)
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsImageError))]
+        public partial string ImageErrorText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 画像の読み込みに失敗しているか (true の間は、画像の代わりにエラーを表示する)
+        /// </summary>
+        public bool IsImageError => !string.IsNullOrEmpty(ImageErrorText);
+
+
+        /// <summary>
         /// StorageFile から BitmapImage を生成して ImageSource に設定する
+        /// 読み込みに失敗した場合 (ファイルの破損・未対応の形式など) は、画像を消してエラーメッセージを設定する
         /// </summary>
         /// <param name="file">表示する画像ファイル</param>
         private async Task LoadImageAsync(StorageFile file)
         {
             BitmapImage bitmap = new();
-            using IRandomAccessStreamWithContentType stream = await file.OpenReadAsync();
-            await bitmap.SetSourceAsync(stream);
+            bool isLoaded;
+            try
+            {
+                using IRandomAccessStreamWithContentType stream = await file.OpenReadAsync();
+                await bitmap.SetSourceAsync(stream);
+                isLoaded = true;
+            }
+            catch (Exception)
+            {
+                isLoaded = false;
+            }
 
             // 読み込み中に別の画像・フォルダーへ切り替わっていた場合は反映しない
             if (!IsCurrentFile(file))
@@ -682,7 +801,17 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            ImageSource = bitmap;
+            if (isLoaded)
+            {
+                ImageSource = bitmap;
+                ImageErrorText = string.Empty;
+            }
+            else
+            {
+                // 前の画像が残ったままにならないよう画像を消し、どのファイルが読めなかったかを表示する
+                ImageSource = null;
+                ImageErrorText = $"{ImageLoadFailedText}\n{file.Name}";
+            }
         }
 
 
@@ -709,7 +838,16 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            await LoadMetadataAsync(file);
+            // メタデータを取得できなかった場合も、前の画像の情報が残らないよう未取得の状態に戻す
+            try
+            {
+                await LoadMetadataAsync(file);
+            }
+            catch (Exception)
+            {
+                ClearMetadata();
+                MetaDataProperties.MetaFileName = file.Name;
+            }
         }
 
 
@@ -753,18 +891,21 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 現在選択中の画像をゴミ箱に移動してリストを更新する（Deleteキー / メニュー）
+        /// 現在選択中の画像を、開いているフォルダー内の delete フォルダーへ移動してリストを更新する
+        /// （Deleteキー / メニュー）
+        /// ゴミ箱には送らず、delete フォルダーに残るため、後から元に戻せる
         /// </summary>
         public async Task DeleteSelectedAsync()
         {
             // 読み込み中は、取得済みの位置がずれるため削除を受け付けない
-            if (_isLoading)
+            // 移動中に再度呼ばれた場合も、同じ画像を二重に処理しないよう受け付けない
+            if (_isLoading || _isDeleting)
             {
                 return;
             }
 
-            // 画像が選択されていない場合は何もしない
-            if (_currentIndex < 0 || _currentIndex >= _files.Count)
+            // フォルダーを開いていない場合や、画像が選択されていない場合は何もしない
+            if (_currentFolder is null || _currentIndex < 0 || _currentIndex >= _files.Count)
             {
                 return;
             }
@@ -778,8 +919,27 @@ namespace Viewer.ViewModels
                 nextIndex = Math.Min(_currentIndex, _files.Count - 2);
             }
 
-            // ゴミ箱へ移動する (StorageDeleteOption.Default = ゴミ箱)
-            await target.DeleteAsync(StorageDeleteOption.Default);
+            // 開いているフォルダー内の delete フォルダー (既にあればそのまま使う) へ移動する
+            // 同名ファイルが既にある場合は、連番を付けて移動する (上書きしない)
+            _isDeleting = true;
+            try
+            {
+                StorageFolder deleteFolder = await _currentFolder.CreateFolderAsync(
+                    DeleteFolderName, CreationCollisionOption.OpenIfExists
+                );
+                await target.MoveAsync(deleteFolder, target.Name, NameCollisionOption.GenerateUniqueName);
+            }
+            catch (Exception)
+            {
+                // フォルダーの作成や移動に失敗した場合 (使用中・書き込み禁止など) は、一覧を変えずに知らせる
+                await ShowDialogAsync(DeleteImageTitle, DeleteFailedText, null);
+                return;
+            }
+            finally
+            {
+                _isDeleting = false;
+            }
+
             _files.RemoveAt(_currentIndex);
 
             if (nextIndex != NoSelectionIndex)
@@ -792,16 +952,9 @@ namespace Viewer.ViewModels
                 // 画像が無くなった場合は表示をクリアする
                 _currentIndex = NoSelectionIndex;
                 ImageSource = null;
+                ImageErrorText = string.Empty;
                 ImagePath = NoImageText;
-                MetaFileName = Placeholder;
-                MetaFileSize = Placeholder;
-                MetaDateTaken = Placeholder;
-                MetaCamera = Placeholder;
-                MetaIso = Placeholder;
-                MetaExposure = Placeholder;
-                MetaFNumber = Placeholder;
-                MetaWidth = Placeholder;
-                MetaHeight = Placeholder;
+                ClearMetadata();
             }
         }
 
@@ -812,6 +965,35 @@ namespace Viewer.ViewModels
         [RelayCommand]
         private async Task DeleteAsync() => await DeleteSelectedAsync();
         #endregion 画像表示
+
+        #region 拡大表示
+        /// <summary>
+        /// 拡大・縮小の操作を、画像表示部 (MainPanelControl) に依頼するイベント
+        /// 倍率やスクロール位置は画面だけの状態なので、ViewModel では持たずに画像表示部へ任せる
+        /// </summary>
+        public event Action<ZoomAction>? ZoomRequested;
+
+
+        /// <summary>
+        /// 「表示」メニュー・フッターの「拡大」、Ctrl++ のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void ZoomIn() => ZoomRequested?.Invoke(ZoomAction.ZoomIn);
+
+
+        /// <summary>
+        /// 「表示」メニュー・フッターの「縮小」、Ctrl+- のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void ZoomOut() => ZoomRequested?.Invoke(ZoomAction.ZoomOut);
+
+
+        /// <summary>
+        /// 「表示」メニュー・フッターの「ウィンドウに合わせる」、Ctrl+0 のコマンド
+        /// </summary>
+        [RelayCommand]
+        private void ResetZoom() => ZoomRequested?.Invoke(ZoomAction.Reset);
+        #endregion 拡大表示
 
         #region フッター
         /// <summary>
@@ -831,6 +1013,43 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         public partial bool IsFolderLoaded { get; set; } = false;
+
+
+        /// <summary>
+        /// フッターのフォルダーパスが押されたときのコマンド
+        /// 現在開いているフォルダーをエクスプローラーで開く
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanOpenFolderInExplorer))]
+        private async Task OpenFolderInExplorerAsync()
+        {
+            if (_currentFolder is null)
+            {
+                return;
+            }
+
+            // フォルダーが移動・削除されていると開けないため、失敗した場合はダイアログで知らせる
+            bool isLaunched;
+            try
+            {
+                isLaunched = await Launcher.LaunchFolderAsync(_currentFolder);
+            }
+            catch (Exception)
+            {
+                isLaunched = false;
+            }
+
+            if (!isLaunched)
+            {
+                await ShowDialogAsync(OpenInExplorerTitle, OpenFolderFailedText, null);
+            }
+        }
+
+
+        /// <summary>
+        /// エクスプローラーで開けるか (フォルダーを開いている場合のみ)
+        /// </summary>
+        /// <returns>フォルダーを開いていれば true</returns>
+        private bool CanOpenFolderInExplorer() => _currentFolder is not null;
         #endregion フッター
     }
 }

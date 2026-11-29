@@ -47,6 +47,45 @@ namespace Viewer.Constants
         public const double HiddenOpacity = 0.0;
 
         /// <summary>
+        /// 「エクスプローラーで開く」のダイアログタイトル
+        /// </summary>
+        public const string OpenInExplorerTitle = "エクスプローラーで開く";
+
+        /// <summary>
+        /// フォルダーをエクスプローラーで開けなかったときのメッセージ
+        /// </summary>
+        public const string OpenFolderFailedText =
+            "フォルダーを開けませんでした。フォルダーが移動・削除されていないか確認してください。";
+
+        /// <summary>
+        /// 「フォルダーを開く」のダイアログタイトル
+        /// </summary>
+        public const string OpenFolderTitle = "フォルダーを開く";
+
+        /// <summary>
+        /// 選択したフォルダーに画像ファイルが無かったときのメッセージ (この後にフォルダーのパスを続ける)
+        /// </summary>
+        public const string NoImageFilesText =
+            "選択したフォルダーには表示できる画像ファイルがありません。フォルダーは切り替えません。";
+
+        /// <summary>
+        /// 画像を読み込めなかったときに、画像の代わりに表示するメッセージ (この後にファイル名を続ける)
+        /// </summary>
+        public const string ImageLoadFailedText =
+            "画像を読み込めませんでした。ファイルが壊れているか、未対応の形式の可能性があります。";
+
+        /// <summary>
+        /// 画像の削除 (delete フォルダーへの移動) のダイアログタイトル
+        /// </summary>
+        public const string DeleteImageTitle = "削除";
+
+        /// <summary>
+        /// 画像を delete フォルダーへ移動できなかったときのメッセージ
+        /// </summary>
+        public const string DeleteFailedText =
+            "画像を delete フォルダーへ移動できませんでした。ファイルが使用中でないか、フォルダーに書き込めるか確認してください。";
+
+        /// <summary>
         /// 差分削除のダイアログタイトル
         /// </summary>
         public const string DiffDeleteTitle = "差分削除";
