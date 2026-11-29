@@ -697,6 +697,11 @@ namespace Viewer.ViewModels
         private bool _isLoading = false;
 
         /// <summary>
+        /// 画像を delete フォルダーへ移動中か (移動中は次の削除を受け付けない)
+        /// </summary>
+        private bool _isDeleting = false;
+
+        /// <summary>
         /// 読み込み処理を中止するためのトークン元 (フォルダーを切り替えたときに前回分を中止する)
         /// </summary>
         private CancellationTokenSource? _loadCts;
@@ -800,18 +805,21 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 現在選択中の画像をゴミ箱に移動してリストを更新する（Deleteキー / メニュー）
+        /// 現在選択中の画像を、開いているフォルダー内の delete フォルダーへ移動してリストを更新する
+        /// （Deleteキー / メニュー）
+        /// ゴミ箱には送らず、delete フォルダーに残るため、後から元に戻せる
         /// </summary>
         public async Task DeleteSelectedAsync()
         {
             // 読み込み中は、取得済みの位置がずれるため削除を受け付けない
-            if (_isLoading)
+            // 移動中に再度呼ばれた場合も、同じ画像を二重に処理しないよう受け付けない
+            if (_isLoading || _isDeleting)
             {
                 return;
             }
 
-            // 画像が選択されていない場合は何もしない
-            if (_currentIndex < 0 || _currentIndex >= _files.Count)
+            // フォルダーを開いていない場合や、画像が選択されていない場合は何もしない
+            if (_currentFolder is null || _currentIndex < 0 || _currentIndex >= _files.Count)
             {
                 return;
             }
@@ -825,8 +833,27 @@ namespace Viewer.ViewModels
                 nextIndex = Math.Min(_currentIndex, _files.Count - 2);
             }
 
-            // ゴミ箱へ移動する (StorageDeleteOption.Default = ゴミ箱)
-            await target.DeleteAsync(StorageDeleteOption.Default);
+            // 開いているフォルダー内の delete フォルダー (既にあればそのまま使う) へ移動する
+            // 同名ファイルが既にある場合は、連番を付けて移動する (上書きしない)
+            _isDeleting = true;
+            try
+            {
+                StorageFolder deleteFolder = await _currentFolder.CreateFolderAsync(
+                    DeleteFolderName, CreationCollisionOption.OpenIfExists
+                );
+                await target.MoveAsync(deleteFolder, target.Name, NameCollisionOption.GenerateUniqueName);
+            }
+            catch (Exception)
+            {
+                // フォルダーの作成や移動に失敗した場合 (使用中・書き込み禁止など) は、一覧を変えずに知らせる
+                await ShowDialogAsync(DeleteImageTitle, DeleteFailedText, null);
+                return;
+            }
+            finally
+            {
+                _isDeleting = false;
+            }
+
             _files.RemoveAt(_currentIndex);
 
             if (nextIndex != NoSelectionIndex)

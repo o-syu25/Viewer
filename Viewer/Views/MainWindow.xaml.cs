@@ -65,7 +65,7 @@ namespace Viewer.Views
 
         /// <summary>
         /// キー入力のハンドラー
-        /// 矢印キーで前後の画像に移動、Deleteキーでゴミ箱に移動する
+        /// 矢印キーで前後の画像に移動、Deleteキーで delete フォルダーに移動する
         /// Ctrl+O でフォルダー選択ダイアログを開き、Ctrl+W でアプリを終了する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
@@ -134,7 +134,7 @@ namespace Viewer.Views
                     e.Handled = true;
                     break;
 
-                // Delete: 表示中の画像をゴミ箱へ移動
+                // Delete: 表示中の画像を delete フォルダーへ移動
                 case Windows.System.VirtualKey.Delete:
                     _ = ViewModel.DeleteSelectedAsync();
                     e.Handled = true;

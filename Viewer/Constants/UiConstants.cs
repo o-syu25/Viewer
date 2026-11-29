@@ -58,6 +58,17 @@ namespace Viewer.Constants
             "フォルダーを開けませんでした。フォルダーが移動・削除されていないか確認してください。";
 
         /// <summary>
+        /// 画像の削除 (delete フォルダーへの移動) のダイアログタイトル
+        /// </summary>
+        public const string DeleteImageTitle = "削除";
+
+        /// <summary>
+        /// 画像を delete フォルダーへ移動できなかったときのメッセージ
+        /// </summary>
+        public const string DeleteFailedText =
+            "画像を delete フォルダーへ移動できませんでした。ファイルが使用中でないか、フォルダーに書き込めるか確認してください。";
+
+        /// <summary>
         /// 差分削除のダイアログタイトル
         /// </summary>
         public const string DiffDeleteTitle = "差分削除";
