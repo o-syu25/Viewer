@@ -66,7 +66,7 @@ namespace Viewer.Views
         /// <summary>
         /// キー入力のハンドラー
         /// 矢印キーで前後の画像に移動、Deleteキーで delete フォルダーに移動する
-        /// Ctrl+O でフォルダー選択ダイアログを開き、Ctrl+W でアプリを終了する
+        /// Ctrl+O でフォルダー選択ダイアログを開き、Ctrl+C でフォルダー比較ウィンドウを開き、Ctrl+W でアプリを終了する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -91,6 +91,14 @@ namespace Viewer.Views
             if (isCtrlDown && e.Key == Windows.System.VirtualKey.W)
             {
                 ViewModel.ExitCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+C: フォルダー比較ウィンドウを開く
+            if (isCtrlDown && e.Key == Windows.System.VirtualKey.C)
+            {
+                ViewModel.OpenCompareWindowCommand.Execute(null);
                 e.Handled = true;
                 return;
             }

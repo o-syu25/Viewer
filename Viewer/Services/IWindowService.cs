@@ -3,6 +3,8 @@
 /// - ウィンドウの表示・管理を行うサービスのインターフェース
 /// </summary>
 
+using Windows.Storage;
+
 
 namespace Viewer.Services
 {
@@ -22,6 +24,13 @@ namespace Viewer.Services
         /// リネームウィンドウを開く (既に開いている場合は前面に出す)
         /// </summary>
         void ShowRenameWindow();
+
+
+        /// <summary>
+        /// フォルダー比較ウィンドウを開く (既に開いている場合は、フォルダーの設定を変えずに前面に出す)
+        /// </summary>
+        /// <param name="initialJpgFolder">JPG フォルダーの初期値 (メインウィンドウで開いているフォルダー。無ければ null)</param>
+        void ShowCompareWindow(StorageFolder? initialJpgFolder);
 
 
         /// <summary>

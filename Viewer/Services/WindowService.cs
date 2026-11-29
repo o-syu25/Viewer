@@ -3,11 +3,14 @@
 /// - ウィンドウの表示・管理を行うサービス
 /// </summary>
 
+using Windows.Storage;
+
 using Microsoft.UI.Xaml;
 
 using Viewer.Views;
 using Viewer.Views.Controls;
 
+using static Viewer.Constants.CompareConstants;
 using static Viewer.Constants.RenameConstants;
 
 
@@ -33,6 +36,11 @@ namespace Viewer.Services
         /// リネームウィンドウに貼り付けている UserControl (開いていない場合は null)
         /// </summary>
         private RenameControl? _renameControl;
+
+        /// <summary>
+        /// 開いているフォルダー比較ウィンドウ (開いていない場合は null)
+        /// </summary>
+        private SubWindow? _compareWindow;
 
         /// <summary>
         /// リネームウィンドウでファイル名を変更したときに、変更したフォルダーのパスを通知する
@@ -84,6 +92,32 @@ namespace Viewer.Services
 
 
         /// <summary>
+        /// フォルダー比較ウィンドウを開く (既に開いている場合は、フォルダーの設定を変えずに前面に出す)
+        /// </summary>
+        /// <param name="initialJpgFolder">JPG フォルダーの初期値 (メインウィンドウで開いているフォルダー。無ければ null)</param>
+        public void ShowCompareWindow(StorageFolder? initialJpgFolder)
+        {
+            if (_compareWindow is not null)
+            {
+                _compareWindow.Activate();
+                return;
+            }
+
+            // フォルダー比較の UserControl を作り、SubWindow に貼り付けて表示する
+            CompareControl compareControl = new();
+            _compareWindow = new SubWindow(compareControl, CompareWindowTitle, CompareWindowWidth, CompareWindowHeight);
+            _compareWindow.Closed += OnCompareWindowClosed;
+            _compareWindow.Activate();
+
+            // メインウィンドウでフォルダーを開いていれば、JPG フォルダーの初期値にする
+            if (initialJpgFolder is not null)
+            {
+                _ = compareControl.ViewModel.SetJpgFolderAsync(initialJpgFolder);
+            }
+        }
+
+
+        /// <summary>
         /// リネームが成功したときに、変更したフォルダーのパスを通知する
         /// </summary>
         /// <param name="folderPath">変更したフォルダーのパス</param>
@@ -111,6 +145,17 @@ namespace Viewer.Services
 
 
         /// <summary>
+        /// フォルダー比較ウィンドウが閉じられたときに、保持している参照を破棄する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnCompareWindowClosed(object sender, WindowEventArgs args)
+        {
+            _compareWindow = null;
+        }
+
+
+        /// <summary>
         /// メインウィンドウが閉じられるときに、開いているサブウィンドウを閉じる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -118,6 +163,7 @@ namespace Viewer.Services
         private void OnMainWindowClosed(object sender, WindowEventArgs args)
         {
             _renameWindow?.Close();
+            _compareWindow?.Close();
         }
     }
 }
