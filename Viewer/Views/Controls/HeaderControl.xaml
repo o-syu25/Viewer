@@ -42,13 +42,6 @@
                     <FontIcon Glyph="&#xE946;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-            <MenuFlyoutItem
-                Text="比較先フォルダーの表示/非表示"
-                Command="{x:Bind ViewModel.ToggleCompareCommand}">
-                <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE8AB;" />
-                </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Text="拡大"
@@ -82,30 +75,17 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8AC;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+R</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
         <MenuBarItem Title="比較">
             <MenuFlyoutItem
-                Text="比較先(jpg)を選択"
-                Command="{x:Bind ViewModel.PickCompareJpgFolderCommand}">
+                Text="フォルダー比較..."
+                Command="{x:Bind ViewModel.OpenCompareWindowCommand}">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8AB;" />
                 </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutItem
-                Text="比較先(arw)を選択"
-                Command="{x:Bind ViewModel.PickCompareArwFolderCommand}">
-                <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE8AB;" />
-                </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutSeparator />
-            <MenuFlyoutItem
-                Text="差分削除"
-                Command="{x:Bind ViewModel.DeleteDiffCommand}">
-                <MenuFlyoutItem.Icon>
-                    <FontIcon Glyph="&#xE74D;" />
-                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+K</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
     </MenuBar>

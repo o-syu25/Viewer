@@ -86,42 +86,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- 中段: 比較先フォルダー (IsCompareVisible で表示/非表示) -->
-            <Grid Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsCompareVisible), Mode=OneWay}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- 左: 比較先(JPG) -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="比較先(jpg):" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock
-                        Text="{x:Bind ViewModel.CompareJpgPath, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-
-                <!-- 中: 区切り -->
-                <Border
-                    Grid.Column="1"
-                    Width="1" Height="12"
-                    Background="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    Margin="8,0" />
-
-                <!-- 右: 比較先(ARW) -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <TextBlock Text="比較先(arw):" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock
-                        Text="{x:Bind ViewModel.CompareArwPath, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-            </Grid>
-
             <!-- 下段: フォルダーパス・画像パス・拡大縮小ボタン -->
             <Grid>
                 <Grid.ColumnDefinitions>
