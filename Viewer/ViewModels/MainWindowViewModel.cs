@@ -77,6 +77,13 @@ namespace Viewer.ViewModels
                 return;
             }
 
+            // 画像が1件もないフォルダーの場合は、エラーを表示して現在開いているフォルダーのままにする
+            if (!await HasImageFilesAsync(folder))
+            {
+                await ShowDialogAsync(OpenFolderTitle, $"{NoImageFilesText}\n{folder.Path}", null);
+                return;
+            }
+
             // 比較機能・エクスプローラーで開く機能で参照できるよう、開いたフォルダーを保持する
             _currentFolder = folder;
             OpenFolderInExplorerCommand.NotifyCanExecuteChanged();
@@ -150,6 +157,24 @@ namespace Viewer.ViewModels
             _isLoading = false;
             IsFolderLoaded = true;
             await showFirstTask;
+        }
+
+
+        /// <summary>
+        /// フォルダー直下に、表示対象の画像ファイルが1件以上あるかを返す
+        /// 全件を数えると時間がかかるため、先頭の1件だけを取得して判定する
+        /// </summary>
+        /// <param name="folder">確認するフォルダー</param>
+        /// <returns>画像ファイルが1件以上あれば true</returns>
+        private static async Task<bool> HasImageFilesAsync(StorageFolder folder)
+        {
+            QueryOptions queryOptions = new(
+                CommonFileQuery.DefaultQuery,
+                ImageExtensions
+            );
+            StorageFileQueryResult query = folder.CreateFileQueryWithOptions(queryOptions);
+            IReadOnlyList<StorageFile> files = await query.GetFilesAsync(0, FirstBatchSize);
+            return files.Count > 0;
         }
 
 

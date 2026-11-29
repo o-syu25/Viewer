@@ -58,6 +58,17 @@ namespace Viewer.Constants
             "フォルダーを開けませんでした。フォルダーが移動・削除されていないか確認してください。";
 
         /// <summary>
+        /// 「フォルダーを開く」のダイアログタイトル
+        /// </summary>
+        public const string OpenFolderTitle = "フォルダーを開く";
+
+        /// <summary>
+        /// 選択したフォルダーに画像ファイルが無かったときのメッセージ (この後にフォルダーのパスを続ける)
+        /// </summary>
+        public const string NoImageFilesText =
+            "選択したフォルダーには表示できる画像ファイルがありません。フォルダーは切り替えません。";
+
+        /// <summary>
         /// 画像を読み込めなかったときに、画像の代わりに表示するメッセージ (この後にファイル名を続ける)
         /// </summary>
         public const string ImageLoadFailedText =
