@@ -4,7 +4,7 @@
 /// </summary>
 
 
-namespace Viewer.Models
+namespace Viewer.Enums
 {
     /// <summary>
     /// 画像の拡大・縮小の操作の種類

@@ -16,6 +16,8 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using Viewer.Enums;
+
 using Viewer.Models;
 
 using Viewer.Services;
