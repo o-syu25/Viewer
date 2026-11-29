@@ -128,44 +128,71 @@
                 <ScrollViewer
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Disabled"
-                    Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsMetadataVisible), Mode=OneWay}">
+                    Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.MetaDataProperties.IsMetadataVisible), Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+                        <!-- ファイル名 -->
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="ファイル名" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaFileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="240" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaFileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="240" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
+
+                        <!-- サイズ -->
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="サイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <StackPanel Orientation="Horizontal" Spacing="2">
-                                <TextBlock Text="{x:Bind ViewModel.MetaWidth, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaWidth, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                                 <TextBlock Text="×" Style="{StaticResource BodyTextBlockStyle}" />
-                                <TextBlock Text="{x:Bind ViewModel.MetaHeight, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaHeight, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                                 <TextBlock Text="px" Style="{StaticResource BodyTextBlockStyle}" />
                             </StackPanel>
                         </StackPanel>
+
+                        <!-- ファイルサイズ -->
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="ファイルサイズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaFileSize, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaFileSize, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
+
+                        <!-- 撮影日時 -->
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="撮影日時" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaDateTaken, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaDateTaken, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
+
+                        <!-- カメラ -->
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="カメラ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaCamera, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="200" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaCamera, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="200" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
+
+                        <!-- レンズ -->
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="レンズ" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaLensModel, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+
+                        <!-- ISO -->
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="ISO" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaIso, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaIso, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
+
+                        <!-- シャッタースピード -->
                         <StackPanel Orientation="Vertical" Spacing="1">
-                            <TextBlock Text="露光時間" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaExposure, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="シャッタースピード" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaExposure, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
+
+                        <!-- F値 -->
                         <StackPanel Orientation="Vertical" Spacing="1">
                             <TextBlock Text="F値" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.MetaFNumber, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaFNumber, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+
+                        <!-- 焦点距離 -->
+                        <StackPanel Orientation="Vertical" Spacing="1">
+                            <TextBlock Text="焦点距離" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.MetaDataProperties.MetaFocalLength, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

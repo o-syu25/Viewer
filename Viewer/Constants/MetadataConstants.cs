@@ -32,6 +32,16 @@ namespace Viewer.Constants
         public const string FNumberKey = "System.Photo.FNumber";
 
         /// <summary>
+        /// 焦点距離のシステムプロパティ名
+        /// </summary>
+        public const string FocalLengthKey = "System.Photo.FocalLength";
+
+        /// <summary>
+        /// レンズモデルのシステムプロパティ名
+        /// </summary>
+        public const string LensModelKey = "System.Photo.LensModel";
+
+        /// <summary>
         /// 撮影日時の表示書式
         /// </summary>
         public const string DateTakenFormat = "yyyy/MM/dd HH:mm:ss";

@@ -195,65 +195,87 @@ namespace Viewer.ViewModels
 
         #region 表示
         #region メタデータ
-        /// <summary>
-        /// メタデータ表示部の表示/非表示
-        /// </summary>
-        [ObservableProperty]
-        public partial bool IsMetadataVisible { get; set; } = false;
+        public partial class MetaDataProperty : ObservableObject
+        {
+            /// <summary>
+            /// メタデータ表示部の表示/非表示
+            /// </summary>
+            [ObservableProperty]
+            public partial bool IsMetadataVisible { get; set; } = false;
 
-        /// <summary>
-        /// 選択中画像の撮影日時
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaDateTaken { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のファイル名
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFileName { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のカメラ (メーカー + モデル)
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaCamera { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像の幅 (px)
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaWidth { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のISO感度
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaIso { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像の高さ (px)
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaHeight { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像の露光時間
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaExposure { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のファイルサイズ
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFileSize { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のF値
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaFNumber { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像の撮影日時
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaDateTaken { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像の幅 (px)
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaWidth { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のカメラ (メーカー + モデル)
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaCamera { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像の高さ (px)
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaHeight { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のレンズモデル
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaLensModel { get; set; } = Placeholder;
 
-        /// <summary>
-        /// 選択中画像のファイル名
-        /// </summary>
-        [ObservableProperty]
-        public partial string MetaFileName { get; set; } = Placeholder;
+            /// <summary>
+            /// 選択中画像のISO感度
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaIso { get; set; } = Placeholder;
+
+            /// <summary>
+            /// 選択中画像のシャッタースピード
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaExposure { get; set; } = Placeholder;
+
+            /// <summary>
+            /// 選択中画像のF値
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFNumber { get; set; } = Placeholder;
+
+            /// <summary>
+            /// 選択中画像の焦点距離
+            /// </summary>
+            [ObservableProperty]
+            public partial string MetaFocalLength { get; set; } = Placeholder;
+        }
+
 
         /// <summary>
         /// 選択中画像のファイルサイズ
         /// </summary>
         [ObservableProperty]
-        public partial string MetaFileSize { get; set; } = Placeholder;
+        public partial MetaDataProperty MetaDataProperties { get; set; } = new();
 
 
         /// <summary>
@@ -263,9 +285,9 @@ namespace Viewer.ViewModels
         private async Task LoadMetadataAsync(StorageFile file)
         {
             // ファイル名・ファイルサイズ
-            MetaFileName = file.Name;
+            MetaDataProperties.MetaFileName = file.Name;
             BasicProperties basicProps = await file.GetBasicPropertiesAsync();
-            MetaFileSize = FormatSize(basicProps.Size);
+            MetaDataProperties.MetaFileSize = FormatSize(basicProps.Size);
 
             // 撮影日時・カメラ・画像サイズ (ImageProperties から取得)
             ImageProperties imgProps = await file.Properties.GetImagePropertiesAsync();
@@ -273,11 +295,11 @@ namespace Viewer.ViewModels
             // 撮影日時が未設定の場合は "-" を表示する
             if (imgProps.DateTaken.Offset != default)
             {
-                MetaDateTaken = imgProps.DateTaken.ToString(DateTakenFormat);
+                MetaDataProperties.MetaDateTaken = imgProps.DateTaken.ToString(DateTakenFormat);
             }
             else
             {
-                MetaDateTaken = Placeholder;
+                MetaDataProperties.MetaDateTaken = Placeholder;
             }
 
             // メーカー名とモデル名を結合して表示する
@@ -285,49 +307,70 @@ namespace Viewer.ViewModels
             string model = imgProps.CameraModel ?? "";
             if (string.IsNullOrEmpty(maker) && string.IsNullOrEmpty(model))
             {
-                MetaCamera = Placeholder;
+                MetaDataProperties.MetaCamera = Placeholder;
             }
             else
             {
-                MetaCamera = $"{maker} {model}".Trim();
+                MetaDataProperties.MetaCamera = $"{maker} {model}".Trim();
             }
 
-            MetaWidth = imgProps.Width > 0 ? imgProps.Width.ToString() : Placeholder;
-            MetaHeight = imgProps.Height > 0 ? imgProps.Height.ToString() : Placeholder;
+            MetaDataProperties.MetaWidth = imgProps.Width > 0 ? imgProps.Width.ToString() : Placeholder;
+            MetaDataProperties.MetaHeight = imgProps.Height > 0 ? imgProps.Height.ToString() : Placeholder;
 
-            // ISO・露光時間・F値 は ImageProperties に無いためシステムプロパティから取得する
+            // ISO・露光時間・F値・焦点距離・レンズモデル は ImageProperties に無いためシステムプロパティから取得する
             IDictionary<string, object> extra = await file.Properties.RetrievePropertiesAsync(
-                (string[])[IsoSpeedKey, ExposureTimeKey, FNumberKey]
+                (string[])[IsoSpeedKey, ExposureTimeKey, FNumberKey, FocalLengthKey, LensModelKey]
             );
 
             // ISO感度
             if (extra.TryGetValue(IsoSpeedKey, out object? isoObj) && isoObj is ushort iso && iso > 0)
             {
-                MetaIso = iso.ToString();
+                MetaDataProperties.MetaIso = iso.ToString();
             }
             else
             {
-                MetaIso = Placeholder;
+                MetaDataProperties.MetaIso = Placeholder;
             }
 
-            // 露光時間 (1秒未満は 1/N 秒の形式で表示する)
+            // シャッタースピード (1秒未満は 1/N 秒の形式で表示する)
             if (extra.TryGetValue(ExposureTimeKey, out object? expObj) && expObj is double exp && exp > 0)
             {
-                MetaExposure = exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp.ToString(DecimalFormat)} 秒";
+                MetaDataProperties.MetaExposure
+                    = exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp.ToString(DecimalFormat)} 秒";
             }
             else
             {
-                MetaExposure = Placeholder;
+                MetaDataProperties.MetaExposure = Placeholder;
             }
 
             // F値
             if (extra.TryGetValue(FNumberKey, out object? fnObj) && fnObj is double fn && fn > 0)
             {
-                MetaFNumber = $"F{fn.ToString(DecimalFormat)}";
+                MetaDataProperties.MetaFNumber = $"F{fn.ToString(DecimalFormat)}";
             }
             else
             {
-                MetaFNumber = Placeholder;
+                MetaDataProperties.MetaFNumber = Placeholder;
+            }
+
+            // 焦点距離 (mm単位で表示する)
+            if (extra.TryGetValue(FocalLengthKey, out object? flObj) && flObj is double fl && fl > 0)
+            {
+                MetaDataProperties.MetaFocalLength = $"{fl.ToString(DecimalFormat)} mm";
+            }
+            else
+            {
+                MetaDataProperties.MetaFocalLength = Placeholder;
+            }
+
+            // レンズモデル
+            if (extra.TryGetValue(LensModelKey, out object? lmObj) && lmObj is string lm)
+            {
+                MetaDataProperties.MetaLensModel = lm;
+            }
+            else
+            {
+                MetaDataProperties.MetaLensModel = Placeholder;
             }
         }
 
@@ -349,7 +392,7 @@ namespace Viewer.ViewModels
         /// メタデータの表示/非表示を切り替える
         /// </summary>
         [RelayCommand]
-        private void ToggleMetadata() => IsMetadataVisible = !IsMetadataVisible;
+        private void ToggleMetadata() => MetaDataProperties.IsMetadataVisible = !MetaDataProperties.IsMetadataVisible;
         #endregion メタデータ
         #endregion 表示
 
@@ -793,15 +836,17 @@ namespace Viewer.ViewModels
                 _currentIndex = NoSelectionIndex;
                 ImageSource = null;
                 ImagePath = NoImageText;
-                MetaFileName = Placeholder;
-                MetaFileSize = Placeholder;
-                MetaDateTaken = Placeholder;
-                MetaCamera = Placeholder;
-                MetaIso = Placeholder;
-                MetaExposure = Placeholder;
-                MetaFNumber = Placeholder;
-                MetaWidth = Placeholder;
-                MetaHeight = Placeholder;
+                MetaDataProperties.MetaFileName = Placeholder;
+                MetaDataProperties.MetaHeight = Placeholder;
+                MetaDataProperties.MetaWidth = Placeholder;
+                MetaDataProperties.MetaFileSize = Placeholder;
+                MetaDataProperties.MetaDateTaken = Placeholder;
+                MetaDataProperties.MetaCamera = Placeholder;
+                MetaDataProperties.MetaLensModel = Placeholder;
+                MetaDataProperties.MetaIso = Placeholder;
+                MetaDataProperties.MetaExposure = Placeholder;
+                MetaDataProperties.MetaFNumber = Placeholder;
+                MetaDataProperties.MetaFocalLength = Placeholder;
             }
         }
 
