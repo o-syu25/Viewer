@@ -75,6 +75,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8AC;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+R</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
         <MenuBarItem Title="比較">
@@ -84,7 +85,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8AB;" />
                 </MenuFlyoutItem.Icon>
-                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+C</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+K</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
     </MenuBar>
