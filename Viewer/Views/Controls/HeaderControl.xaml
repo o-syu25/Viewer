@@ -49,6 +49,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE946;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+I</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 Text="ファイル名一覧の表示/非表示"
@@ -109,6 +110,16 @@
                     <FontIcon Glyph="&#xE8AB;" />
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+K</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+        </MenuBarItem>
+        <MenuBarItem Title="ヘルプ">
+            <MenuFlyoutItem
+                Text="ショートカット一覧"
+                Click="OnShortcutListClick">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE765;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>F1</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
     </MenuBar>
