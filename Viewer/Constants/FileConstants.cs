@@ -80,6 +80,22 @@ namespace Viewer.Constants
         public const string AllFilesPattern = "*";
 
         /// <summary>
+        /// 画像の一覧に含めないファイルの属性 (隠しファイル・システムファイル)
+        /// </summary>
+        public const FileAttributes SkippedFileAttributes = FileAttributes.Hidden | FileAttributes.System;
+
+        /// <summary>
+        /// フォルダーの監視で、連続した変更をまとめて一覧へ反映するまでの待ち時間 (ミリ秒)
+        /// </summary>
+        public const int FolderWatchDelayMilliseconds = 400;
+
+        /// <summary>
+        /// フォルダーの監視で、変更の通知をためておくバッファーの大きさ (バイト)
+        /// 既定の 8KB では、多数のファイルを一度に追加・削除したときに取りこぼしやすいため 64KB にする
+        /// </summary>
+        public const int FolderWatchBufferSize = 64 * 1024;
+
+        /// <summary>
         /// 1 KB のバイト数
         /// </summary>
         public const ulong BytesPerKb = 1024;

@@ -24,11 +24,12 @@
             </ListView.ItemContainerStyle>
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="models:ImageFileEntry">
+                    <!-- 外部でリネームされたときに表示を更新するため OneWay にする -->
                     <TextBlock
-                        Text="{x:Bind Name}"
+                        Text="{x:Bind Name, Mode=OneWay}"
                         TextTrimming="CharacterEllipsis"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        ToolTipService.ToolTip="{x:Bind Name}" />
+                        ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
