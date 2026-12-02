@@ -15,7 +15,7 @@ using Viewer.ViewModels;
 namespace Viewer.Views.Controls
 {
     /// <summary>
-    /// メインウィンドウのフッター (メタデータ・パス・画像の番号・拡大縮小ボタン) の UserControl
+    /// メインウィンドウのフッター (メタデータ・パス・画像の番号・削除ボタン・拡大縮小ボタン) の UserControl
     /// </summary>
     public sealed partial class FooterControl : UserControl
     {
