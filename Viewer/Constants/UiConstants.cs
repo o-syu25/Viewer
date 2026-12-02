@@ -91,6 +91,31 @@ namespace Viewer.Constants
         public const string DiffDeleteTitle = "差分削除";
 
         /// <summary>
+        /// チェックした画像の一括削除 (delete フォルダーへの移動) のダイアログタイトル
+        /// </summary>
+        public const string BulkDeleteTitle = "一括削除";
+
+        /// <summary>
+        /// 一括削除の確認ダイアログのメッセージ ({0}: 移動する件数、{1}: 移動先の delete フォルダーのパス)
+        /// </summary>
+        public const string BulkDeleteConfirmFormat = "チェックした画像 {0} 件を、\n{1} に移動します。よろしいですか？";
+
+        /// <summary>
+        /// 一括削除の確認ダイアログの実行ボタンの文言
+        /// </summary>
+        public const string BulkDeleteButtonLabel = "移動する";
+
+        /// <summary>
+        /// 一括削除の実行結果のメッセージ ({0}: 移動した件数、{1}: 移動に失敗した件数)
+        /// </summary>
+        public const string BulkDeleteResultFormat = "{0} 件移動しました。(失敗: {1} 件)";
+
+        /// <summary>
+        /// フッターに表示する、チェックした画像の件数 ({0}: 件数)
+        /// </summary>
+        public const string CheckedCountFormat = "チェック {0} 件";
+
+        /// <summary>
         /// ファイル名一覧の並び順の表示: ファイル名の昇順
         /// </summary>
         public const string SortNameAscendingText = "ファイル名 (昇順)";

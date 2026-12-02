@@ -529,13 +529,20 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasCheckedFiles))]
+        [NotifyPropertyChangedFor(nameof(CheckedCountText))]
         [NotifyCanExecuteChangedFor(nameof(ClearChecksCommand))]
+        [NotifyCanExecuteChangedFor(nameof(DeleteCheckedCommand))]
         public partial int CheckedCount { get; set; } = 0;
 
         /// <summary>
         /// チェックされている画像が1件以上あるか
         /// </summary>
         public bool HasCheckedFiles => CheckedCount > 0;
+
+        /// <summary>
+        /// フッターに表示する、チェックされている画像の件数 (一括削除の対象の件数)
+        /// </summary>
+        public string CheckedCountText => string.Format(CheckedCountFormat, CheckedCount);
 
 
         /// <summary>
@@ -808,10 +815,10 @@ namespace Viewer.ViewModels
         private bool _isDeleting = false;
 
         /// <summary>
-        /// delete フォルダーへ移動中の画像のパス (移動中でなければ null)
+        /// delete フォルダーへ移動中の画像のパス (削除・一括削除で移動している間だけ入る)
         /// フォルダーの監視が移動を検知しても、一覧からの削除は移動の処理に任せるために使う
         /// </summary>
-        private string? _deletingPath;
+        private readonly HashSet<string> _deletingPaths = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// 表示中の画像の FileEntries 内インデックス (未選択時は -1)
@@ -1086,7 +1093,7 @@ namespace Viewer.ViewModels
             // 開いているフォルダー内の delete フォルダー (既にあればそのまま使う) へ移動する
             // 同名ファイルが既にある場合は、連番を付けて移動する (上書きしない)
             _isDeleting = true;
-            _deletingPath = target.Path;
+            _deletingPaths.Add(target.Path);
             try
             {
                 StorageFile file = await StorageFile.GetFileFromPathAsync(target.Path);
@@ -1104,7 +1111,7 @@ namespace Viewer.ViewModels
             finally
             {
                 _isDeleting = false;
-                _deletingPath = null;
+                _deletingPaths.Clear();
             }
 
             // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
@@ -1151,6 +1158,176 @@ namespace Viewer.ViewModels
         /// </summary>
         [RelayCommand]
         private async Task DeleteAsync() => await DeleteSelectedAsync();
+
+
+        /// <summary>
+        /// チェックした画像を、開いているフォルダー内の delete フォルダーへまとめて移動する
+        /// （Ctrl+Delete / フッターの一括削除ボタン / メニュー。チェックが1件以上ある場合だけ実行できる）
+        /// 移動前に件数と移動先を確認し、移動できなかった画像は飛ばして続ける
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
+        private async Task DeleteCheckedAsync()
+        {
+            // 削除の処理中・フォルダーを開いていない場合は何もしない
+            StorageFolder? folder = _currentFolder;
+            if (_isDeleting || folder is null)
+            {
+                return;
+            }
+
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            List<ImageFileEntry> targets = [];
+            foreach (ImageFileEntry entry in entries)
+            {
+                if (entry.IsChecked)
+                {
+                    targets.Add(entry);
+                }
+            }
+
+            if (targets.Count == 0)
+            {
+                return;
+            }
+
+            // 誤操作を防ぐため、件数と移動先を確認する (既定のボタンはキャンセル)
+            string confirm = string.Format(
+                BulkDeleteConfirmFormat,
+                targets.Count,
+                Path.Combine(folder.Path, DeleteFolderName)
+            );
+            if (!await ShowDialogAsync(BulkDeleteTitle, confirm, BulkDeleteButtonLabel))
+            {
+                return;
+            }
+
+            // 確認中にフォルダーを切り替えた・別の削除が始まった場合は中止する
+            if (entries != FileEntries || _isDeleting)
+            {
+                return;
+            }
+
+            List<ImageFileEntry> moved = await MoveToDeleteFolderAsync(folder, targets);
+            int failedCount = targets.Count - moved.Count;
+
+            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
+            if (entries == FileEntries)
+            {
+                RemoveMovedEntries(entries, moved);
+            }
+
+            string result = string.Format(BulkDeleteResultFormat, moved.Count, failedCount);
+            await ShowDialogAsync(BulkDeleteTitle, result, null);
+        }
+
+
+        /// <summary>
+        /// 画像を delete フォルダー (既にあればそのまま使う) へ移動する
+        /// 同名ファイルが既にある場合は連番を付けて移動し (上書きしない)、移動できなかった画像は飛ばす
+        /// </summary>
+        /// <param name="folder">開いているフォルダー</param>
+        /// <param name="targets">移動する画像</param>
+        /// <returns>移動できた画像</returns>
+        private async Task<List<ImageFileEntry>> MoveToDeleteFolderAsync(
+            StorageFolder folder,
+            List<ImageFileEntry> targets
+        )
+        {
+            List<ImageFileEntry> moved = [];
+
+            // フォルダーの監視が移動を検知しても、一覧からはこの処理の後でまとめて外す
+            _isDeleting = true;
+            foreach (ImageFileEntry entry in targets)
+            {
+                _deletingPaths.Add(entry.Path);
+            }
+
+            try
+            {
+                StorageFolder deleteFolder = await folder.CreateFolderAsync(
+                    DeleteFolderName, CreationCollisionOption.OpenIfExists
+                );
+                foreach (ImageFileEntry entry in targets)
+                {
+                    try
+                    {
+                        StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                        await file.MoveAsync(deleteFolder, file.Name, NameCollisionOption.GenerateUniqueName);
+                        moved.Add(entry);
+                    }
+                    catch (Exception)
+                    {
+                        // 使用中などで移動できなかった画像は、一覧とチェックに残して続ける
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // delete フォルダーを作成できなかった場合は、すべて移動できなかったものとして扱う
+            }
+            finally
+            {
+                _isDeleting = false;
+                _deletingPaths.Clear();
+            }
+
+            return moved;
+        }
+
+
+        /// <summary>
+        /// 移動した画像を一覧から外し、表示中の画像を合わせる
+        /// 表示中の画像を移動した場合は、残った画像のうちその位置の次の画像 (最後なら前の画像) を表示する
+        /// </summary>
+        /// <param name="entries">画像の一覧</param>
+        /// <param name="moved">移動した画像</param>
+        private void RemoveMovedEntries(ObservableCollection<ImageFileEntry> entries, List<ImageFileEntry> moved)
+        {
+            if (moved.Count == 0)
+            {
+                return;
+            }
+
+            ImageFileEntry? current = _currentIndex >= 0 && _currentIndex < entries.Count
+                ? entries[_currentIndex]
+                : null;
+            int nextIndex = NoSelectionIndex;
+
+            // 外す途中は一覧の選択が一時的に動くため、画像を切り替えない
+            _isSyncingList = true;
+            try
+            {
+                foreach (ImageFileEntry entry in moved)
+                {
+                    int index = entries.IndexOf(entry);
+                    if (index < 0)
+                    {
+                        continue;
+                    }
+
+                    if (entry == current)
+                    {
+                        nextIndex = index;
+                        current = null;
+                    }
+                    else if (nextIndex != NoSelectionIndex && index < nextIndex)
+                    {
+                        nextIndex--;
+                    }
+
+                    entries.RemoveAt(index);
+                }
+            }
+            finally
+            {
+                _isSyncingList = false;
+            }
+
+            TotalCount = entries.Count;
+
+            // 自分で移動した結果なので、画像が無くなっても空のフォルダーのエラーは表示しない
+            ShowAfterFolderChanges(entries, current, false, nextIndex, false);
+        }
         #endregion 画像表示
 
         #region フォルダー監視
@@ -1628,7 +1805,7 @@ namespace Viewer.ViewModels
         /// <returns>移動中であれば true</returns>
         private bool IsDeletingByUser(string path)
         {
-            return _isDeleting && string.Equals(path, _deletingPath, StringComparison.OrdinalIgnoreCase);
+            return _isDeleting && _deletingPaths.Contains(path);
         }
 
 

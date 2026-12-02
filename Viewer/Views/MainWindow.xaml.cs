@@ -125,6 +125,7 @@ namespace Viewer.Views
         /// <summary>
         /// キー入力のハンドラー
         /// 矢印キーで前後の画像、Home / End で先頭・最後の画像に移動、Deleteキーで delete フォルダーに移動する
+        /// Ctrl+Delete でチェックした画像をまとめて delete フォルダーに移動する
         /// Space は OnCheckKeyDown で、表示中の画像のチェックを切り替える
         /// Ctrl+O でフォルダー選択ダイアログ、Ctrl+R でリネームウィンドウ、Ctrl+K でフォルダー比較ウィンドウを開く
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
@@ -246,9 +247,18 @@ namespace Viewer.Views
                     e.Handled = true;
                     break;
 
+                // Ctrl+Delete: チェックした画像をまとめて delete フォルダーへ移動 (チェックが無い場合は何もしない)
                 // Delete: 表示中の画像を delete フォルダーへ移動
                 case Windows.System.VirtualKey.Delete:
-                    _ = ViewModel.DeleteSelectedAsync();
+                    if (isCtrlDown)
+                    {
+                        ViewModel.DeleteCheckedCommand.Execute(null);
+                    }
+                    else
+                    {
+                        _ = ViewModel.DeleteSelectedAsync();
+                    }
+
                     e.Handled = true;
                     break;
             }
