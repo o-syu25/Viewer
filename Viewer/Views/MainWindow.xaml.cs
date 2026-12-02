@@ -60,11 +60,25 @@ namespace Viewer.Views
             // キーボード操作をウィンドウ全体で受け取る
             Content.KeyDown += OnKeyDownHandler;
 
+            // ウィンドウを閉じるときに、開いているフォルダーの監視を終了する
+            Closed += OnWindowClosed;
+
             // 起動時に最大化して表示する
             if (AppWindow.Presenter is OverlappedPresenter presenter)
             {
                 presenter.Maximize();
             }
+        }
+
+
+        /// <summary>
+        /// ウィンドウが閉じられるときに、開いているフォルダーの監視を終了する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnWindowClosed(object sender, WindowEventArgs args)
+        {
+            ViewModel.StopWatching();
         }
 
 

@@ -89,17 +89,23 @@ namespace Viewer.ViewModels
             int version = ++_loadVersion;
             bool wasLoaded = IsFolderLoaded;
             IsFolderLoaded = false;
+
+            // 一覧の取得中に起きた変更も取りこぼさないよう、一覧を取得する前に監視を始めておく
+            // (変更の反映は、このフォルダーに切り替えてから行う)
+            FolderWatcher? watcher = CreateFolderWatcher(folder.Path);
             List<ImageFileEntry>? entries = await GetImageEntriesAsync(folder);
 
             // 取得中に別のフォルダーを開いた場合は、新しい方の結果を残す
             if (version != _loadVersion)
             {
+                watcher?.Dispose();
                 return;
             }
 
             // 一覧を取得できない・画像が1件もない場合は、エラーを表示して現在開いているフォルダーのままにする
             if (entries is null || entries.Count == 0)
             {
+                watcher?.Dispose();
                 IsFolderLoaded = wasLoaded;
                 string message = entries is null ? OpenFolderFailedText : $"{NoImageFilesText}\n{folder.Path}";
                 await ShowDialogAsync(OpenFolderTitle, message, null);
@@ -110,6 +116,9 @@ namespace Viewer.ViewModels
             _currentFolder = folder;
             OpenFolderInExplorerCommand.NotifyCanExecuteChanged();
             FolderPath = folder.Path;
+
+            // 前のフォルダーの監視を終了し、このフォルダーの変更を一覧へ反映し始める
+            StartWatching(watcher);
             await ShowEntriesAsync(entries);
         }
 
@@ -137,15 +146,16 @@ namespace Viewer.ViewModels
 
         /// <summary>
         /// フォルダー直下の画像ファイルを列挙して、ファイル名順に並べる
-        /// 隠しファイル・システムファイルと、アクセスできないファイルは対象にしない (EnumerationOptions の既定)
+        /// 隠しファイル・システムファイルと、アクセスできないファイルは対象にしない
         /// </summary>
         /// <param name="folderPath">対象のフォルダーのパス</param>
         /// <returns>画像ファイルの一覧</returns>
         private static List<ImageFileEntry> EnumerateImageEntries(string folderPath)
         {
             HashSet<string> extensions = new(ImageExtensions, StringComparer.OrdinalIgnoreCase);
+            EnumerationOptions options = new() { AttributesToSkip = SkippedFileAttributes };
             List<ImageFileEntry> entries = [];
-            foreach (string path in Directory.EnumerateFiles(folderPath, AllFilesPattern, new EnumerationOptions()))
+            foreach (string path in Directory.EnumerateFiles(folderPath, AllFilesPattern, options))
             {
                 if (extensions.Contains(Path.GetExtension(path)))
                 {
@@ -153,8 +163,20 @@ namespace Viewer.ViewModels
                 }
             }
 
-            entries.Sort((x, y) => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase));
+            entries.Sort(CompareByName);
             return entries;
+        }
+
+
+        /// <summary>
+        /// 画像の一覧の並び順 (ファイル名順。大文字小文字は区別しない) で比較する
+        /// </summary>
+        /// <param name="x">比較する項目</param>
+        /// <param name="y">比較する項目</param>
+        /// <returns>比較結果</returns>
+        private static int CompareByName(ImageFileEntry x, ImageFileEntry y)
+        {
+            return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
         }
 
 
@@ -476,6 +498,12 @@ namespace Viewer.ViewModels
         /// <param name="value">選ばれた行の番号</param>
         partial void OnSelectedFileIndexChanged(int value)
         {
+            // フォルダーの監視で一覧を更新している間は、一覧の選択が一時的に動くため画像を切り替えない
+            if (_isSyncingList)
+            {
+                return;
+            }
+
             if (value >= 0 && value != _currentIndex)
             {
                 _ = SelectFileAtAsync(value);
@@ -549,6 +577,12 @@ namespace Viewer.ViewModels
         /// 画像を delete フォルダーへ移動中か (移動中は次の削除を受け付けない)
         /// </summary>
         private bool _isDeleting = false;
+
+        /// <summary>
+        /// delete フォルダーへ移動中の画像のパス (移動中でなければ null)
+        /// フォルダーの監視が移動を検知しても、一覧からの削除は移動の処理に任せるために使う
+        /// </summary>
+        private string? _deletingPath;
 
         /// <summary>
         /// 表示中の画像の FileEntries 内インデックス (未選択時は -1)
@@ -823,6 +857,7 @@ namespace Viewer.ViewModels
             // 開いているフォルダー内の delete フォルダー (既にあればそのまま使う) へ移動する
             // 同名ファイルが既にある場合は、連番を付けて移動する (上書きしない)
             _isDeleting = true;
+            _deletingPath = target.Path;
             try
             {
                 StorageFile file = await StorageFile.GetFileFromPathAsync(target.Path);
@@ -840,6 +875,7 @@ namespace Viewer.ViewModels
             finally
             {
                 _isDeleting = false;
+                _deletingPath = null;
             }
 
             // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
@@ -887,6 +923,493 @@ namespace Viewer.ViewModels
         [RelayCommand]
         private async Task DeleteAsync() => await DeleteSelectedAsync();
         #endregion 画像表示
+
+        #region フォルダー監視
+        /// <summary>
+        /// フォルダーの監視の通知を UI スレッドで受け取るための DispatcherQueue (UI スレッドで作成される)
+        /// Windows.System (Launcher 用) にも同名の型があるため、完全修飾名で書く
+        /// </summary>
+        private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcherQueue =
+            Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+
+        /// <summary>
+        /// 開いているフォルダーの監視 (監視できない場合・フォルダーを開いていない場合は null)
+        /// </summary>
+        private FolderWatcher? _folderWatcher;
+
+        /// <summary>
+        /// フォルダーの監視で一覧を更新中か (更新中はファイル名一覧の選択の変化で画像を切り替えない)
+        /// </summary>
+        private bool _isSyncingList = false;
+
+
+        /// <summary>
+        /// 指定したフォルダーの監視を作成する (変更の反映は StartWatching で始める)
+        /// </summary>
+        /// <param name="folderPath">監視するフォルダーのパス</param>
+        /// <returns>フォルダーの監視 (監視できないフォルダーの場合は null)</returns>
+        private FolderWatcher? CreateFolderWatcher(string folderPath)
+        {
+            try
+            {
+                return new FolderWatcher(folderPath, _dispatcherQueue);
+            }
+            catch (Exception)
+            {
+                // 監視できない場所 (一部のネットワークフォルダーなど) は、自動反映なしで開く
+                return null;
+            }
+        }
+
+
+        /// <summary>
+        /// 前のフォルダーの監視を終了し、指定した監視の変更を一覧へ反映し始める
+        /// </summary>
+        /// <param name="watcher">開いたフォルダーの監視 (監視できない場合は null)</param>
+        private void StartWatching(FolderWatcher? watcher)
+        {
+            StopWatching();
+            _folderWatcher = watcher;
+            if (watcher is null)
+            {
+                return;
+            }
+
+            watcher.ChangesDetected += OnFolderChangesDetected;
+            watcher.ResyncRequested += OnFolderResyncRequested;
+            watcher.Activate();
+        }
+
+
+        /// <summary>
+        /// フォルダーの監視を終了する (フォルダーを切り替えたとき・アプリの終了時)
+        /// </summary>
+        public void StopWatching()
+        {
+            if (_folderWatcher is null)
+            {
+                return;
+            }
+
+            _folderWatcher.ChangesDetected -= OnFolderChangesDetected;
+            _folderWatcher.ResyncRequested -= OnFolderResyncRequested;
+            _folderWatcher.Dispose();
+            _folderWatcher = null;
+        }
+
+
+        /// <summary>
+        /// フォルダーの変更 (一定時間分をまとめたもの) を一覧へ反映する
+        /// 同じファイルへの連続した変更 (A → 一時的な名前 → B など) は、最終的なリネームとしてまとめる
+        /// </summary>
+        /// <param name="watcher">変更を検知した監視</param>
+        /// <param name="changes">届いた順の変更</param>
+        private void OnFolderChangesDetected(FolderWatcher watcher, IReadOnlyList<FolderChange> changes)
+        {
+            // 既に切り替えた前のフォルダーの変更は反映しない
+            if (watcher != _folderWatcher)
+            {
+                return;
+            }
+
+            // 変更のあったパスと、リネームの「変更後のパス → 最初の名前」の対応を集める
+            HashSet<string> touchedPaths = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> originalPaths = new(StringComparer.OrdinalIgnoreCase);
+            foreach (FolderChange change in changes)
+            {
+                touchedPaths.Add(change.FullPath);
+                if (change.ChangeType == WatcherChangeTypes.Renamed && change.OldFullPath is not null)
+                {
+                    touchedPaths.Add(change.OldFullPath);
+                    string original = originalPaths.TryGetValue(change.OldFullPath, out string? earlier)
+                        ? earlier
+                        : change.OldFullPath;
+                    originalPaths.Remove(change.OldFullPath);
+
+                    // 変更後のパスは、大文字小文字を実際のファイル名に合わせるため入れ直す
+                    originalPaths.Remove(change.FullPath);
+                    originalPaths[change.FullPath] = original;
+                }
+                else if (change.ChangeType == WatcherChangeTypes.Deleted)
+                {
+                    originalPaths.Remove(change.FullPath);
+                }
+            }
+
+            List<(string Original, string Final)> renames = [];
+            foreach (KeyValuePair<string, string> pair in originalPaths)
+            {
+                renames.Add((pair.Value, pair.Key));
+            }
+
+            // 反映する直前に、実際にファイルがあるかを確かめる
+            ApplyFolderChanges(touchedPaths, renames, IsTargetFile);
+        }
+
+
+        /// <summary>
+        /// 監視で通知を取りこぼした可能性があるときに、一覧を取得し直して差分を反映する
+        /// 表示中の画像が残っていれば、その画像の表示を続ける
+        /// </summary>
+        /// <param name="watcher">再取得を依頼した監視</param>
+        private async void OnFolderResyncRequested(FolderWatcher watcher)
+        {
+            StorageFolder? folder = _currentFolder;
+            if (watcher != _folderWatcher || folder is null)
+            {
+                return;
+            }
+
+            List<ImageFileEntry>? latest = await GetImageEntriesAsync(folder);
+
+            // 取得中にフォルダーを切り替えた場合や、フォルダーを読み込めない場合は何もしない
+            if (watcher != _folderWatcher || latest is null)
+            {
+                return;
+            }
+
+            HashSet<string> latestPaths = new(StringComparer.OrdinalIgnoreCase);
+            foreach (ImageFileEntry entry in latest)
+            {
+                latestPaths.Add(entry.Path);
+            }
+
+            HashSet<string> touchedPaths = new(latestPaths, StringComparer.OrdinalIgnoreCase);
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                touchedPaths.Add(entry.Path);
+            }
+
+            ApplyFolderChanges(touchedPaths, [], latestPaths.Contains);
+        }
+
+
+        /// <summary>
+        /// フォルダーの変更を一覧へ反映する (リネーム → 並べ替え → 削除 → 追加 の順)
+        /// 自分の操作 (Delete・比較・リネーム) による変更も届くため、何度反映しても同じ結果になるようにする
+        /// (既に一覧にあるファイルの追加・一覧に無いファイルの削除は無視する)
+        /// </summary>
+        /// <param name="touchedPaths">変更のあったパス</param>
+        /// <param name="renames">リネーム (最初の名前 → 最終的な名前)</param>
+        /// <param name="isPresent">パスのファイルが、一覧に含めるべき画像として存在するか</param>
+        private void ApplyFolderChanges(
+            IReadOnlyCollection<string> touchedPaths,
+            IReadOnlyList<(string Original, string Final)> renames,
+            Func<string, bool> isPresent
+        )
+        {
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            bool hadEntries = entries.Count > 0;
+            ImageFileEntry? current = _currentIndex >= 0 && _currentIndex < entries.Count
+                ? entries[_currentIndex]
+                : null;
+
+            Dictionary<string, ImageFileEntry> entriesByPath = new(StringComparer.OrdinalIgnoreCase);
+            foreach (ImageFileEntry entry in entries)
+            {
+                entriesByPath[entry.Path] = entry;
+            }
+
+            // 表示中の画像が消えたときに、次に表示する画像の位置 (消えていなければ -1)
+            int nextIndex = NoSelectionIndex;
+            bool isChanged = false;
+            bool isCurrentRenamed = false;
+
+            _isSyncingList = true;
+            try
+            {
+                isChanged |= ApplyRenames(entries, entriesByPath, renames, isPresent, current, out isCurrentRenamed);
+
+                // 削除: 一覧にあり、実際には無くなっているファイルを取り除く
+                foreach (string path in touchedPaths)
+                {
+                    if (!entriesByPath.TryGetValue(path, out ImageFileEntry? entry)
+                        || isPresent(path)
+                        || IsDeletingByUser(path))
+                    {
+                        continue;
+                    }
+
+                    int index = entries.IndexOf(entry);
+                    if (entry == current)
+                    {
+                        nextIndex = index;
+                        current = null;
+                    }
+                    else if (nextIndex != NoSelectionIndex && index < nextIndex)
+                    {
+                        nextIndex--;
+                    }
+
+                    entries.RemoveAt(index);
+                    entriesByPath.Remove(path);
+                    isChanged = true;
+                }
+
+                // 追加: 一覧に無く、実際にあるファイルをファイル名順の位置に入れる
+                foreach (string path in touchedPaths)
+                {
+                    if (entriesByPath.ContainsKey(path) || !isPresent(path))
+                    {
+                        continue;
+                    }
+
+                    ImageFileEntry entry = new(path);
+                    int index = InsertSorted(entries, entry);
+                    if (nextIndex != NoSelectionIndex && index <= nextIndex)
+                    {
+                        nextIndex++;
+                    }
+
+                    entriesByPath[path] = entry;
+                    isChanged = true;
+                }
+            }
+            finally
+            {
+                _isSyncingList = false;
+            }
+
+            if (!isChanged)
+            {
+                return;
+            }
+
+            TotalCount = entries.Count;
+            ShowAfterFolderChanges(entries, current, isCurrentRenamed, nextIndex, hadEntries);
+        }
+
+
+        /// <summary>
+        /// リネームを一覧へ反映し、並び順が変わった画像を正しい位置へ移動する
+        /// 名前の入れ替え (A ⇔ B) にも対応できるよう、リネーム元をすべて外してから、リネーム先を付け直す
+        /// </summary>
+        /// <param name="entries">画像の一覧</param>
+        /// <param name="entriesByPath">パスから一覧の項目を引く対応 (反映に合わせて更新する)</param>
+        /// <param name="renames">リネーム (最初の名前 → 最終的な名前)</param>
+        /// <param name="isPresent">パスのファイルが、一覧に含めるべき画像として存在するか</param>
+        /// <param name="current">表示中の画像 (未選択の場合は null)</param>
+        /// <param name="isCurrentRenamed">表示中の画像がリネームされたか</param>
+        /// <returns>一覧を変更した場合は true</returns>
+        private static bool ApplyRenames(
+            ObservableCollection<ImageFileEntry> entries,
+            Dictionary<string, ImageFileEntry> entriesByPath,
+            IReadOnlyList<(string Original, string Final)> renames,
+            Func<string, bool> isPresent,
+            ImageFileEntry? current,
+            out bool isCurrentRenamed
+        )
+        {
+            isCurrentRenamed = false;
+
+            // 一覧にある画像のうち、リネーム先が一覧に含めるべき画像として存在するものを対象にする
+            List<(ImageFileEntry Entry, string Original, string Final)> targets = [];
+            HashSet<ImageFileEntry> targetEntries = [];
+            foreach ((string original, string final) in renames)
+            {
+                if (!string.Equals(original, final, StringComparison.Ordinal)
+                    && entriesByPath.TryGetValue(original, out ImageFileEntry? entry)
+                    && isPresent(final)
+                    && targetEntries.Add(entry))
+                {
+                    targets.Add((entry, original, final));
+                }
+            }
+
+            if (targets.Count == 0)
+            {
+                return false;
+            }
+
+            foreach ((ImageFileEntry Entry, string Original, string Final) target in targets)
+            {
+                entriesByPath.Remove(target.Original);
+            }
+
+            bool isRenamed = false;
+            foreach ((ImageFileEntry entry, string original, string final) in targets)
+            {
+                // リネーム先が別の項目として一覧にある場合は差し替えず、後の削除・追加で整合させる
+                if (entriesByPath.ContainsKey(final))
+                {
+                    entriesByPath[original] = entry;
+                    continue;
+                }
+
+                entry.Rename(final);
+                entriesByPath[final] = entry;
+                isRenamed = true;
+                isCurrentRenamed |= entry == current;
+            }
+
+            if (isRenamed)
+            {
+                SortEntries(entries);
+            }
+
+            return isRenamed;
+        }
+
+
+        /// <summary>
+        /// 一覧の反映後に、表示中の画像・番号・ファイル名一覧の選択を合わせる
+        /// 表示中の画像が残っていればその表示を続け、消えた場合は次の画像 (最後なら前の画像) を表示する
+        /// </summary>
+        /// <param name="entries">画像の一覧</param>
+        /// <param name="current">表示中の画像 (消えた・未選択の場合は null)</param>
+        /// <param name="isCurrentRenamed">表示中の画像がリネームされたか</param>
+        /// <param name="nextIndex">表示中の画像が消えたときに、次に表示する画像の位置 (消えていなければ -1)</param>
+        /// <param name="hadEntries">反映前に画像が1件以上あったか</param>
+        private void ShowAfterFolderChanges(
+            ObservableCollection<ImageFileEntry> entries,
+            ImageFileEntry? current,
+            bool isCurrentRenamed,
+            int nextIndex,
+            bool hadEntries
+        )
+        {
+            if (current is not null)
+            {
+                _currentIndex = entries.IndexOf(current);
+                UpdatePosition();
+                if (!isCurrentRenamed)
+                {
+                    return;
+                }
+
+                // 表示中の画像の名前が変わった場合は、表示を続けたままパスとファイル名の表示を更新する
+                // (読み込みに失敗していた場合は、新しい名前で読み込み直す)
+                ImagePath = current.Path;
+                if (IsImageError)
+                {
+                    _ = SelectFileAtAsync(_currentIndex);
+                }
+                else
+                {
+                    MetaDataProperties.MetaFileName = current.Name;
+                }
+
+                return;
+            }
+
+            // 画像が無くなった場合は、表示をクリアして空のフォルダーのエラーを表示する
+            if (entries.Count == 0)
+            {
+                ClearSelection();
+                if (hadEntries)
+                {
+                    _ = ShowFolderEmptiedAsync();
+                }
+
+                return;
+            }
+
+            // 表示中の画像が消えた場合は次の画像を、一覧が空だった場合は先頭の画像を表示する
+            int index = nextIndex == NoSelectionIndex ? 0 : Math.Min(nextIndex, entries.Count - 1);
+            _currentIndex = NoSelectionIndex;
+            _ = SelectFileAtAsync(index);
+        }
+
+
+        /// <summary>
+        /// 一覧を並べ替えて、並び順の変わった画像を正しい位置へ移動する (同じ項目のまま移動する)
+        /// </summary>
+        /// <param name="entries">画像の一覧</param>
+        private static void SortEntries(ObservableCollection<ImageFileEntry> entries)
+        {
+            List<ImageFileEntry> sorted = [.. entries];
+            sorted.Sort(CompareByName);
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                if (entries[i] != sorted[i])
+                {
+                    entries.Move(entries.IndexOf(sorted[i]), i);
+                }
+            }
+        }
+
+
+        /// <summary>
+        /// 画像を、ファイル名順の正しい位置に入れる
+        /// </summary>
+        /// <param name="entries">ファイル名順に並んだ画像の一覧</param>
+        /// <param name="entry">入れる画像</param>
+        /// <returns>入れた位置</returns>
+        private static int InsertSorted(ObservableCollection<ImageFileEntry> entries, ImageFileEntry entry)
+        {
+            int low = 0;
+            int high = entries.Count;
+            while (low < high)
+            {
+                int middle = (low + high) / 2;
+                if (CompareByName(entries[middle], entry) <= 0)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+
+            entries.Insert(low, entry);
+            return low;
+        }
+
+
+        /// <summary>
+        /// パスのファイルが、一覧に含めるべき画像として存在するかを返す
+        /// (対象の拡張子で、隠しファイル・システムファイルではなく、実際にある)
+        /// </summary>
+        /// <param name="path">確認するファイルのパス</param>
+        /// <returns>一覧に含めるべき画像であれば true</returns>
+        private static bool IsTargetFile(string path)
+        {
+            if (!ImageExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            try
+            {
+                FileInfo info = new(path);
+                return info.Exists && (info.Attributes & SkippedFileAttributes) == 0;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+
+        /// <summary>
+        /// 指定したパスの画像を、Delete で delete フォルダーへ移動している最中かを返す
+        /// (移動中の画像は、一覧からの削除を移動の処理に任せる)
+        /// </summary>
+        /// <param name="path">確認するファイルのパス</param>
+        /// <returns>移動中であれば true</returns>
+        private bool IsDeletingByUser(string path)
+        {
+            return _isDeleting && string.Equals(path, _deletingPath, StringComparison.OrdinalIgnoreCase);
+        }
+
+
+        /// <summary>
+        /// 開いているフォルダーの画像が外部ですべて無くなったときに、空のフォルダーのエラーを表示する
+        /// </summary>
+        private async Task ShowFolderEmptiedAsync()
+        {
+            string folderPath = _currentFolder?.Path ?? string.Empty;
+            try
+            {
+                await ShowDialogAsync(OpenFolderTitle, $"{NoImageFilesText}\n{folderPath}", null);
+            }
+            catch (Exception)
+            {
+                // 別のダイアログを表示中の場合は表示できないため、表示のクリアだけにする
+            }
+        }
+        #endregion フォルダー監視
 
         #region 拡大表示
         /// <summary>
