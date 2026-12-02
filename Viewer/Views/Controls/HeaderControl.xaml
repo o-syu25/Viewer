@@ -24,6 +24,14 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="チェックした画像を一括削除"
+                Command="{x:Bind ViewModel.DeleteCheckedCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE74D;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Text="終了"
@@ -49,6 +57,13 @@
                     <FontIcon Glyph="&#xE8FD;" />
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+L</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="チェックをすべて外す"
+                Command="{x:Bind ViewModel.ClearChecksCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE894;" />
+                </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem

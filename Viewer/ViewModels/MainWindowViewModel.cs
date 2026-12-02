@@ -4,6 +4,8 @@
 /// </summary>
 
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
@@ -190,6 +192,9 @@ namespace Viewer.ViewModels
             // (選択も未選択に戻しておき、入れ替え後に先頭を選んだときに必ず選択が反映されるようにする)
             _currentIndex = NoSelectionIndex;
             UpdatePosition();
+
+            // 選んでいる並び順で並べる (アプリを起動している間は、別のフォルダーを開いても並び順を引き継ぐ)
+            entries.Sort(CompareEntries);
             FileEntries = new(entries);
             TotalCount = entries.Count;
             IsFolderLoaded = true;
@@ -517,6 +522,237 @@ namespace Viewer.ViewModels
         [RelayCommand]
         private void ToggleFileList() => IsFileListVisible = !IsFileListVisible;
         #endregion ファイル名一覧
+
+        #region チェック
+        /// <summary>
+        /// チェックされている画像の件数
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasCheckedFiles))]
+        [NotifyPropertyChangedFor(nameof(CheckedCountText))]
+        [NotifyCanExecuteChangedFor(nameof(ClearChecksCommand))]
+        [NotifyCanExecuteChangedFor(nameof(DeleteCheckedCommand))]
+        public partial int CheckedCount { get; set; } = 0;
+
+        /// <summary>
+        /// チェックされている画像が1件以上あるか
+        /// </summary>
+        public bool HasCheckedFiles => CheckedCount > 0;
+
+        /// <summary>
+        /// フッターに表示する、チェックされている画像の件数 (一括削除の対象の件数)
+        /// </summary>
+        public string CheckedCountText => string.Format(CheckedCountFormat, CheckedCount);
+
+
+        /// <summary>
+        /// 画像の一覧が入れ替わったときに、項目の追加・削除とチェックの変化を受け取るようにする
+        /// (フォルダーを開くたびに新しい一覧になるため、チェックはすべて外れた状態になる)
+        /// </summary>
+        /// <param name="oldValue">前の一覧</param>
+        /// <param name="newValue">新しい一覧</param>
+        partial void OnFileEntriesChanged(
+            ObservableCollection<ImageFileEntry> oldValue,
+            ObservableCollection<ImageFileEntry> newValue
+        )
+        {
+            oldValue.CollectionChanged -= OnFileEntriesCollectionChanged;
+            foreach (ImageFileEntry entry in oldValue)
+            {
+                entry.PropertyChanged -= OnFileEntryPropertyChanged;
+            }
+
+            newValue.CollectionChanged += OnFileEntriesCollectionChanged;
+            foreach (ImageFileEntry entry in newValue)
+            {
+                entry.PropertyChanged += OnFileEntryPropertyChanged;
+            }
+
+            UpdateCheckedCount();
+        }
+
+
+        /// <summary>
+        /// 一覧に画像が追加・削除されたときに、チェックの変化の受け取りを付け外しして件数を数え直す
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">一覧の変更の情報</param>
+        private void OnFileEntriesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (ImageFileEntry entry in e.OldItems)
+                {
+                    entry.PropertyChanged -= OnFileEntryPropertyChanged;
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (ImageFileEntry entry in e.NewItems)
+                {
+                    entry.PropertyChanged += OnFileEntryPropertyChanged;
+                }
+            }
+
+            UpdateCheckedCount();
+        }
+
+
+        /// <summary>
+        /// 画像のチェックが切り替わったときに、件数を数え直す
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">変更されたプロパティの情報</param>
+        private void OnFileEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ImageFileEntry.IsChecked))
+            {
+                UpdateCheckedCount();
+            }
+        }
+
+
+        /// <summary>
+        /// チェックされている画像の件数を数え直す
+        /// </summary>
+        private void UpdateCheckedCount()
+        {
+            int count = 0;
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                if (entry.IsChecked)
+                {
+                    count++;
+                }
+            }
+
+            CheckedCount = count;
+        }
+
+
+        /// <summary>
+        /// 表示中の画像のチェックを切り替える（Space キー）
+        /// </summary>
+        public void ToggleCurrentCheck()
+        {
+            if (_currentIndex >= 0 && _currentIndex < FileEntries.Count)
+            {
+                ImageFileEntry entry = FileEntries[_currentIndex];
+                entry.IsChecked = !entry.IsChecked;
+            }
+        }
+
+
+        /// <summary>
+        /// 「表示」メニューの「チェックをすべて外す」のコマンド (チェックが1件以上ある場合だけ実行できる)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
+        private void ClearChecks()
+        {
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                entry.IsChecked = false;
+            }
+        }
+        #endregion チェック
+
+        #region 並べ替え
+        /// <summary>
+        /// 画像の一覧の並び順 (アプリを起動している間は、別のフォルダーを開いても引き継ぐ)
+        /// </summary>
+        private FileSortMode _sortMode = FileSortMode.NameAscending;
+
+        /// <summary>
+        /// ファイル名一覧の上部に表示する、現在の並び順
+        /// </summary>
+        [ObservableProperty]
+        public partial string SortModeText { get; set; } = SortNameAscendingText;
+
+
+        /// <summary>
+        /// ファイル名一覧の「ファイル名 (昇順)」が選ばれたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private void SortByNameAscending() => ApplySortMode(FileSortMode.NameAscending, SortNameAscendingText);
+
+
+        /// <summary>
+        /// ファイル名一覧の「ファイル名 (降順)」が選ばれたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private void SortByNameDescending() => ApplySortMode(FileSortMode.NameDescending, SortNameDescendingText);
+
+
+        /// <summary>
+        /// ファイル名一覧の「チェック済みを先頭」が選ばれたときのコマンド
+        /// チェックを付け外ししても自動では並べ替えないため、もう一度選ぶとその時点のチェックで並べ直す
+        /// </summary>
+        [RelayCommand]
+        private void SortCheckedFirst() => ApplySortMode(FileSortMode.CheckedFirst, SortCheckedFirstText);
+
+
+        /// <summary>
+        /// 並び順を変えて一覧を並べ替える (表示中の画像はそのまま表示を続け、番号だけが変わる)
+        /// </summary>
+        /// <param name="mode">新しい並び順</param>
+        /// <param name="text">並び順の表示</param>
+        private void ApplySortMode(FileSortMode mode, string text)
+        {
+            _sortMode = mode;
+            SortModeText = text;
+
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            ImageFileEntry? current = _currentIndex >= 0 && _currentIndex < entries.Count
+                ? entries[_currentIndex]
+                : null;
+
+            // 並べ替えの途中は一覧の選択が一時的に動くため、画像を切り替えない
+            _isSyncingList = true;
+            try
+            {
+                SortEntries(entries, CompareEntries);
+            }
+            finally
+            {
+                _isSyncingList = false;
+            }
+
+            if (current is not null)
+            {
+                _currentIndex = entries.IndexOf(current);
+            }
+
+            UpdatePosition();
+        }
+
+
+        /// <summary>
+        /// 現在の並び順で比較する
+        /// </summary>
+        /// <param name="x">比較する項目</param>
+        /// <param name="y">比較する項目</param>
+        /// <returns>比較結果</returns>
+        private int CompareEntries(ImageFileEntry x, ImageFileEntry y)
+        {
+            switch (_sortMode)
+            {
+                case FileSortMode.NameDescending:
+                    return CompareByName(y, x);
+
+                case FileSortMode.CheckedFirst:
+                    if (x.IsChecked != y.IsChecked)
+                    {
+                        return x.IsChecked ? -1 : 1;
+                    }
+
+                    return CompareByName(x, y);
+
+                default:
+                    return CompareByName(x, y);
+            }
+        }
+        #endregion 並べ替え
         #endregion 表示
 
         #region 比較
@@ -579,10 +815,10 @@ namespace Viewer.ViewModels
         private bool _isDeleting = false;
 
         /// <summary>
-        /// delete フォルダーへ移動中の画像のパス (移動中でなければ null)
+        /// delete フォルダーへ移動中の画像のパス (削除・一括削除で移動している間だけ入る)
         /// フォルダーの監視が移動を検知しても、一覧からの削除は移動の処理に任せるために使う
         /// </summary>
-        private string? _deletingPath;
+        private readonly HashSet<string> _deletingPaths = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// 表示中の画像の FileEntries 内インデックス (未選択時は -1)
@@ -857,7 +1093,7 @@ namespace Viewer.ViewModels
             // 開いているフォルダー内の delete フォルダー (既にあればそのまま使う) へ移動する
             // 同名ファイルが既にある場合は、連番を付けて移動する (上書きしない)
             _isDeleting = true;
-            _deletingPath = target.Path;
+            _deletingPaths.Add(target.Path);
             try
             {
                 StorageFile file = await StorageFile.GetFileFromPathAsync(target.Path);
@@ -875,7 +1111,7 @@ namespace Viewer.ViewModels
             finally
             {
                 _isDeleting = false;
-                _deletingPath = null;
+                _deletingPaths.Clear();
             }
 
             // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
@@ -922,6 +1158,176 @@ namespace Viewer.ViewModels
         /// </summary>
         [RelayCommand]
         private async Task DeleteAsync() => await DeleteSelectedAsync();
+
+
+        /// <summary>
+        /// チェックした画像を、開いているフォルダー内の delete フォルダーへまとめて移動する
+        /// （Ctrl+Delete / フッターの一括削除ボタン / メニュー。チェックが1件以上ある場合だけ実行できる）
+        /// 移動前に件数と移動先を確認し、移動できなかった画像は飛ばして続ける
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
+        private async Task DeleteCheckedAsync()
+        {
+            // 削除の処理中・フォルダーを開いていない場合は何もしない
+            StorageFolder? folder = _currentFolder;
+            if (_isDeleting || folder is null)
+            {
+                return;
+            }
+
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            List<ImageFileEntry> targets = [];
+            foreach (ImageFileEntry entry in entries)
+            {
+                if (entry.IsChecked)
+                {
+                    targets.Add(entry);
+                }
+            }
+
+            if (targets.Count == 0)
+            {
+                return;
+            }
+
+            // 誤操作を防ぐため、件数と移動先を確認する (既定のボタンはキャンセル)
+            string confirm = string.Format(
+                BulkDeleteConfirmFormat,
+                targets.Count,
+                Path.Combine(folder.Path, DeleteFolderName)
+            );
+            if (!await ShowDialogAsync(BulkDeleteTitle, confirm, BulkDeleteButtonLabel))
+            {
+                return;
+            }
+
+            // 確認中にフォルダーを切り替えた・別の削除が始まった場合は中止する
+            if (entries != FileEntries || _isDeleting)
+            {
+                return;
+            }
+
+            List<ImageFileEntry> moved = await MoveToDeleteFolderAsync(folder, targets);
+            int failedCount = targets.Count - moved.Count;
+
+            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
+            if (entries == FileEntries)
+            {
+                RemoveMovedEntries(entries, moved);
+            }
+
+            string result = string.Format(BulkDeleteResultFormat, moved.Count, failedCount);
+            await ShowDialogAsync(BulkDeleteTitle, result, null);
+        }
+
+
+        /// <summary>
+        /// 画像を delete フォルダー (既にあればそのまま使う) へ移動する
+        /// 同名ファイルが既にある場合は連番を付けて移動し (上書きしない)、移動できなかった画像は飛ばす
+        /// </summary>
+        /// <param name="folder">開いているフォルダー</param>
+        /// <param name="targets">移動する画像</param>
+        /// <returns>移動できた画像</returns>
+        private async Task<List<ImageFileEntry>> MoveToDeleteFolderAsync(
+            StorageFolder folder,
+            List<ImageFileEntry> targets
+        )
+        {
+            List<ImageFileEntry> moved = [];
+
+            // フォルダーの監視が移動を検知しても、一覧からはこの処理の後でまとめて外す
+            _isDeleting = true;
+            foreach (ImageFileEntry entry in targets)
+            {
+                _deletingPaths.Add(entry.Path);
+            }
+
+            try
+            {
+                StorageFolder deleteFolder = await folder.CreateFolderAsync(
+                    DeleteFolderName, CreationCollisionOption.OpenIfExists
+                );
+                foreach (ImageFileEntry entry in targets)
+                {
+                    try
+                    {
+                        StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                        await file.MoveAsync(deleteFolder, file.Name, NameCollisionOption.GenerateUniqueName);
+                        moved.Add(entry);
+                    }
+                    catch (Exception)
+                    {
+                        // 使用中などで移動できなかった画像は、一覧とチェックに残して続ける
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // delete フォルダーを作成できなかった場合は、すべて移動できなかったものとして扱う
+            }
+            finally
+            {
+                _isDeleting = false;
+                _deletingPaths.Clear();
+            }
+
+            return moved;
+        }
+
+
+        /// <summary>
+        /// 移動した画像を一覧から外し、表示中の画像を合わせる
+        /// 表示中の画像を移動した場合は、残った画像のうちその位置の次の画像 (最後なら前の画像) を表示する
+        /// </summary>
+        /// <param name="entries">画像の一覧</param>
+        /// <param name="moved">移動した画像</param>
+        private void RemoveMovedEntries(ObservableCollection<ImageFileEntry> entries, List<ImageFileEntry> moved)
+        {
+            if (moved.Count == 0)
+            {
+                return;
+            }
+
+            ImageFileEntry? current = _currentIndex >= 0 && _currentIndex < entries.Count
+                ? entries[_currentIndex]
+                : null;
+            int nextIndex = NoSelectionIndex;
+
+            // 外す途中は一覧の選択が一時的に動くため、画像を切り替えない
+            _isSyncingList = true;
+            try
+            {
+                foreach (ImageFileEntry entry in moved)
+                {
+                    int index = entries.IndexOf(entry);
+                    if (index < 0)
+                    {
+                        continue;
+                    }
+
+                    if (entry == current)
+                    {
+                        nextIndex = index;
+                        current = null;
+                    }
+                    else if (nextIndex != NoSelectionIndex && index < nextIndex)
+                    {
+                        nextIndex--;
+                    }
+
+                    entries.RemoveAt(index);
+                }
+            }
+            finally
+            {
+                _isSyncingList = false;
+            }
+
+            TotalCount = entries.Count;
+
+            // 自分で移動した結果なので、画像が無くなっても空のフォルダーのエラーは表示しない
+            ShowAfterFolderChanges(entries, current, false, nextIndex, false);
+        }
         #endregion 画像表示
 
         #region フォルダー監視
@@ -1191,7 +1597,7 @@ namespace Viewer.ViewModels
         /// <param name="current">表示中の画像 (未選択の場合は null)</param>
         /// <param name="isCurrentRenamed">表示中の画像がリネームされたか</param>
         /// <returns>一覧を変更した場合は true</returns>
-        private static bool ApplyRenames(
+        private bool ApplyRenames(
             ObservableCollection<ImageFileEntry> entries,
             Dictionary<string, ImageFileEntry> entriesByPath,
             IReadOnlyList<(string Original, string Final)> renames,
@@ -1226,7 +1632,7 @@ namespace Viewer.ViewModels
                 entriesByPath.Remove(target.Original);
             }
 
-            bool isRenamed = false;
+            List<ImageFileEntry> renamedEntries = [];
             foreach ((ImageFileEntry entry, string original, string final) in targets)
             {
                 // リネーム先が別の項目として一覧にある場合は差し替えず、後の削除・追加で整合させる
@@ -1238,16 +1644,21 @@ namespace Viewer.ViewModels
 
                 entry.Rename(final);
                 entriesByPath[final] = entry;
-                isRenamed = true;
+                renamedEntries.Add(entry);
                 isCurrentRenamed |= entry == current;
             }
 
-            if (isRenamed)
+            // 名前の変わった画像だけを、現在の並び順の正しい位置へ移す
+            // (一覧全体は並べ替えないため、「チェック済みを先頭」でチェックを付け外しした行は動かない)
+            foreach (ImageFileEntry entry in renamedEntries)
             {
-                SortEntries(entries);
+                if (entries.Remove(entry))
+                {
+                    InsertSorted(entries, entry);
+                }
             }
 
-            return isRenamed;
+            return renamedEntries.Count > 0;
         }
 
 
@@ -1315,10 +1726,14 @@ namespace Viewer.ViewModels
         /// 一覧を並べ替えて、並び順の変わった画像を正しい位置へ移動する (同じ項目のまま移動する)
         /// </summary>
         /// <param name="entries">画像の一覧</param>
-        private static void SortEntries(ObservableCollection<ImageFileEntry> entries)
+        /// <param name="comparison">並び順の比較方法</param>
+        private static void SortEntries(
+            ObservableCollection<ImageFileEntry> entries,
+            Comparison<ImageFileEntry> comparison
+        )
         {
             List<ImageFileEntry> sorted = [.. entries];
-            sorted.Sort(CompareByName);
+            sorted.Sort(comparison);
             for (int i = 0; i < sorted.Count; i++)
             {
                 if (entries[i] != sorted[i])
@@ -1330,19 +1745,19 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 画像を、ファイル名順の正しい位置に入れる
+        /// 画像を、現在の並び順の正しい位置に入れる
         /// </summary>
-        /// <param name="entries">ファイル名順に並んだ画像の一覧</param>
+        /// <param name="entries">現在の並び順に並んだ画像の一覧</param>
         /// <param name="entry">入れる画像</param>
         /// <returns>入れた位置</returns>
-        private static int InsertSorted(ObservableCollection<ImageFileEntry> entries, ImageFileEntry entry)
+        private int InsertSorted(ObservableCollection<ImageFileEntry> entries, ImageFileEntry entry)
         {
             int low = 0;
             int high = entries.Count;
             while (low < high)
             {
                 int middle = (low + high) / 2;
-                if (CompareByName(entries[middle], entry) <= 0)
+                if (CompareEntries(entries[middle], entry) <= 0)
                 {
                     low = middle + 1;
                 }
@@ -1390,7 +1805,7 @@ namespace Viewer.ViewModels
         /// <returns>移動中であれば true</returns>
         private bool IsDeletingByUser(string path)
         {
-            return _isDeleting && string.Equals(path, _deletingPath, StringComparison.OrdinalIgnoreCase);
+            return _isDeleting && _deletingPaths.Contains(path);
         }
 
 

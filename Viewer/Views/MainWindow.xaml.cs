@@ -6,6 +6,7 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 using Viewer.Services;
@@ -60,6 +61,9 @@ namespace Viewer.Views
             // キーボード操作をウィンドウ全体で受け取る
             Content.KeyDown += OnKeyDownHandler;
 
+            // Space はファイル名一覧が先に処理してしまうため、処理済みのキー入力も受け取る形で登録する
+            Content.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnCheckKeyDown), true);
+
             // ウィンドウを閉じるときに、開いているフォルダーの監視を終了する
             Closed += OnWindowClosed;
 
@@ -94,8 +98,35 @@ namespace Viewer.Views
 
 
         /// <summary>
+        /// Space キーで、表示中の画像のチェックを切り替える
+        /// ファイル名一覧にフォーカスがあっても受け取れるよう、処理済みのキー入力も受け取る
+        /// 文字の入力中・ボタンやドロップダウンの操作中は、それぞれの操作に Space を使う
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">キー入力のイベント引数</param>
+        private void OnCheckKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != Windows.System.VirtualKey.Space)
+            {
+                return;
+            }
+
+            object? focused = FocusManager.GetFocusedElement(Content.XamlRoot);
+            if (focused is TextBox or ButtonBase or ComboBox)
+            {
+                return;
+            }
+
+            ViewModel.ToggleCurrentCheck();
+            e.Handled = true;
+        }
+
+
+        /// <summary>
         /// キー入力のハンドラー
         /// 矢印キーで前後の画像、Home / End で先頭・最後の画像に移動、Deleteキーで delete フォルダーに移動する
+        /// Ctrl+Delete でチェックした画像をまとめて delete フォルダーに移動する
+        /// Space は OnCheckKeyDown で、表示中の画像のチェックを切り替える
         /// Ctrl+O でフォルダー選択ダイアログ、Ctrl+R でリネームウィンドウ、Ctrl+K でフォルダー比較ウィンドウを開く
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
@@ -216,9 +247,18 @@ namespace Viewer.Views
                     e.Handled = true;
                     break;
 
+                // Ctrl+Delete: チェックした画像をまとめて delete フォルダーへ移動 (チェックが無い場合は何もしない)
                 // Delete: 表示中の画像を delete フォルダーへ移動
                 case Windows.System.VirtualKey.Delete:
-                    _ = ViewModel.DeleteSelectedAsync();
+                    if (isCtrlDown)
+                    {
+                        ViewModel.DeleteCheckedCommand.Execute(null);
+                    }
+                    else
+                    {
+                        _ = ViewModel.DeleteSelectedAsync();
+                    }
+
                     e.Handled = true;
                     break;
             }

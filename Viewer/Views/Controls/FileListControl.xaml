@@ -10,28 +10,90 @@
         Background="{ThemeResource LayerFillColorDefaultBrush}"
         BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
         BorderThickness="0,0,1,0">
-        <ListView
-            x:Name="FileListView"
-            SelectionMode="Single"
-            ItemsSource="{x:Bind ViewModel.FileEntries, Mode=OneWay}"
-            SelectedIndex="{x:Bind ViewModel.SelectedFileIndex, Mode=TwoWay}"
-            SelectionChanged="OnSelectionChanged">
-            <ListView.ItemContainerStyle>
-                <Style TargetType="ListViewItem">
-                    <Setter Property="MinHeight" Value="28" />
-                    <Setter Property="Padding" Value="12,0" />
-                </Style>
-            </ListView.ItemContainerStyle>
-            <ListView.ItemTemplate>
-                <DataTemplate x:DataType="models:ImageFileEntry">
-                    <!-- 外部でリネームされたときに表示を更新するため OneWay にする -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 並び順の選択 (同じ並び順をもう一度選ぶと、その時点の状態で並べ直す) -->
+            <!-- 押してもフォーカスを取らず、矢印キー・Space での操作を妨げない -->
+            <DropDownButton
+                Margin="8,6"
+                Padding="8,2"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Left"
+                AllowFocusOnInteraction="False"
+                ToolTipService.ToolTip="並べ替え">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE8CB;" FontSize="12" />
                     <TextBlock
-                        Text="{x:Bind Name, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+                        Text="{x:Bind ViewModel.SortModeText, Mode=OneWay}"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+                <DropDownButton.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <RadioMenuFlyoutItem
+                            GroupName="FileSort"
+                            IsChecked="True"
+                            Text="ファイル名 (昇順)"
+                            Command="{x:Bind ViewModel.SortByNameAscendingCommand}" />
+                        <RadioMenuFlyoutItem
+                            GroupName="FileSort"
+                            Text="ファイル名 (降順)"
+                            Command="{x:Bind ViewModel.SortByNameDescendingCommand}" />
+                        <RadioMenuFlyoutItem
+                            GroupName="FileSort"
+                            Text="チェック済みを先頭"
+                            Command="{x:Bind ViewModel.SortCheckedFirstCommand}" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+
+            <ListView
+                x:Name="FileListView"
+                Grid.Row="1"
+                SelectionMode="Single"
+                ItemsSource="{x:Bind ViewModel.FileEntries, Mode=OneWay}"
+                SelectedIndex="{x:Bind ViewModel.SelectedFileIndex, Mode=TwoWay}"
+                SelectionChanged="OnSelectionChanged">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="MinHeight" Value="28" />
+                        <Setter Property="Padding" Value="12,0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ImageFileEntry">
+                        <Grid ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- チェックボックス (クリックしても表示中の画像は切り替えない) -->
+                            <!-- フォーカスを取らないようにして、Space キーでのチェックと二重に切り替わらないようにする -->
+                            <CheckBox
+                                MinWidth="0"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                IsTabStop="False"
+                                AllowFocusOnInteraction="False"
+                                IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
+                                ToolTipService.ToolTip="チェック (Space)" />
+
+                            <!-- 外部でリネームされたときに表示を更新するため OneWay にする -->
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{x:Bind Name, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
     </Border>
 </UserControl>
