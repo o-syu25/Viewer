@@ -50,6 +50,13 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+L</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="チェックをすべて外す"
+                Command="{x:Bind ViewModel.ClearChecksCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE894;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Text="拡大"

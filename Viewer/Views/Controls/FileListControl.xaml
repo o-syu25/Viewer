@@ -24,12 +24,32 @@
             </ListView.ItemContainerStyle>
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="models:ImageFileEntry">
-                    <!-- 外部でリネームされたときに表示を更新するため OneWay にする -->
-                    <TextBlock
-                        Text="{x:Bind Name, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- チェックボックス (クリックしても表示中の画像は切り替えない) -->
+                        <!-- フォーカスを取らないようにして、Space キーでのチェックと二重に切り替わらないようにする -->
+                        <CheckBox
+                            MinWidth="0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
+                            ToolTipService.ToolTip="チェック (Space)" />
+
+                        <!-- 外部でリネームされたときに表示を更新するため OneWay にする -->
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind Name, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
+                    </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>

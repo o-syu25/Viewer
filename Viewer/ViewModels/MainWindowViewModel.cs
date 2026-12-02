@@ -4,6 +4,8 @@
 /// </summary>
 
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
@@ -517,6 +519,133 @@ namespace Viewer.ViewModels
         [RelayCommand]
         private void ToggleFileList() => IsFileListVisible = !IsFileListVisible;
         #endregion ファイル名一覧
+
+        #region チェック
+        /// <summary>
+        /// チェックされている画像の件数
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasCheckedFiles))]
+        [NotifyCanExecuteChangedFor(nameof(ClearChecksCommand))]
+        public partial int CheckedCount { get; set; } = 0;
+
+        /// <summary>
+        /// チェックされている画像が1件以上あるか
+        /// </summary>
+        public bool HasCheckedFiles => CheckedCount > 0;
+
+
+        /// <summary>
+        /// 画像の一覧が入れ替わったときに、項目の追加・削除とチェックの変化を受け取るようにする
+        /// (フォルダーを開くたびに新しい一覧になるため、チェックはすべて外れた状態になる)
+        /// </summary>
+        /// <param name="oldValue">前の一覧</param>
+        /// <param name="newValue">新しい一覧</param>
+        partial void OnFileEntriesChanged(
+            ObservableCollection<ImageFileEntry> oldValue,
+            ObservableCollection<ImageFileEntry> newValue
+        )
+        {
+            oldValue.CollectionChanged -= OnFileEntriesCollectionChanged;
+            foreach (ImageFileEntry entry in oldValue)
+            {
+                entry.PropertyChanged -= OnFileEntryPropertyChanged;
+            }
+
+            newValue.CollectionChanged += OnFileEntriesCollectionChanged;
+            foreach (ImageFileEntry entry in newValue)
+            {
+                entry.PropertyChanged += OnFileEntryPropertyChanged;
+            }
+
+            UpdateCheckedCount();
+        }
+
+
+        /// <summary>
+        /// 一覧に画像が追加・削除されたときに、チェックの変化の受け取りを付け外しして件数を数え直す
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">一覧の変更の情報</param>
+        private void OnFileEntriesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (ImageFileEntry entry in e.OldItems)
+                {
+                    entry.PropertyChanged -= OnFileEntryPropertyChanged;
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (ImageFileEntry entry in e.NewItems)
+                {
+                    entry.PropertyChanged += OnFileEntryPropertyChanged;
+                }
+            }
+
+            UpdateCheckedCount();
+        }
+
+
+        /// <summary>
+        /// 画像のチェックが切り替わったときに、件数を数え直す
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">変更されたプロパティの情報</param>
+        private void OnFileEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ImageFileEntry.IsChecked))
+            {
+                UpdateCheckedCount();
+            }
+        }
+
+
+        /// <summary>
+        /// チェックされている画像の件数を数え直す
+        /// </summary>
+        private void UpdateCheckedCount()
+        {
+            int count = 0;
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                if (entry.IsChecked)
+                {
+                    count++;
+                }
+            }
+
+            CheckedCount = count;
+        }
+
+
+        /// <summary>
+        /// 表示中の画像のチェックを切り替える（Space キー）
+        /// </summary>
+        public void ToggleCurrentCheck()
+        {
+            if (_currentIndex >= 0 && _currentIndex < FileEntries.Count)
+            {
+                ImageFileEntry entry = FileEntries[_currentIndex];
+                entry.IsChecked = !entry.IsChecked;
+            }
+        }
+
+
+        /// <summary>
+        /// 「表示」メニューの「チェックをすべて外す」のコマンド (チェックが1件以上ある場合だけ実行できる)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
+        private void ClearChecks()
+        {
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                entry.IsChecked = false;
+            }
+        }
+        #endregion チェック
         #endregion 表示
 
         #region 比較
