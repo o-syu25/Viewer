@@ -266,10 +266,10 @@ namespace Viewer.ViewModels
         public partial class MetaDataProperty : ObservableObject
         {
             /// <summary>
-            /// メタデータ表示部の表示/非表示
+            /// メタデータ表示部の表示/非表示 (既定は表示。Ctrl+I・表示メニューで切り替える)
             /// </summary>
             [ObservableProperty]
-            public partial bool IsMetadataVisible { get; set; } = false;
+            public partial bool IsMetadataVisible { get; set; } = true;
 
             /// <summary>
             /// 選択中画像のファイル名
@@ -476,7 +476,7 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// メタデータの表示/非表示を切り替える
+        /// 「表示」メニューの「メタデータの表示/非表示」、Ctrl+I のコマンド
         /// </summary>
         [RelayCommand]
         private void ToggleMetadata() => MetaDataProperties.IsMetadataVisible = !MetaDataProperties.IsMetadataVisible;
