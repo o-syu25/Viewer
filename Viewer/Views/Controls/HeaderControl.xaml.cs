@@ -3,9 +3,13 @@
 /// - HeaderControlのコードビハインド
 /// </summary>
 
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 using Viewer.ViewModels;
+
+using static Viewer.Constants.ShortcutConstants;
+using static Viewer.Constants.UiConstants;
 
 
 namespace Viewer.Views.Controls
@@ -19,6 +23,11 @@ namespace Viewer.Views.Controls
         /// XAML の x:Bind から参照する ViewModel (MainWindow の ViewModel を共有する)
         /// </summary>
         public MainWindowViewModel ViewModel { get; private set; } = null!;
+
+        /// <summary>
+        /// ショートカット一覧を表示中か (F1 を続けて押しても二重に開かないようにする)
+        /// </summary>
+        private bool _isShortcutListOpen = false;
 
 
         /// <summary>
@@ -38,6 +47,53 @@ namespace Viewer.Views.Controls
         public void Initialize(MainWindowViewModel viewModel)
         {
             ViewModel = viewModel;
+        }
+
+
+        /// <summary>
+        /// ショートカット一覧のダイアログを表示する (ヘルプメニュー / F1)
+        /// 表示するだけの画面なので、ViewModel を通さずに画面側で開く
+        /// </summary>
+        public async Task ShowShortcutListAsync()
+        {
+            if (_isShortcutListOpen)
+            {
+                return;
+            }
+
+            _isShortcutListOpen = true;
+            try
+            {
+                ContentDialog dialog = new()
+                {
+                    Title = ShortcutListTitle,
+                    Content = new ShortcutListControl(),
+                    CloseButtonText = CloseButtonLabel,
+                    DefaultButton = ContentDialogButton.Close,
+                    XamlRoot = XamlRoot,
+                };
+
+                await dialog.ShowAsync();
+            }
+            catch (Exception)
+            {
+                // 別のダイアログを表示中の場合は、同時に開けないため何もしない
+            }
+            finally
+            {
+                _isShortcutListOpen = false;
+            }
+        }
+
+
+        /// <summary>
+        /// ヘルプメニューの「ショートカット一覧」が押されたときに、ショートカット一覧を表示する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">イベント引数</param>
+        private async void OnShortcutListClick(object sender, RoutedEventArgs e)
+        {
+            await ShowShortcutListAsync();
         }
     }
 }

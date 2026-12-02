@@ -129,7 +129,7 @@ namespace Viewer.Views
         /// Space は OnCheckKeyDown で、表示中の画像のチェックを切り替える
         /// Ctrl+O でフォルダー選択ダイアログ、Ctrl+R でリネームウィンドウ、Ctrl+K でフォルダー比較ウィンドウを開く
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
-        /// Ctrl+I でメタデータの表示/非表示を切り替える
+        /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -141,6 +141,14 @@ namespace Viewer.Views
                 Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(
                     Windows.System.VirtualKey.Control);
             bool isCtrlDown = ctrlState.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+            // F1: ショートカット一覧を開く
+            if (e.Key == Windows.System.VirtualKey.F1)
+            {
+                _ = Header.ShowShortcutListAsync();
+                e.Handled = true;
+                return;
+            }
 
             // Ctrl+I: メタデータの表示/非表示を切り替える
             if (isCtrlDown && e.Key == Windows.System.VirtualKey.I)

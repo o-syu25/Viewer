@@ -112,5 +112,15 @@
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+K</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
+        <MenuBarItem Title="ヘルプ">
+            <MenuFlyoutItem
+                Text="ショートカット一覧"
+                Click="OnShortcutListClick">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE765;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>F1</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+        </MenuBarItem>
     </MenuBar>
 </UserControl>
