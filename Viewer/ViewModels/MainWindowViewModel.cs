@@ -192,6 +192,9 @@ namespace Viewer.ViewModels
             // (選択も未選択に戻しておき、入れ替え後に先頭を選んだときに必ず選択が反映されるようにする)
             _currentIndex = NoSelectionIndex;
             UpdatePosition();
+
+            // 選んでいる並び順で並べる (アプリを起動している間は、別のフォルダーを開いても並び順を引き継ぐ)
+            entries.Sort(CompareEntries);
             FileEntries = new(entries);
             TotalCount = entries.Count;
             IsFolderLoaded = true;
@@ -646,6 +649,103 @@ namespace Viewer.ViewModels
             }
         }
         #endregion チェック
+
+        #region 並べ替え
+        /// <summary>
+        /// 画像の一覧の並び順 (アプリを起動している間は、別のフォルダーを開いても引き継ぐ)
+        /// </summary>
+        private FileSortMode _sortMode = FileSortMode.NameAscending;
+
+        /// <summary>
+        /// ファイル名一覧の上部に表示する、現在の並び順
+        /// </summary>
+        [ObservableProperty]
+        public partial string SortModeText { get; set; } = SortNameAscendingText;
+
+
+        /// <summary>
+        /// ファイル名一覧の「ファイル名 (昇順)」が選ばれたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private void SortByNameAscending() => ApplySortMode(FileSortMode.NameAscending, SortNameAscendingText);
+
+
+        /// <summary>
+        /// ファイル名一覧の「ファイル名 (降順)」が選ばれたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private void SortByNameDescending() => ApplySortMode(FileSortMode.NameDescending, SortNameDescendingText);
+
+
+        /// <summary>
+        /// ファイル名一覧の「チェック済みを先頭」が選ばれたときのコマンド
+        /// チェックを付け外ししても自動では並べ替えないため、もう一度選ぶとその時点のチェックで並べ直す
+        /// </summary>
+        [RelayCommand]
+        private void SortCheckedFirst() => ApplySortMode(FileSortMode.CheckedFirst, SortCheckedFirstText);
+
+
+        /// <summary>
+        /// 並び順を変えて一覧を並べ替える (表示中の画像はそのまま表示を続け、番号だけが変わる)
+        /// </summary>
+        /// <param name="mode">新しい並び順</param>
+        /// <param name="text">並び順の表示</param>
+        private void ApplySortMode(FileSortMode mode, string text)
+        {
+            _sortMode = mode;
+            SortModeText = text;
+
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            ImageFileEntry? current = _currentIndex >= 0 && _currentIndex < entries.Count
+                ? entries[_currentIndex]
+                : null;
+
+            // 並べ替えの途中は一覧の選択が一時的に動くため、画像を切り替えない
+            _isSyncingList = true;
+            try
+            {
+                SortEntries(entries, CompareEntries);
+            }
+            finally
+            {
+                _isSyncingList = false;
+            }
+
+            if (current is not null)
+            {
+                _currentIndex = entries.IndexOf(current);
+            }
+
+            UpdatePosition();
+        }
+
+
+        /// <summary>
+        /// 現在の並び順で比較する
+        /// </summary>
+        /// <param name="x">比較する項目</param>
+        /// <param name="y">比較する項目</param>
+        /// <returns>比較結果</returns>
+        private int CompareEntries(ImageFileEntry x, ImageFileEntry y)
+        {
+            switch (_sortMode)
+            {
+                case FileSortMode.NameDescending:
+                    return CompareByName(y, x);
+
+                case FileSortMode.CheckedFirst:
+                    if (x.IsChecked != y.IsChecked)
+                    {
+                        return x.IsChecked ? -1 : 1;
+                    }
+
+                    return CompareByName(x, y);
+
+                default:
+                    return CompareByName(x, y);
+            }
+        }
+        #endregion 並べ替え
         #endregion 表示
 
         #region 比較
@@ -1320,7 +1420,7 @@ namespace Viewer.ViewModels
         /// <param name="current">表示中の画像 (未選択の場合は null)</param>
         /// <param name="isCurrentRenamed">表示中の画像がリネームされたか</param>
         /// <returns>一覧を変更した場合は true</returns>
-        private static bool ApplyRenames(
+        private bool ApplyRenames(
             ObservableCollection<ImageFileEntry> entries,
             Dictionary<string, ImageFileEntry> entriesByPath,
             IReadOnlyList<(string Original, string Final)> renames,
@@ -1355,7 +1455,7 @@ namespace Viewer.ViewModels
                 entriesByPath.Remove(target.Original);
             }
 
-            bool isRenamed = false;
+            List<ImageFileEntry> renamedEntries = [];
             foreach ((ImageFileEntry entry, string original, string final) in targets)
             {
                 // リネーム先が別の項目として一覧にある場合は差し替えず、後の削除・追加で整合させる
@@ -1367,16 +1467,21 @@ namespace Viewer.ViewModels
 
                 entry.Rename(final);
                 entriesByPath[final] = entry;
-                isRenamed = true;
+                renamedEntries.Add(entry);
                 isCurrentRenamed |= entry == current;
             }
 
-            if (isRenamed)
+            // 名前の変わった画像だけを、現在の並び順の正しい位置へ移す
+            // (一覧全体は並べ替えないため、「チェック済みを先頭」でチェックを付け外しした行は動かない)
+            foreach (ImageFileEntry entry in renamedEntries)
             {
-                SortEntries(entries);
+                if (entries.Remove(entry))
+                {
+                    InsertSorted(entries, entry);
+                }
             }
 
-            return isRenamed;
+            return renamedEntries.Count > 0;
         }
 
 
@@ -1444,10 +1549,14 @@ namespace Viewer.ViewModels
         /// 一覧を並べ替えて、並び順の変わった画像を正しい位置へ移動する (同じ項目のまま移動する)
         /// </summary>
         /// <param name="entries">画像の一覧</param>
-        private static void SortEntries(ObservableCollection<ImageFileEntry> entries)
+        /// <param name="comparison">並び順の比較方法</param>
+        private static void SortEntries(
+            ObservableCollection<ImageFileEntry> entries,
+            Comparison<ImageFileEntry> comparison
+        )
         {
             List<ImageFileEntry> sorted = [.. entries];
-            sorted.Sort(CompareByName);
+            sorted.Sort(comparison);
             for (int i = 0; i < sorted.Count; i++)
             {
                 if (entries[i] != sorted[i])
@@ -1459,19 +1568,19 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 画像を、ファイル名順の正しい位置に入れる
+        /// 画像を、現在の並び順の正しい位置に入れる
         /// </summary>
-        /// <param name="entries">ファイル名順に並んだ画像の一覧</param>
+        /// <param name="entries">現在の並び順に並んだ画像の一覧</param>
         /// <param name="entry">入れる画像</param>
         /// <returns>入れた位置</returns>
-        private static int InsertSorted(ObservableCollection<ImageFileEntry> entries, ImageFileEntry entry)
+        private int InsertSorted(ObservableCollection<ImageFileEntry> entries, ImageFileEntry entry)
         {
             int low = 0;
             int high = entries.Count;
             while (low < high)
             {
                 int middle = (low + high) / 2;
-                if (CompareByName(entries[middle], entry) <= 0)
+                if (CompareEntries(entries[middle], entry) <= 0)
                 {
                     low = middle + 1;
                 }

@@ -91,6 +91,21 @@ namespace Viewer.Constants
         public const string DiffDeleteTitle = "差分削除";
 
         /// <summary>
+        /// ファイル名一覧の並び順の表示: ファイル名の昇順
+        /// </summary>
+        public const string SortNameAscendingText = "ファイル名 (昇順)";
+
+        /// <summary>
+        /// ファイル名一覧の並び順の表示: ファイル名の降順
+        /// </summary>
+        public const string SortNameDescendingText = "ファイル名 (降順)";
+
+        /// <summary>
+        /// ファイル名一覧の並び順の表示: チェック済みを先頭
+        /// </summary>
+        public const string SortCheckedFirstText = "チェック済みを先頭";
+
+        /// <summary>
         /// ダイアログの「閉じる」ボタンの文言
         /// </summary>
         public const string CloseButtonLabel = "閉じる";
