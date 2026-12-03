@@ -134,10 +134,11 @@
                     Background="{ThemeResource DividerStrokeColorDefaultBrush}"
                     Margin="8,0" />
 
-                <!-- 右: 画像パス -->
+                <!-- 右: 画像パス (ドラッグで選択して Ctrl+C・右クリックメニューでコピーできる) -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <FontIcon Glyph="&#xE722;" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock
+                        IsTextSelectionEnabled="True"
                         Text="{x:Bind ViewModel.ImagePath, Mode=OneWay}"
                         TextTrimming="CharacterEllipsis"
                         Style="{StaticResource CaptionTextBlockStyle}"
