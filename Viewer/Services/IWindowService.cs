@@ -34,6 +34,12 @@ namespace Viewer.Services
 
 
         /// <summary>
+        /// 2枚並べて比較するウィンドウを最大化して開く (既に開いている場合は前面に出す)
+        /// </summary>
+        void ShowImageCompareWindow();
+
+
+        /// <summary>
         /// アプリを終了する (メインウィンドウを閉じ、開いているサブウィンドウもまとめて閉じる)
         /// </summary>
         void Exit();

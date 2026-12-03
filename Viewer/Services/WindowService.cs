@@ -11,6 +11,7 @@ using Viewer.Views;
 using Viewer.Views.Controls;
 
 using static Viewer.Constants.CompareConstants;
+using static Viewer.Constants.ImageCompareConstants;
 using static Viewer.Constants.RenameConstants;
 
 
@@ -41,6 +42,11 @@ namespace Viewer.Services
         /// 開いているフォルダー比較ウィンドウ (開いていない場合は null)
         /// </summary>
         private SubWindow? _compareWindow;
+
+        /// <summary>
+        /// 開いている2枚並べて比較するウィンドウ (開いていない場合は null)
+        /// </summary>
+        private SubWindow? _imageCompareWindow;
 
         /// <summary>
         /// リネームウィンドウでファイル名を変更したときに、変更したフォルダーのパスを通知する
@@ -118,6 +124,42 @@ namespace Viewer.Services
 
 
         /// <summary>
+        /// 2枚並べて比較するウィンドウを最大化して開く (既に開いている場合は前面に出す)
+        /// </summary>
+        public void ShowImageCompareWindow()
+        {
+            if (_imageCompareWindow is not null)
+            {
+                _imageCompareWindow.Activate();
+                return;
+            }
+
+            // 2枚並べて比較する UserControl を作り、SubWindow に貼り付けて最大化して表示する
+            ImageCompareControl imageCompareControl = new();
+            _imageCompareWindow = new SubWindow(
+                imageCompareControl,
+                ImageCompareWindowTitle,
+                ImageCompareWindowWidth,
+                ImageCompareWindowHeight
+            );
+            _imageCompareWindow.Closed += OnImageCompareWindowClosed;
+            _imageCompareWindow.Maximize();
+            _imageCompareWindow.Activate();
+        }
+
+
+        /// <summary>
+        /// 2枚並べて比較するウィンドウが閉じられたときに、保持している参照を破棄する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnImageCompareWindowClosed(object sender, WindowEventArgs args)
+        {
+            _imageCompareWindow = null;
+        }
+
+
+        /// <summary>
         /// リネームが成功したときに、変更したフォルダーのパスを通知する
         /// </summary>
         /// <param name="folderPath">変更したフォルダーのパス</param>
@@ -164,6 +206,7 @@ namespace Viewer.Services
         {
             _renameWindow?.Close();
             _compareWindow?.Close();
+            _imageCompareWindow?.Close();
         }
     }
 }

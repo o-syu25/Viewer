@@ -772,6 +772,14 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
+        /// ヘッダーメニューの「2枚並べて比較」が押されたときのコマンド
+        /// 2枚並べて比較するウィンドウを最大化して開く (現時点では画面確認用のダミー表示)
+        /// </summary>
+        [RelayCommand]
+        private void OpenImageCompareWindow() => _windowService.ShowImageCompareWindow();
+
+
+        /// <summary>
         /// メッセージダイアログを表示する
         /// </summary>
         /// <param name="title">ダイアログのタイトル</param>

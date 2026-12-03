@@ -111,6 +111,13 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+K</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="2枚並べて比較..."
+                Command="{x:Bind ViewModel.OpenImageCompareWindowCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE89F;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
         </MenuBarItem>
         <MenuBarItem Title="ヘルプ">
             <MenuFlyoutItem
