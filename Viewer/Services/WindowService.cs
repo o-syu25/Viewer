@@ -49,6 +49,11 @@ namespace Viewer.Services
         private SubWindow? _imageCompareWindow;
 
         /// <summary>
+        /// 2枚並べて比較するウィンドウに貼り付けている UserControl (開いていない場合は null)
+        /// </summary>
+        private ImageCompareControl? _imageCompareControl;
+
+        /// <summary>
         /// リネームウィンドウでファイル名を変更したときに、変更したフォルダーのパスを通知する
         /// </summary>
         public event Action<string>? FolderRenamed;
@@ -124,20 +129,24 @@ namespace Viewer.Services
 
 
         /// <summary>
-        /// 2枚並べて比較するウィンドウを最大化して開く (既に開いている場合は前面に出す)
+        /// 2枚の画像を並べて比較するウィンドウを最大化して開く
+        /// 既に開いている場合は、表示する画像を入れ替えて前面に出す (最大化の状態は変えない)
         /// </summary>
-        public void ShowImageCompareWindow()
+        /// <param name="leftPath">左に表示する画像のパス</param>
+        /// <param name="rightPath">右に表示する画像のパス</param>
+        public void ShowImageCompareWindow(string leftPath, string rightPath)
         {
-            if (_imageCompareWindow is not null)
+            if (_imageCompareWindow is not null && _imageCompareControl is not null)
             {
+                _ = _imageCompareControl.ViewModel.LoadAsync(leftPath, rightPath);
                 _imageCompareWindow.Activate();
                 return;
             }
 
             // 2枚並べて比較する UserControl を作り、SubWindow に貼り付けて最大化して表示する
-            ImageCompareControl imageCompareControl = new();
+            _imageCompareControl = new ImageCompareControl();
             _imageCompareWindow = new SubWindow(
-                imageCompareControl,
+                _imageCompareControl,
                 ImageCompareWindowTitle,
                 ImageCompareWindowWidth,
                 ImageCompareWindowHeight
@@ -145,6 +154,7 @@ namespace Viewer.Services
             _imageCompareWindow.Closed += OnImageCompareWindowClosed;
             _imageCompareWindow.Maximize();
             _imageCompareWindow.Activate();
+            _ = _imageCompareControl.ViewModel.LoadAsync(leftPath, rightPath);
         }
 
 
@@ -155,6 +165,7 @@ namespace Viewer.Services
         /// <param name="args">イベント引数</param>
         private void OnImageCompareWindowClosed(object sender, WindowEventArgs args)
         {
+            _imageCompareControl = null;
             _imageCompareWindow = null;
         }
 

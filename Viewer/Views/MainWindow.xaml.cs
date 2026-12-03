@@ -130,6 +130,7 @@ namespace Viewer.Views
         /// Ctrl+O でフォルダー選択ダイアログ、Ctrl+R でリネームウィンドウ、Ctrl+K でフォルダー比較ウィンドウを開く
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
         /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
+        /// Ctrl+D でチェックした2枚の画像を並べて比較する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -186,6 +187,18 @@ namespace Viewer.Views
             if (isCtrlDown && e.Key == Windows.System.VirtualKey.K)
             {
                 ViewModel.OpenCompareWindowCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+D: チェックした2枚の画像を並べて比較する (2枚チェックしていない場合は何もしない)
+            if (isCtrlDown && e.Key == Windows.System.VirtualKey.D)
+            {
+                if (ViewModel.OpenImageCompareWindowCommand.CanExecute(null))
+                {
+                    ViewModel.OpenImageCompareWindowCommand.Execute(null);
+                }
+
                 e.Handled = true;
                 return;
             }

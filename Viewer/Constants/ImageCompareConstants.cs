@@ -27,18 +27,18 @@ namespace Viewer.Constants
         public const int ImageCompareWindowHeight = 800;
 
         /// <summary>
-        /// 画面確認用のダミー画像 (左)
+        /// 比較する画像の枚数 (チェックした画像がこの枚数のときだけ開ける)
         /// </summary>
-        public const string DummyLeftImageUri = "ms-appx:///Assets/Square150x150Logo.scale-200.png";
+        public const int ImageCompareCount = 2;
 
         /// <summary>
-        /// 画面確認用のダミー画像 (右)
+        /// 画像の情報の表示 ({0}: 幅、{1}: 高さ、{2}: ファイルサイズ、{3}: 撮影日時)
         /// </summary>
-        public const string DummyRightImageUri = "ms-appx:///Assets/Wide310x150Logo.scale-200.png";
+        public const string ImageInfoFormat = "{0} × {1} px  /  {2}  /  {3}";
 
         /// <summary>
-        /// 画面確認用のダミーであることを示す案内
+        /// 拡大中かどうか・左右の表示が同じかどうかを判定するときの、スクロール位置の誤差の許容範囲
         /// </summary>
-        public const string DummyNoticeText = "画面確認用のダミー表示です。チェックした2枚の画像の表示は、次の段階で実装します。";
+        public const double OffsetTolerance = 0.5;
     }
 }
