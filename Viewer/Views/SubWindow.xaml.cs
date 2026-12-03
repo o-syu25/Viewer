@@ -5,6 +5,7 @@
 
 using System.Runtime.InteropServices;
 
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -59,6 +60,19 @@ namespace Viewer.Views
             }
 
             Closed += OnClosed;
+        }
+
+
+        /// <summary>
+        /// ウィンドウを最大化する (表示する前に呼ぶと、最大化した状態で表示される)
+        /// 最大化を解除したときは、コンストラクタで指定した大きさに戻る
+        /// </summary>
+        public void Maximize()
+        {
+            if (AppWindow.Presenter is OverlappedPresenter presenter)
+            {
+                presenter.Maximize();
+            }
         }
 
 

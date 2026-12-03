@@ -34,6 +34,15 @@ namespace Viewer.Services
 
 
         /// <summary>
+        /// 2枚の画像を並べて比較するウィンドウを最大化して開く
+        /// 既に開いている場合は、表示する画像を入れ替えて前面に出す
+        /// </summary>
+        /// <param name="leftPath">左に表示する画像のパス</param>
+        /// <param name="rightPath">右に表示する画像のパス</param>
+        void ShowImageCompareWindow(string leftPath, string rightPath);
+
+
+        /// <summary>
         /// アプリを終了する (メインウィンドウを閉じ、開いているサブウィンドウもまとめて閉じる)
         /// </summary>
         void Exit();

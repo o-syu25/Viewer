@@ -20,11 +20,14 @@ using CommunityToolkit.Mvvm.Input;
 
 using Viewer.Enums;
 
+using Viewer.Helpers;
+
 using Viewer.Models;
 
 using Viewer.Services;
 
 using static Viewer.Constants.FileConstants;
+using static Viewer.Constants.ImageCompareConstants;
 using static Viewer.Constants.MetadataConstants;
 using static Viewer.Constants.UiConstants;
 
@@ -355,7 +358,7 @@ namespace Viewer.ViewModels
             // ファイル名・ファイルサイズ
             MetaDataProperties.MetaFileName = file.Name;
             BasicProperties basicProps = await file.GetBasicPropertiesAsync();
-            MetaDataProperties.MetaFileSize = FormatSize(basicProps.Size);
+            MetaDataProperties.MetaFileSize = FileSizeFormatter.Format(basicProps.Size);
 
             // 撮影日時・カメラ・画像サイズ (ImageProperties から取得)
             ImageProperties imgProps = await file.Properties.GetImagePropertiesAsync();
@@ -463,19 +466,6 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// バイト数を B / KB / MB の表示用文字列に変換する
-        /// </summary>
-        /// <param name="bytes">ファイルサイズ (バイト)</param>
-        /// <returns>整形後の文字列</returns>
-        private static string FormatSize(ulong bytes) => bytes switch
-        {
-            >= BytesPerMb => $"{(bytes / (double)BytesPerMb).ToString(FileSizeFormat)} {SizeUnitMb}",
-            >= BytesPerKb => $"{(bytes / (double)BytesPerKb).ToString(FileSizeFormat)} {SizeUnitKb}",
-            _             => $"{bytes} {SizeUnitByte}",
-        };
-
-
-        /// <summary>
         /// 「表示」メニューの「メタデータの表示/非表示」、Ctrl+I のコマンド
         /// </summary>
         [RelayCommand]
@@ -532,6 +522,7 @@ namespace Viewer.ViewModels
         [NotifyPropertyChangedFor(nameof(CheckedCountText))]
         [NotifyCanExecuteChangedFor(nameof(ClearChecksCommand))]
         [NotifyCanExecuteChangedFor(nameof(DeleteCheckedCommand))]
+        [NotifyCanExecuteChangedFor(nameof(OpenImageCompareWindowCommand))]
         public partial int CheckedCount { get; set; } = 0;
 
         /// <summary>
@@ -769,6 +760,38 @@ namespace Viewer.ViewModels
         /// </summary>
         [RelayCommand]
         private void OpenCompareWindow() => _windowService.ShowCompareWindow(_currentFolder);
+
+
+        /// <summary>
+        /// ヘッダーメニューの「2枚並べて比較」が押されたとき (Ctrl+D) のコマンド
+        /// チェックした2枚の画像を、一覧で上にある方を左にして並べて表示する (2枚チェックしたときだけ実行できる)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanOpenImageCompareWindow))]
+        private void OpenImageCompareWindow()
+        {
+            List<string> paths = [];
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                if (entry.IsChecked)
+                {
+                    paths.Add(entry.Path);
+                }
+            }
+
+            if (paths.Count != ImageCompareCount)
+            {
+                return;
+            }
+
+            _windowService.ShowImageCompareWindow(paths[0], paths[1]);
+        }
+
+
+        /// <summary>
+        /// 2枚並べて比較できるか (チェックした画像がちょうど2枚の場合のみ)
+        /// </summary>
+        /// <returns>チェックした画像が2枚であれば true</returns>
+        private bool CanOpenImageCompareWindow() => CheckedCount == ImageCompareCount;
 
 
         /// <summary>

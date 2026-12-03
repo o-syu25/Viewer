@@ -111,6 +111,15 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+K</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <!-- チェックした画像がちょうど2枚のときだけ押せる -->
+            <MenuFlyoutItem
+                Text="2枚並べて比較..."
+                Command="{x:Bind ViewModel.OpenImageCompareWindowCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE89F;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+D</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
         </MenuBarItem>
         <MenuBarItem Title="ヘルプ">
             <MenuFlyoutItem
