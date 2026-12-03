@@ -251,29 +251,29 @@ namespace Viewer.Views
 
             switch (e.Key)
             {
-                // Home: 先頭の画像へ
+                // Home: 先頭の画像へ (画像の読み込みは待たない)
                 case Windows.System.VirtualKey.Home:
-                    ViewModel.SelectFirst();
+                    _ = ViewModel.SelectFirstAsync();
                     e.Handled = true;
                     break;
 
                 // End: 最後の画像へ
                 case Windows.System.VirtualKey.End:
-                    ViewModel.SelectLast();
+                    _ = ViewModel.SelectLastAsync();
                     e.Handled = true;
                     break;
 
                 // 上・左矢印: 前の画像へ
                 case Windows.System.VirtualKey.Up:
                 case Windows.System.VirtualKey.Left:
-                    ViewModel.SelectPrevious();
+                    _ = ViewModel.SelectPreviousAsync();
                     e.Handled = true;
                     break;
 
                 // 下・右矢印: 次の画像へ
                 case Windows.System.VirtualKey.Down:
                 case Windows.System.VirtualKey.Right:
-                    ViewModel.SelectNext();
+                    _ = ViewModel.SelectNextAsync();
                     e.Handled = true;
                     break;
 

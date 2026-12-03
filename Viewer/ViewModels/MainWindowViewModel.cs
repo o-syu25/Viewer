@@ -623,7 +623,7 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 表示中の画像のチェックを切り替える（Space キー）
+        /// 表示中の画像のチェックを切り替える (Space キー)
         /// </summary>
         public void ToggleCurrentCheck()
         {
@@ -1021,9 +1021,9 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 前の画像に移動する（上矢印・左矢印キー）
+        /// 前の画像に移動する (上矢印・左矢印キー)
         /// </summary>
-        public async void SelectPrevious()
+        public async Task SelectPreviousAsync()
         {
             // 先頭の場合はそれ以上戻らない
             if (_currentIndex > 0)
@@ -1034,9 +1034,9 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 次の画像に移動する（下矢印・右矢印キー）
+        /// 次の画像に移動する (下矢印・右矢印キー)
         /// </summary>
-        public async void SelectNext()
+        public async Task SelectNextAsync()
         {
             // 末尾の場合はそれ以上進まない
             if (_currentIndex < FileEntries.Count - 1)
@@ -1047,9 +1047,9 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 先頭の画像に移動する（Home キー）
+        /// 先頭の画像に移動する (Home キー)
         /// </summary>
-        public async void SelectFirst()
+        public async Task SelectFirstAsync()
         {
             if (FileEntries.Count > 0 && _currentIndex != 0)
             {
@@ -1059,9 +1059,9 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 最後の画像に移動する（End キー）
+        /// 最後の画像に移動する (End キー)
         /// </summary>
-        public async void SelectLast()
+        public async Task SelectLastAsync()
         {
             int lastIndex = FileEntries.Count - 1;
             if (lastIndex >= 0 && _currentIndex != lastIndex)
@@ -1072,7 +1072,7 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 入力された番号 (1 始まり) の画像に移動する（フッターの番号入力欄）
+        /// 入力された番号 (1 始まり) の画像に移動する (フッターの番号入力欄)
         /// 範囲外の番号は先頭・末尾に収め、数値でない場合は何もしない
         /// </summary>
         /// <param name="numberText">入力された番号</param>
@@ -1093,7 +1093,7 @@ namespace Viewer.ViewModels
 
         /// <summary>
         /// 現在選択中の画像を、開いているフォルダー内の delete フォルダーへ移動してリストを更新する
-        /// （Deleteキー / メニュー）
+        /// (Deleteキー / メニュー)
         /// ゴミ箱には送らず、delete フォルダーに残るため、後から元に戻せる
         /// </summary>
         public async Task DeleteSelectedAsync()
@@ -1185,7 +1185,7 @@ namespace Viewer.ViewModels
 
         /// <summary>
         /// チェックした画像を、開いているフォルダー内の delete フォルダーへまとめて移動する
-        /// （Ctrl+Delete / フッターの一括削除ボタン / メニュー。チェックが1件以上ある場合だけ実行できる）
+        /// (Ctrl+Delete / フッターの一括削除ボタン / メニュー。チェックが1件以上ある場合だけ実行できる)
         /// 移動前に件数と移動先を確認し、移動できなかった画像は飛ばして続ける
         /// </summary>
         [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
