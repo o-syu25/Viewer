@@ -130,7 +130,7 @@ namespace Viewer.Views
         /// Ctrl+O でフォルダー選択ダイアログ、Ctrl+R でリネームウィンドウ、Ctrl+K でフォルダー比較ウィンドウを開く
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
         /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
-        /// Ctrl+D でチェックした2枚の画像を並べて比較する
+        /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -242,10 +242,22 @@ namespace Viewer.Views
                 return;
             }
 
-            // 番号入力欄など文字の入力中は、矢印キー・Home・End・Delete を文字の入力に使う
+            // 番号入力欄など文字の入力中は、矢印キー・Home・End・Delete・Ctrl+Z を文字の入力に使う
             // (入力中の Delete で画像を移動しないようにする)
             if (FocusManager.GetFocusedElement(Content.XamlRoot) is TextBox)
             {
+                return;
+            }
+
+            // Ctrl+Z: 最後の削除・一括削除を元に戻す (元に戻せるものが無い場合は何もしない)
+            if (isCtrlDown && e.Key == Windows.System.VirtualKey.Z)
+            {
+                if (ViewModel.UndoDeleteCommand.CanExecute(null))
+                {
+                    ViewModel.UndoDeleteCommand.Execute(null);
+                }
+
+                e.Handled = true;
                 return;
             }
 

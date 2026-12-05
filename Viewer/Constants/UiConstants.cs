@@ -111,6 +111,37 @@ namespace Viewer.Constants
         public const string BulkDeleteResultFormat = "{0} 件移動しました。(失敗: {1} 件)";
 
         /// <summary>
+        /// 削除・一括削除を元に戻すダイアログのタイトル、元に戻せるものが無いときのメニューの文言
+        /// </summary>
+        public const string UndoText = "元に戻す";
+
+        /// <summary>
+        /// 1件の削除を元に戻すときのメニューの文言 ({0}: ファイル名)
+        /// </summary>
+        public const string UndoSingleFormat = "元に戻す: {0} の削除";
+
+        /// <summary>
+        /// 一括削除を元に戻すときのメニューの文言 ({0}: 移動した件数)
+        /// </summary>
+        public const string UndoBulkFormat = "元に戻す: 一括削除 ({0} 件)";
+
+        /// <summary>
+        /// 元に戻せなかったファイルがあったときのメッセージ
+        /// ({0}: 戻した件数、{1}: 同じ名前のファイルがあるため戻さなかった件数、{2}: 見つからない・使用中などの件数)
+        /// </summary>
+        public const string UndoResultFormat =
+            "{0} 件を元に戻しました。\n"
+            + "元の場所に同じ名前のファイルがあるため戻さなかったファイル: {1} 件\n"
+            + "見つからない・使用中などで戻せなかったファイル: {2} 件";
+
+        /// <summary>
+        /// 同じ名前のファイルがあって戻さなかったときに、メッセージの後に続ける案内
+        /// (このアプリの削除で移動すると、その削除が新しい記録になり、先にそちらが元に戻るため、エクスプローラーでの操作を案内する)
+        /// </summary>
+        public const string UndoConflictHintText =
+            "エクスプローラーで同じ名前のファイルを移動・削除してから、もう一度「元に戻す」を実行してください。";
+
+        /// <summary>
         /// フッターに表示する、チェックした画像の件数 ({0}: 件数)
         /// </summary>
         public const string CheckedCountFormat = "チェック {0} 件";

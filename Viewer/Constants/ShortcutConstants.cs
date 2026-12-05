@@ -37,6 +37,7 @@ namespace Viewer.Constants
                     new("Ctrl+O", "フォルダーを開く"),
                     new("Delete", "表示中の画像を delete フォルダーへ移動"),
                     new("Ctrl+Delete", "チェックした画像をまとめて delete フォルダーへ移動"),
+                    new("Ctrl+Z", "最後の削除・一括削除を元に戻す (別のフォルダーを開くまで)"),
                     new("Ctrl+W", "アプリを終了"),
                 ]
             ),

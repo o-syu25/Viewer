@@ -32,6 +32,15 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <!-- 何を元に戻すかを表示する (元に戻せるものが無い間は押せない) -->
+            <MenuFlyoutItem
+                Text="{x:Bind ViewModel.UndoMenuText, Mode=OneWay}"
+                Command="{x:Bind ViewModel.UndoDeleteCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE7A7;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Z</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Text="終了"

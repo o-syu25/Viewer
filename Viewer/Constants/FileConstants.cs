@@ -80,6 +80,11 @@ namespace Viewer.Constants
         public const string AllFilesPattern = "*";
 
         /// <summary>
+        /// 削除・一括削除を元に戻せる回数 (これより古い操作は元に戻せなくなる)
+        /// </summary>
+        public const int MaxUndoCount = 50;
+
+        /// <summary>
         /// 画像の一覧に含めないファイルの属性 (隠しファイル・システムファイル)
         /// </summary>
         public const FileAttributes SkippedFileAttributes = FileAttributes.Hidden | FileAttributes.System;

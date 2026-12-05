@@ -124,6 +124,9 @@ namespace Viewer.ViewModels
 
             // 前のフォルダーの監視を終了し、このフォルダーの変更を一覧へ反映し始める
             StartWatching(watcher);
+
+            // 違うフォルダーのファイルが戻ってこないよう、前のフォルダーで削除した記録は消す
+            ClearUndo();
             await ShowEntriesAsync(entries);
         }
 
@@ -1099,7 +1102,8 @@ namespace Viewer.ViewModels
         public async Task DeleteSelectedAsync()
         {
             // 移動中に再度呼ばれた場合は、同じ画像を二重に処理しないよう受け付けない
-            if (_isDeleting)
+            // 元に戻している最中も、戻している画像と重ならないよう受け付けない
+            if (_isDeleting || _isUndoing)
             {
                 return;
             }
@@ -1112,18 +1116,23 @@ namespace Viewer.ViewModels
 
             ObservableCollection<ImageFileEntry> entries = FileEntries;
             ImageFileEntry target = entries[_currentIndex];
+            string originalPath = target.Path;
+            string movedPath;
 
             // 開いているフォルダー内の delete フォルダー (既にあればそのまま使う) へ移動する
             // 同名ファイルが既にある場合は、連番を付けて移動する (上書きしない)
             _isDeleting = true;
-            _deletingPaths.Add(target.Path);
+            _deletingPaths.Add(originalPath);
             try
             {
-                StorageFile file = await StorageFile.GetFileFromPathAsync(target.Path);
+                StorageFile file = await StorageFile.GetFileFromPathAsync(originalPath);
                 StorageFolder deleteFolder = await _currentFolder.CreateFolderAsync(
                     DeleteFolderName, CreationCollisionOption.OpenIfExists
                 );
                 await file.MoveAsync(deleteFolder, file.Name, NameCollisionOption.GenerateUniqueName);
+
+                // 元に戻すときのため、連番が付いた場合も含めた移動後のパスを控える
+                movedPath = file.Path;
             }
             catch (Exception)
             {
@@ -1137,12 +1146,17 @@ namespace Viewer.ViewModels
                 _deletingPaths.Clear();
             }
 
-            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
+            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない (元に戻す記録も残さない)
             int removedIndex = entries.IndexOf(target);
             if (entries != FileEntries || removedIndex < 0)
             {
                 return;
             }
+
+            PushUndo(new DeleteUndoEntry(
+                [new MovedFile(originalPath, movedPath)],
+                string.Format(UndoSingleFormat, Path.GetFileName(originalPath))
+            ));
 
             // 一覧から取り除く前に表示中の位置を合わせ、ファイル名一覧の選択の変化で画像を切り替えないようにする
             // (移動中に別の画像へ切り替えていた場合は、その画像の表示を続ける)
@@ -1191,9 +1205,9 @@ namespace Viewer.ViewModels
         [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
         private async Task DeleteCheckedAsync()
         {
-            // 削除の処理中・フォルダーを開いていない場合は何もしない
+            // 削除・元に戻す処理の最中、フォルダーを開いていない場合は何もしない
             StorageFolder? folder = _currentFolder;
-            if (_isDeleting || folder is null)
+            if (_isDeleting || _isUndoing || folder is null)
             {
                 return;
             }
@@ -1224,19 +1238,24 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            // 確認中にフォルダーを切り替えた・別の削除が始まった場合は中止する
-            if (entries != FileEntries || _isDeleting)
+            // 確認中にフォルダーを切り替えた・別の削除や元に戻す処理が始まった場合は中止する
+            if (entries != FileEntries || _isDeleting || _isUndoing)
             {
                 return;
             }
 
-            List<ImageFileEntry> moved = await MoveToDeleteFolderAsync(folder, targets);
+            List<MovedFile> movedFiles = [];
+            List<ImageFileEntry> moved = await MoveToDeleteFolderAsync(folder, targets, movedFiles);
             int failedCount = targets.Count - moved.Count;
 
-            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
+            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない (元に戻す記録も残さない)
             if (entries == FileEntries)
             {
                 RemoveMovedEntries(entries, moved);
+                if (movedFiles.Count > 0)
+                {
+                    PushUndo(new DeleteUndoEntry([.. movedFiles], string.Format(UndoBulkFormat, movedFiles.Count)));
+                }
             }
 
             string result = string.Format(BulkDeleteResultFormat, moved.Count, failedCount);
@@ -1250,10 +1269,12 @@ namespace Viewer.ViewModels
         /// </summary>
         /// <param name="folder">開いているフォルダー</param>
         /// <param name="targets">移動する画像</param>
+        /// <param name="movedFiles">移動したファイルの移動前・移動後のパスを追加するリスト (元に戻すときに使う)</param>
         /// <returns>移動できた画像</returns>
         private async Task<List<ImageFileEntry>> MoveToDeleteFolderAsync(
             StorageFolder folder,
-            List<ImageFileEntry> targets
+            List<ImageFileEntry> targets,
+            List<MovedFile> movedFiles
         )
         {
             List<ImageFileEntry> moved = [];
@@ -1274,9 +1295,11 @@ namespace Viewer.ViewModels
                 {
                     try
                     {
-                        StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                        string originalPath = entry.Path;
+                        StorageFile file = await StorageFile.GetFileFromPathAsync(originalPath);
                         await file.MoveAsync(deleteFolder, file.Name, NameCollisionOption.GenerateUniqueName);
                         moved.Add(entry);
+                        movedFiles.Add(new MovedFile(originalPath, file.Path));
                     }
                     catch (Exception)
                     {
@@ -1352,6 +1375,264 @@ namespace Viewer.ViewModels
             ShowAfterFolderChanges(entries, current, false, nextIndex, false);
         }
         #endregion 画像表示
+
+        #region 元に戻す
+        /// <summary>
+        /// 削除・一括削除の記録 (末尾が最新。開いているフォルダーで行った分だけを、MaxUndoCount 回分まで持つ)
+        /// </summary>
+        private readonly List<DeleteUndoEntry> _undoEntries = [];
+
+        /// <summary>
+        /// 削除を元に戻している最中か (戻している間は、削除・一括削除を受け付けない)
+        /// </summary>
+        private bool _isUndoing = false;
+
+        /// <summary>
+        /// ファイルメニューに表示する、元に戻す操作の文言 (何を元に戻すかを示す)
+        /// </summary>
+        [ObservableProperty]
+        public partial string UndoMenuText { get; set; } = UndoText;
+
+
+        /// <summary>
+        /// 削除・一括削除の記録を追加する (古い記録は MaxUndoCount 回分を超えた分から消す)
+        /// </summary>
+        /// <param name="entry">追加する記録</param>
+        private void PushUndo(DeleteUndoEntry entry)
+        {
+            _undoEntries.Add(entry);
+            if (_undoEntries.Count > MaxUndoCount)
+            {
+                _undoEntries.RemoveAt(0);
+            }
+
+            UpdateUndoState();
+        }
+
+
+        /// <summary>
+        /// 削除・一括削除の記録をすべて消す (別のフォルダーを開いたとき)
+        /// </summary>
+        private void ClearUndo()
+        {
+            _undoEntries.Clear();
+            UpdateUndoState();
+        }
+
+
+        /// <summary>
+        /// メニューの文言と、元に戻すコマンドを実行できるかを、記録に合わせて更新する
+        /// </summary>
+        private void UpdateUndoState()
+        {
+            UndoMenuText = _undoEntries.Count > 0 ? _undoEntries[^1].Description : UndoText;
+            UndoDeleteCommand.NotifyCanExecuteChanged();
+        }
+
+
+        /// <summary>
+        /// 元に戻せるか (削除・一括削除の記録があり、元に戻す処理の最中でない場合)
+        /// </summary>
+        /// <returns>元に戻せる場合は true</returns>
+        private bool CanUndoDelete() => _undoEntries.Count > 0 && !_isUndoing;
+
+
+        /// <summary>
+        /// ファイルメニューの「元に戻す」、Ctrl+Z のコマンド
+        /// 最後に行った削除・一括削除で delete フォルダーへ移動したファイルを、元の場所・元の名前に戻す
+        /// 戻せなかったファイルがあった場合だけ、結果をダイアログで知らせる
+        /// (同じ名前があって戻さなかったファイルは記録に残し、見つからない・使用中などのファイルは記録から消す)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanUndoDelete))]
+        private async Task UndoDeleteAsync()
+        {
+            // 削除の処理中は、移動中の画像と重ならないよう受け付けない
+            StorageFolder? folder = _currentFolder;
+            if (!CanUndoDelete() || _isDeleting || folder is null)
+            {
+                return;
+            }
+
+            // いったん記録から外し、同じ名前があって戻さなかったファイルだけを後で記録に戻す
+            DeleteUndoEntry undo = _undoEntries[^1];
+            _undoEntries.RemoveAt(_undoEntries.Count - 1);
+
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            List<string> restoredPaths = [];
+            List<MovedFile> conflictFiles = [];
+            int failedCount = 0;
+
+            _isUndoing = true;
+            UpdateUndoState();
+            try
+            {
+                foreach (MovedFile movedFile in undo.Files)
+                {
+                    RestoreResult result = await RestoreFileAsync(folder, movedFile);
+                    if (result == RestoreResult.Restored)
+                    {
+                        restoredPaths.Add(movedFile.OriginalPath);
+                    }
+                    else if (result == RestoreResult.NameConflict)
+                    {
+                        conflictFiles.Add(movedFile);
+                    }
+                    else
+                    {
+                        // delete フォルダーに見つからない・使用中などは、何度試しても戻せない場合が多いため記録から消す
+                        failedCount++;
+                    }
+                }
+            }
+            finally
+            {
+                _isUndoing = false;
+            }
+
+            // 戻している間に別のフォルダーを開いていた場合は、新しい一覧を変えない (記録も戻さない)
+            if (entries == FileEntries)
+            {
+                RequeueConflictFiles(undo, conflictFiles);
+                await ShowRestoredEntriesAsync(entries, restoredPaths);
+            }
+
+            UpdateUndoState();
+
+            if (conflictFiles.Count > 0 || failedCount > 0)
+            {
+                string message = string.Format(UndoResultFormat, restoredPaths.Count, conflictFiles.Count, failedCount);
+                if (conflictFiles.Count > 0)
+                {
+                    message += "\n\n" + UndoConflictHintText;
+                }
+
+                await ShowDialogAsync(UndoText, message, null);
+            }
+        }
+
+
+        /// <summary>
+        /// 元の場所に同じ名前のファイルがあって戻さなかったファイルを、記録に戻す
+        /// 同じ名前のファイルを移動・削除してから、もう一度元に戻せるようにする
+        /// </summary>
+        /// <param name="undo">元に戻そうとした記録</param>
+        /// <param name="conflictFiles">同じ名前のファイルがあって戻さなかったファイル</param>
+        private void RequeueConflictFiles(DeleteUndoEntry undo, List<MovedFile> conflictFiles)
+        {
+            if (conflictFiles.Count == 0)
+            {
+                return;
+            }
+
+            // すべて戻さなかった場合は、メニューの文言も含めて元の記録のまま戻す
+            if (conflictFiles.Count == undo.Files.Length)
+            {
+                _undoEntries.Add(undo);
+                return;
+            }
+
+            _undoEntries.Add(new DeleteUndoEntry(
+                [.. conflictFiles],
+                string.Format(UndoBulkFormat, conflictFiles.Count)
+            ));
+        }
+
+
+        /// <summary>
+        /// delete フォルダーへ移動したファイルを、元の場所・元の名前に戻す
+        /// 元の場所に同じ名前のファイルがある場合は、上書きも名前の変更もせずに戻さない
+        /// </summary>
+        /// <param name="folder">元の場所 (開いているフォルダー)</param>
+        /// <param name="movedFile">移動したファイルの記録</param>
+        /// <returns>ファイル1件分の結果</returns>
+        private static async Task<RestoreResult> RestoreFileAsync(StorageFolder folder, MovedFile movedFile)
+        {
+            if (File.Exists(movedFile.OriginalPath))
+            {
+                return RestoreResult.NameConflict;
+            }
+
+            try
+            {
+                StorageFile file = await StorageFile.GetFileFromPathAsync(movedFile.MovedPath);
+                await file.MoveAsync(
+                    folder,
+                    Path.GetFileName(movedFile.OriginalPath),
+                    NameCollisionOption.FailIfExists
+                );
+                return RestoreResult.Restored;
+            }
+            catch (Exception)
+            {
+                // 確認した後に、元の場所へ同じ名前のファイルが置かれた場合も上書きしない
+                return File.Exists(movedFile.OriginalPath) ? RestoreResult.NameConflict : RestoreResult.Failed;
+            }
+        }
+
+
+        /// <summary>
+        /// 元に戻した画像を、選んでいる並び順の正しい位置に入れ、そのうち一覧で最も上にある画像を表示する
+        /// フォルダーの監視が先に一覧へ入れていた場合は、入れ直さない
+        /// </summary>
+        /// <param name="entries">画像の一覧</param>
+        /// <param name="restoredPaths">元に戻した画像のパス</param>
+        private async Task ShowRestoredEntriesAsync(
+            ObservableCollection<ImageFileEntry> entries,
+            List<string> restoredPaths
+        )
+        {
+            if (restoredPaths.Count == 0)
+            {
+                return;
+            }
+
+            Dictionary<string, ImageFileEntry> entriesByPath = new(StringComparer.OrdinalIgnoreCase);
+            foreach (ImageFileEntry entry in entries)
+            {
+                entriesByPath[entry.Path] = entry;
+            }
+
+            ImageFileEntry? current = _currentIndex >= 0 && _currentIndex < entries.Count
+                ? entries[_currentIndex]
+                : null;
+            List<ImageFileEntry> restoredEntries = [];
+
+            // 入れる途中は一覧の選択が一時的に動くため、画像を切り替えない
+            _isSyncingList = true;
+            try
+            {
+                foreach (string path in restoredPaths)
+                {
+                    if (!entriesByPath.TryGetValue(path, out ImageFileEntry? entry))
+                    {
+                        entry = new ImageFileEntry(path);
+                        InsertSorted(entries, entry);
+                        entriesByPath[path] = entry;
+                    }
+
+                    restoredEntries.Add(entry);
+                }
+            }
+            finally
+            {
+                _isSyncingList = false;
+            }
+
+            TotalCount = entries.Count;
+            if (current is not null)
+            {
+                _currentIndex = entries.IndexOf(current);
+            }
+
+            int index = entries.Count;
+            foreach (ImageFileEntry entry in restoredEntries)
+            {
+                index = Math.Min(index, entries.IndexOf(entry));
+            }
+
+            await SelectFileAtAsync(index);
+        }
+        #endregion 元に戻す
 
         #region フォルダー監視
         /// <summary>
