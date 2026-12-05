@@ -15,6 +15,15 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+O</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <!-- チェックした画像があればチェックした画像、無ければすべての画像を出力する -->
+            <MenuFlyoutItem
+                Text="メタデータを CSV に出力..."
+                Command="{x:Bind ViewModel.ExportMetadataCsvCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xEDE1;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+E</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
                 Text="削除"

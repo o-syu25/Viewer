@@ -152,6 +152,28 @@
                     Spacing="4"
                     Margin="12,0"
                     VerticalAlignment="Center">
+                    <!-- CSV 出力中の進み具合と取り消し (出力中だけ表示する) -->
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Visibility="{x:Bind conv:Converters.BoolToVisibility(ViewModel.IsExporting), Mode=OneWay}">
+                        <ProgressRing Width="14" Height="14" IsActive="{x:Bind ViewModel.IsExporting, Mode=OneWay}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ViewModel.ExportProgressText, Mode=OneWay}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button
+                            Padding="6,0"
+                            MinHeight="0"
+                            FontSize="12"
+                            AllowFocusOnInteraction="False"
+                            Content="キャンセル"
+                            Command="{x:Bind ViewModel.CancelExportCommand}" />
+                    </StackPanel>
+
                     <TextBox
                         x:Name="NumberInput"
                         Width="72"

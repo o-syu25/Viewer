@@ -131,6 +131,7 @@ namespace Viewer.Views
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
         /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
         /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
+        /// Ctrl+E でメタデータを CSV に出力する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -155,6 +156,18 @@ namespace Viewer.Views
             if (isCtrlDown && e.Key == Windows.System.VirtualKey.I)
             {
                 ViewModel.ToggleMetadataCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+E: メタデータを CSV に出力する (画像が無い・出力中の場合は何もしない)
+            if (isCtrlDown && e.Key == Windows.System.VirtualKey.E)
+            {
+                if (ViewModel.ExportMetadataCsvCommand.CanExecute(null))
+                {
+                    ViewModel.ExportMetadataCsvCommand.Execute(null);
+                }
+
                 e.Handled = true;
                 return;
             }

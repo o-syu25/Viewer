@@ -50,5 +50,15 @@ namespace Viewer.Constants
         /// 露光時間・F値の数値表示書式 (小数第2位まで、末尾の 0 は省略)
         /// </summary>
         public const string DecimalFormat = "0.##";
+
+        /// <summary>
+        /// 1秒未満の露光時間の表示 ({0}: 1秒を露光時間で割った値。例: "1/250 s")
+        /// </summary>
+        public const string ExposureFractionFormat = "1/{0} s";
+
+        /// <summary>
+        /// 1秒以上の露光時間の表示 ({0}: 秒数。例: "2.5 s")
+        /// </summary>
+        public const string ExposureSecondsTextFormat = "{0} s";
     }
 }

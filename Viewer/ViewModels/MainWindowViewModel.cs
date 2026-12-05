@@ -6,6 +6,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Text;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
@@ -26,6 +27,7 @@ using Viewer.Models;
 
 using Viewer.Services;
 
+using static Viewer.Constants.ExportConstants;
 using static Viewer.Constants.FileConstants;
 using static Viewer.Constants.ImageCompareConstants;
 using static Viewer.Constants.MetadataConstants;
@@ -358,94 +360,35 @@ namespace Viewer.ViewModels
         /// <param name="file">メタデータを取得する画像ファイル</param>
         private async Task LoadMetadataAsync(StorageFile file)
         {
-            // ファイル名・ファイルサイズ
+            // CSV 出力と同じ値を表示するよう、読み込みは ImageMetadataReader にまとめている
+            ImageMetadata metadata = await ImageMetadataReader.ReadAsync(file);
+
+            // 取得できなかった項目は "-" を表示する
             MetaDataProperties.MetaFileName = file.Name;
-            BasicProperties basicProps = await file.GetBasicPropertiesAsync();
-            MetaDataProperties.MetaFileSize = FileSizeFormatter.Format(basicProps.Size);
+            MetaDataProperties.MetaFileSize = metadata.FileSize is ulong size
+                ? FileSizeFormatter.Format(size)
+                : Placeholder;
+            MetaDataProperties.MetaDateTaken = metadata.DateTaken?.ToString(DateTakenFormat) ?? Placeholder;
+            MetaDataProperties.MetaCamera = metadata.Camera ?? Placeholder;
+            MetaDataProperties.MetaWidth = metadata.Width?.ToString() ?? Placeholder;
+            MetaDataProperties.MetaHeight = metadata.Height?.ToString() ?? Placeholder;
+            MetaDataProperties.MetaLensModel = metadata.LensModel ?? Placeholder;
+            MetaDataProperties.MetaIso = metadata.Iso?.ToString() ?? Placeholder;
 
-            // 撮影日時・カメラ・画像サイズ (ImageProperties から取得)
-            ImageProperties imgProps = await file.Properties.GetImagePropertiesAsync();
-
-            // 撮影日時が未設定の場合は "-" を表示する
-            if (imgProps.DateTaken.Offset != default)
-            {
-                MetaDataProperties.MetaDateTaken = imgProps.DateTaken.ToString(DateTakenFormat);
-            }
-            else
-            {
-                MetaDataProperties.MetaDateTaken = Placeholder;
-            }
-
-            // メーカー名とモデル名を結合して表示する
-            string maker = imgProps.CameraManufacturer ?? "";
-            string model = imgProps.CameraModel ?? "";
-            if (string.IsNullOrEmpty(maker) && string.IsNullOrEmpty(model))
-            {
-                MetaDataProperties.MetaCamera = Placeholder;
-            }
-            else
-            {
-                MetaDataProperties.MetaCamera = $"{maker} {model}".Trim();
-            }
-
-            MetaDataProperties.MetaWidth = imgProps.Width > 0 ? imgProps.Width.ToString() : Placeholder;
-            MetaDataProperties.MetaHeight = imgProps.Height > 0 ? imgProps.Height.ToString() : Placeholder;
-
-            // ISO・露光時間・F値・焦点距離・レンズモデル は ImageProperties に無いためシステムプロパティから取得する
-            IDictionary<string, object> extra = await file.Properties.RetrievePropertiesAsync(
-                (string[])[IsoSpeedKey, ExposureTimeKey, FNumberKey, FocalLengthKey, LensModelKey]
-            );
-
-            // ISO感度
-            if (extra.TryGetValue(IsoSpeedKey, out object? isoObj) && isoObj is ushort iso && iso > 0)
-            {
-                MetaDataProperties.MetaIso = iso.ToString();
-            }
-            else
-            {
-                MetaDataProperties.MetaIso = Placeholder;
-            }
-
-            // シャッタースピード (1秒未満は 1/N 秒の形式で表示する)
-            if (extra.TryGetValue(ExposureTimeKey, out object? expObj) && expObj is double exp && exp > 0)
-            {
-                MetaDataProperties.MetaExposure
-                    = exp < 1 ? $"1/{Math.Round(1 / exp)} 秒" : $"{exp.ToString(DecimalFormat)} 秒";
-            }
-            else
-            {
-                MetaDataProperties.MetaExposure = Placeholder;
-            }
+            // シャッタースピード (1秒未満は 1/N 秒の形式で表示する。CSV 出力と同じ形にする)
+            MetaDataProperties.MetaExposure = metadata.ExposureTime is double exp
+                ? ExposureFormatter.Format(exp)
+                : Placeholder;
 
             // F値
-            if (extra.TryGetValue(FNumberKey, out object? fnObj) && fnObj is double fn && fn > 0)
-            {
-                MetaDataProperties.MetaFNumber = $"F{fn.ToString(DecimalFormat)}";
-            }
-            else
-            {
-                MetaDataProperties.MetaFNumber = Placeholder;
-            }
+            MetaDataProperties.MetaFNumber = metadata.FNumber is double fn
+                ? $"F{fn.ToString(DecimalFormat)}"
+                : Placeholder;
 
             // 焦点距離 (mm単位で表示する)
-            if (extra.TryGetValue(FocalLengthKey, out object? flObj) && flObj is double fl && fl > 0)
-            {
-                MetaDataProperties.MetaFocalLength = $"{fl.ToString(DecimalFormat)} mm";
-            }
-            else
-            {
-                MetaDataProperties.MetaFocalLength = Placeholder;
-            }
-
-            // レンズモデル
-            if (extra.TryGetValue(LensModelKey, out object? lmObj) && lmObj is string lm)
-            {
-                MetaDataProperties.MetaLensModel = lm;
-            }
-            else
-            {
-                MetaDataProperties.MetaLensModel = Placeholder;
-            }
+            MetaDataProperties.MetaFocalLength = metadata.FocalLength is double fl
+                ? $"{fl.ToString(DecimalFormat)} mm"
+                : Placeholder;
         }
 
 
@@ -1634,6 +1577,222 @@ namespace Viewer.ViewModels
         }
         #endregion 元に戻す
 
+        #region CSV出力
+        /// <summary>
+        /// CSV への出力を取り消すためのトークン元 (出力中でなければ null)
+        /// </summary>
+        private CancellationTokenSource? _exportCts;
+
+        /// <summary>
+        /// メタデータを CSV に出力中か (出力中はフッターに進み具合と「キャンセル」を表示する)
+        /// </summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(ExportMetadataCsvCommand))]
+        public partial bool IsExporting { get; set; } = false;
+
+        /// <summary>
+        /// 出力中にフッターに表示する進み具合
+        /// </summary>
+        [ObservableProperty]
+        public partial string ExportProgressText { get; set; } = string.Empty;
+
+
+        /// <summary>
+        /// ファイルメニューの「メタデータを CSV に出力」、Ctrl+E のコマンド
+        /// チェックした画像があればチェックした画像を、無ければすべての画像を、ファイル名一覧の並び順で出力する
+        /// 読み込めなかった画像は、ファイル名とフォルダーだけの行にして続ける
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanExportMetadataCsv))]
+        private async Task ExportMetadataCsvAsync()
+        {
+            StorageFolder? folder = _currentFolder;
+            if (IsExporting || folder is null || FileEntries.Count == 0)
+            {
+                return;
+            }
+
+            List<string> paths = GetExportPaths();
+            StorageFile? file = await PickCsvFileAsync(folder);
+            if (file is null)
+            {
+                return;
+            }
+
+            using CancellationTokenSource cts = new();
+            _exportCts = cts;
+            IsExporting = true;
+
+            List<ImageMetadata> rows = [];
+            int failedCount = 0;
+            bool isSaved = false;
+            try
+            {
+                failedCount = await ReadMetadataAsync(paths, rows, cts.Token);
+                if (!cts.IsCancellationRequested)
+                {
+                    await WriteCsvAsync(file, MetadataCsvWriter.Build(rows));
+                    isSaved = true;
+                }
+            }
+            catch (Exception)
+            {
+                isSaved = false;
+            }
+            finally
+            {
+                _exportCts = null;
+                IsExporting = false;
+                ExportProgressText = string.Empty;
+            }
+
+            if (cts.IsCancellationRequested)
+            {
+                await DeleteIfEmptyAsync(file);
+                await ShowDialogAsync(ExportTitle, ExportCancelledText, null);
+                return;
+            }
+
+            if (!isSaved)
+            {
+                await ShowDialogAsync(ExportTitle, ExportFailedText, null);
+                return;
+            }
+
+            string message = failedCount > 0
+                ? string.Format(ExportResultWithFailureFormat, rows.Count, failedCount, file.Path)
+                : string.Format(ExportResultFormat, rows.Count, file.Path);
+            await ShowDialogAsync(ExportTitle, message, null);
+        }
+
+
+        /// <summary>
+        /// CSV に出力できるか (画像があり、出力中でない場合)
+        /// </summary>
+        /// <returns>出力できる場合は true</returns>
+        private bool CanExportMetadataCsv() => HasFiles && !IsExporting;
+
+
+        /// <summary>
+        /// フッターの「キャンセル」が押されたときのコマンド
+        /// CSV への出力を取り消す (読み込み済みの分も保存しない)
+        /// </summary>
+        [RelayCommand]
+        private void CancelExport() => _exportCts?.Cancel();
+
+
+        /// <summary>
+        /// 出力する画像のパスを、ファイル名一覧の並び順で集める
+        /// チェックした画像があればチェックした画像だけ、無ければすべての画像を対象にする
+        /// </summary>
+        /// <returns>出力する画像のパス</returns>
+        private List<string> GetExportPaths()
+        {
+            List<string> paths = [];
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                if (CheckedCount == 0 || entry.IsChecked)
+                {
+                    paths.Add(entry.Path);
+                }
+            }
+
+            return paths;
+        }
+
+
+        /// <summary>
+        /// 保存ダイアログを表示して、CSV の保存先を選ぶ (初期のファイル名は「フォルダー名_metadata.csv」)
+        /// </summary>
+        /// <param name="folder">開いているフォルダー</param>
+        /// <returns>保存先のファイル (キャンセル時は null)</returns>
+        private static async Task<StorageFile?> PickCsvFileAsync(StorageFolder folder)
+        {
+            FileSavePicker picker = new();
+            picker.FileTypeChoices.Add(CsvFileTypeLabel, (string[])[CsvFileExtension]);
+            picker.SuggestedFileName = string.Format(CsvFileNameFormat, folder.Name);
+            picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+
+            // WinUI 3 では InitializeWithWindow が必要
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+
+            return await picker.PickSaveFileAsync();
+        }
+
+
+        /// <summary>
+        /// 画像のメタデータを順に読み込み、フッターに進み具合を表示する
+        /// 読み込めなかった画像は、ファイル名とフォルダーだけのメタデータにする
+        /// </summary>
+        /// <param name="paths">読み込む画像のパス</param>
+        /// <param name="rows">読み込んだメタデータを追加するリスト</param>
+        /// <param name="token">取り消しのトークン (取り消されたら途中で終える)</param>
+        /// <returns>読み込めなかった画像の件数</returns>
+        private async Task<int> ReadMetadataAsync(
+            List<string> paths,
+            List<ImageMetadata> rows,
+            CancellationToken token
+        )
+        {
+            int failedCount = 0;
+            for (int i = 0; i < paths.Count; i++)
+            {
+                if (token.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                ExportProgressText = string.Format(ExportProgressFormat, i + 1, paths.Count);
+                try
+                {
+                    StorageFile file = await StorageFile.GetFileFromPathAsync(paths[i]);
+                    rows.Add(await ImageMetadataReader.ReadAsync(file));
+                }
+                catch (Exception)
+                {
+                    rows.Add(ImageMetadata.CreateEmpty(paths[i]));
+                    failedCount++;
+                }
+            }
+
+            return failedCount;
+        }
+
+
+        /// <summary>
+        /// CSV の文字列を、Excel で開いても文字化けしないよう UTF-8 (BOM 付き) で書き込む
+        /// </summary>
+        /// <param name="file">保存先のファイル</param>
+        /// <param name="csv">CSV の文字列</param>
+        private static async Task WriteCsvAsync(StorageFile file, string csv)
+        {
+            UTF8Encoding encoding = new(true);
+            byte[] bytes = [.. encoding.GetPreamble(), .. encoding.GetBytes(csv)];
+            await FileIO.WriteBytesAsync(file, bytes);
+        }
+
+
+        /// <summary>
+        /// 出力を取り消したときに、保存ダイアログで作られた空のファイルを消す
+        /// 既にあるファイルに上書きしようとしていた場合 (中身がある場合) は、そのまま残す
+        /// </summary>
+        /// <param name="file">保存先のファイル</param>
+        private static async Task DeleteIfEmptyAsync(StorageFile file)
+        {
+            try
+            {
+                BasicProperties props = await file.GetBasicPropertiesAsync();
+                if (props.Size == 0)
+                {
+                    await file.DeleteAsync(StorageDeleteOption.PermanentDelete);
+                }
+            }
+            catch (Exception)
+            {
+                // 消せなかった場合は、空のファイルが残るだけなので何もしない
+            }
+        }
+        #endregion CSV出力
+
         #region フォルダー監視
         /// <summary>
         /// フォルダーの監視の通知を UI スレッドで受け取るための DispatcherQueue (UI スレッドで作成される)
@@ -2189,6 +2348,7 @@ namespace Viewer.ViewModels
         /// </summary>
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasFiles))]
+        [NotifyCanExecuteChangedFor(nameof(ExportMetadataCsvCommand))]
         public partial int TotalCount { get; set; } = 0;
 
         /// <summary>
