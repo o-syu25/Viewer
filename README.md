@@ -97,7 +97,7 @@ dotnet build Viewer/Viewer.csproj -c Debug /p:Platform=x64
 powershell -ExecutionPolicy Bypass -File tools\build-package.ps1
 ```
 
-コーディング規約は [docs/コーディング規約.md](docs/コーディング規約.md) を参照。
+コーディング規約は [docs/specifications/コーディング規約.md](docs/specifications/コーディング規約.md) を参照。
 
 ## 制限
 
@@ -110,8 +110,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-package.ps1
 
 | バージョン | 仕様書 |
 | --- | --- |
-| 5.0.0.0（最新） | [docs/仕様書_v5.0.0.0.md](docs/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
-| 4.0.0.0 | [docs/仕様書_v4.0.0.0.md](docs/仕様書_v4.0.0.0.md)（ver 3.0.0.0 からの変更点は 8 章） |
-| 3.0.0.0 | [docs/仕様書_v3.0.0.0.md](docs/仕様書_v3.0.0.0.md)（ver 2.0.0.0 からの変更点は 8 章） |
-| 2.0.0.0 | [docs/仕様書_v2.0.0.0.md](docs/仕様書_v2.0.0.0.md)（ver 1.0.0.0 からの変更点は 8 章） |
-| 1.0.0.0 | [docs/仕様書_v1.0.0.0.md](docs/仕様書_v1.0.0.0.md) |
+| 5.0.0.0（最新） | [docs/specifications/仕様書_v5.0.0.0.md](docs/specifications/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
+| 4.0.0.0 | [docs/specifications/仕様書_v4.0.0.0.md](docs/specifications/仕様書_v4.0.0.0.md)（ver 3.0.0.0 からの変更点は 8 章） |
+| 3.0.0.0 | [docs/specifications/仕様書_v3.0.0.0.md](docs/specifications/仕様書_v3.0.0.0.md)（ver 2.0.0.0 からの変更点は 8 章） |
+| 2.0.0.0 | [docs/specifications/仕様書_v2.0.0.0.md](docs/specifications/仕様書_v2.0.0.0.md)（ver 1.0.0.0 からの変更点は 8 章） |
+| 1.0.0.0 | [docs/specifications/仕様書_v1.0.0.0.md](docs/specifications/仕様書_v1.0.0.0.md) |
