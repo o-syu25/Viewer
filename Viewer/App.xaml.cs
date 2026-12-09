@@ -49,9 +49,11 @@ namespace Viewer
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
-            // ウィンドウの表示・管理を行うサービスを作成し、メインウィンドウへ渡す
-            WindowService windowService = new();
-            MainWindow mainWindow = new(windowService);
+            // テーマの切り替えとウィンドウの表示・管理を行うサービスを作成し、メインウィンドウへ渡す
+            // (前回選んだテーマは ThemeService の作成時に読み込み、各ウィンドウを開くときに反映する)
+            ThemeService themeService = new();
+            WindowService windowService = new(themeService);
+            MainWindow mainWindow = new(windowService, themeService);
             windowService.AttachMainWindow(mainWindow);
 
             Window = mainWindow;

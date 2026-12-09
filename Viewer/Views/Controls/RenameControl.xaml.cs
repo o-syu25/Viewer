@@ -6,6 +6,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
+using Viewer.Helpers;
+
 using Viewer.ViewModels.Controls;
 
 using static Viewer.Constants.UiConstants;
@@ -74,6 +76,7 @@ namespace Viewer.Views.Controls
                 Content = OpenFolderFailedText,
                 CloseButtonText = CloseButtonLabel,
                 XamlRoot = XamlRoot,
+                RequestedTheme = DialogThemeHelper.GetTheme(XamlRoot),
             };
 
             await dialog.ShowAsync();

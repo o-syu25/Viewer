@@ -6,6 +6,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
+using Viewer.Helpers;
+
 using Viewer.ViewModels;
 
 using static Viewer.Constants.ShortcutConstants;
@@ -71,6 +73,7 @@ namespace Viewer.Views.Controls
                     CloseButtonText = CloseButtonLabel,
                     DefaultButton = ContentDialogButton.Close,
                     XamlRoot = XamlRoot,
+                    RequestedTheme = DialogThemeHelper.GetTheme(XamlRoot),
                 };
 
                 await dialog.ShowAsync();

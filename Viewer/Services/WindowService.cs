@@ -24,6 +24,11 @@ namespace Viewer.Services
     public class WindowService : IWindowService
     {
         /// <summary>
+        /// テーマの切り替えを行うサービス (開いたサブウィンドウにテーマを反映する)
+        /// </summary>
+        private readonly ThemeService _themeService;
+
+        /// <summary>
         /// メインウィンドウ (登録前は null)
         /// </summary>
         private Window? _mainWindow;
@@ -57,6 +62,16 @@ namespace Viewer.Services
         /// リネームウィンドウでファイル名を変更したときに、変更したフォルダーのパスを通知する
         /// </summary>
         public event Action<string>? FolderRenamed;
+
+
+        /// <summary>
+        /// コンストラクタ
+        /// </summary>
+        /// <param name="themeService">テーマの切り替えを行うサービス</param>
+        public WindowService(ThemeService themeService)
+        {
+            _themeService = themeService;
+        }
 
 
         /// <summary>
@@ -98,6 +113,7 @@ namespace Viewer.Services
 
             _renameWindow = new SubWindow(_renameControl, RenameWindowTitle, RenameWindowWidth, RenameWindowHeight);
             _renameWindow.Closed += OnRenameWindowClosed;
+            _themeService.RegisterWindow(_renameWindow);
             _renameWindow.Activate();
         }
 
@@ -118,6 +134,7 @@ namespace Viewer.Services
             CompareControl compareControl = new();
             _compareWindow = new SubWindow(compareControl, CompareWindowTitle, CompareWindowWidth, CompareWindowHeight);
             _compareWindow.Closed += OnCompareWindowClosed;
+            _themeService.RegisterWindow(_compareWindow);
             _compareWindow.Activate();
 
             // メインウィンドウでフォルダーを開いていれば、JPG フォルダーの初期値にする
@@ -152,6 +169,7 @@ namespace Viewer.Services
                 ImageCompareWindowHeight
             );
             _imageCompareWindow.Closed += OnImageCompareWindowClosed;
+            _themeService.RegisterWindow(_imageCompareWindow);
             _imageCompareWindow.Maximize();
             _imageCompareWindow.Activate();
             _ = _imageCompareControl.ViewModel.LoadAsync(leftPath, rightPath);

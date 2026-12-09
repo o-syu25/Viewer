@@ -36,11 +36,15 @@ namespace Viewer.Views
         /// 各 UserControl への ViewModel の設定、タイトルバー・アイコンの設定とキーボード入力の購読を行う
         /// </summary>
         /// <param name="windowService">ウィンドウの表示・管理を行うサービス</param>
-        public MainWindow(IWindowService windowService)
+        /// <param name="themeService">テーマの切り替えを行うサービス</param>
+        public MainWindow(IWindowService windowService, ThemeService themeService)
         {
-            ViewModel = new MainWindowViewModel(windowService);
+            ViewModel = new MainWindowViewModel(windowService, themeService);
 
             InitializeComponent();
+
+            // 前回選んだテーマで表示し、テーマを切り替えたときにも反映されるようにする
+            themeService.RegisterWindow(this);
 
             // 各 UserControl の x:Bind は画面の読み込み時に値を取得するため、ウィンドウを表示する前に設定する
             Header.Initialize(ViewModel);
@@ -131,7 +135,7 @@ namespace Viewer.Views
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
         /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
         /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
-        /// Ctrl+E でメタデータを CSV に出力する
+        /// Ctrl+E でメタデータを CSV に出力し、Ctrl+Shift+T でテーマを切り替える
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -143,6 +147,20 @@ namespace Viewer.Views
                 Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(
                     Windows.System.VirtualKey.Control);
             bool isCtrlDown = ctrlState.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+            // Shift キーが押されているかを取得する
+            Windows.UI.Core.CoreVirtualKeyStates shiftState =
+                Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(
+                    Windows.System.VirtualKey.Shift);
+            bool isShiftDown = shiftState.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
+            // Ctrl+Shift+T: テーマを切り替える (Windows の設定に合わせる -> ライト -> ダーク の順)
+            if (isCtrlDown && isShiftDown && e.Key == Windows.System.VirtualKey.T)
+            {
+                ViewModel.CycleThemeCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
 
             // F1: ショートカット一覧を開く
             if (e.Key == Windows.System.VirtualKey.F1)

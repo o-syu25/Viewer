@@ -47,14 +47,24 @@ namespace Viewer.ViewModels
         /// </summary>
         private readonly IWindowService _windowService;
 
+        /// <summary>
+        /// テーマの切り替えを行うサービス
+        /// </summary>
+        private readonly IThemeService _themeService;
+
 
         /// <summary>
         /// コンストラクタ
         /// </summary>
         /// <param name="windowService">ウィンドウの表示・管理を行うサービス</param>
-        public MainWindowViewModel(IWindowService windowService)
+        /// <param name="themeService">テーマの切り替えを行うサービス</param>
+        public MainWindowViewModel(IWindowService windowService, IThemeService themeService)
         {
             _windowService = windowService;
+            _themeService = themeService;
+
+            // 前回選んだテーマに、表示メニューのチェックを合わせる
+            UpdateThemeChecks();
 
             // リネームウィンドウでファイル名が変わったら、必要に応じて画像の一覧を読み直す
             _windowService.FolderRenamed += OnFolderRenamed;
@@ -690,6 +700,88 @@ namespace Viewer.ViewModels
             }
         }
         #endregion 並べ替え
+
+        #region テーマ
+        /// <summary>
+        /// 表示メニューの「Windows の設定に合わせる」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsSystemTheme { get; set; }
+
+        /// <summary>
+        /// 表示メニューの「ライト」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsLightTheme { get; set; }
+
+        /// <summary>
+        /// 表示メニューの「ダーク」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsDarkTheme { get; set; }
+
+
+        /// <summary>
+        /// 表示メニューの「Windows の設定に合わせる」が選ばれたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private void SelectSystemTheme() => ApplyTheme(AppTheme.System);
+
+
+        /// <summary>
+        /// 表示メニューの「ライト」が選ばれたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private void SelectLightTheme() => ApplyTheme(AppTheme.Light);
+
+
+        /// <summary>
+        /// 表示メニューの「ダーク」が選ばれたときのコマンド
+        /// </summary>
+        [RelayCommand]
+        private void SelectDarkTheme() => ApplyTheme(AppTheme.Dark);
+
+
+        /// <summary>
+        /// 表示メニューの「次のテーマに切り替え」が押されたとき (Ctrl+Shift+T) のコマンド
+        /// Windows の設定に合わせる -> ライト -> ダーク -> Windows の設定に合わせる の順に切り替える
+        /// </summary>
+        [RelayCommand]
+        private void CycleTheme()
+        {
+            AppTheme next = _themeService.Theme switch
+            {
+                AppTheme.System => AppTheme.Light,
+                AppTheme.Light => AppTheme.Dark,
+                _ => AppTheme.System,
+            };
+
+            ApplyTheme(next);
+        }
+
+
+        /// <summary>
+        /// テーマを切り替え (開いているすべてのウィンドウに反映して保存する)、表示メニューのチェックを合わせる
+        /// </summary>
+        /// <param name="theme">新しいテーマ</param>
+        private void ApplyTheme(AppTheme theme)
+        {
+            _themeService.SetTheme(theme);
+            UpdateThemeChecks();
+        }
+
+
+        /// <summary>
+        /// 表示メニューのテーマのチェックを、現在のテーマに合わせる
+        /// </summary>
+        private void UpdateThemeChecks()
+        {
+            AppTheme theme = _themeService.Theme;
+            IsSystemTheme = theme == AppTheme.System;
+            IsLightTheme = theme == AppTheme.Light;
+            IsDarkTheme = theme == AppTheme.Dark;
+        }
+        #endregion テーマ
         #endregion 表示
 
         #region 比較
@@ -755,6 +847,7 @@ namespace Viewer.ViewModels
                 Content = message,
                 CloseButtonText = primaryText is null ? CloseButtonLabel : CancelButtonLabel,
                 XamlRoot = App.Window.Content.XamlRoot,
+                RequestedTheme = DialogThemeHelper.GetTheme(App.Window.Content.XamlRoot),
             };
 
             // 確認ダイアログの場合は実行ボタンを追加し、誤操作を防ぐため既定をキャンセルにする

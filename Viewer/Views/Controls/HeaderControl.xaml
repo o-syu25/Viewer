@@ -109,6 +109,34 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+0</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <!-- テーマ: 選んだテーマは保存し、次回の起動時にも使う -->
+            <MenuFlyoutSubItem Text="テーマ">
+                <MenuFlyoutSubItem.Icon>
+                    <FontIcon Glyph="&#xE790;" />
+                </MenuFlyoutSubItem.Icon>
+                <RadioMenuFlyoutItem
+                    GroupName="AppTheme"
+                    Text="Windows の設定に合わせる"
+                    IsChecked="{x:Bind ViewModel.IsSystemTheme, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.SelectSystemThemeCommand}" />
+                <RadioMenuFlyoutItem
+                    GroupName="AppTheme"
+                    Text="ライト"
+                    IsChecked="{x:Bind ViewModel.IsLightTheme, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.SelectLightThemeCommand}" />
+                <RadioMenuFlyoutItem
+                    GroupName="AppTheme"
+                    Text="ダーク"
+                    IsChecked="{x:Bind ViewModel.IsDarkTheme, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.SelectDarkThemeCommand}" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem
+                    Text="次のテーマに切り替え"
+                    Command="{x:Bind ViewModel.CycleThemeCommand}">
+                    <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+T</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                </MenuFlyoutItem>
+            </MenuFlyoutSubItem>
         </MenuBarItem>
         <MenuBarItem Title="リネーム">
             <MenuFlyoutItem
