@@ -76,6 +76,7 @@ namespace Viewer.Views.Controls
             ViewModel = viewModel;
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
             ViewModel.ZoomRequested += OnZoomRequested;
+            UpdateZoomMode();
         }
 
 
@@ -91,6 +92,7 @@ namespace Viewer.Views.Controls
 
         /// <summary>
         /// 表示中の画像が切り替わったときに、倍率をウィンドウに合わせた大きさへ戻す
+        /// 画像が無くなったときは、拡大・縮小できないようにする
         /// </summary>
         /// <param name="sender">イベント発生元</param>
         /// <param name="e">変更されたプロパティの情報</param>
@@ -99,7 +101,27 @@ namespace Viewer.Views.Controls
             if (e.PropertyName == nameof(MainWindowViewModel.ImageSource))
             {
                 ResetZoom();
+                UpdateZoomMode();
             }
+        }
+
+
+        /// <summary>
+        /// 画像を表示しているときだけ、ScrollViewer 標準の拡大・縮小 (ピンチ・Ctrl+ホイール) を使えるようにする
+        /// </summary>
+        private void UpdateZoomMode()
+        {
+            ImageScrollViewer.ZoomMode = HasImage() ? ZoomMode.Enabled : ZoomMode.Disabled;
+        }
+
+
+        /// <summary>
+        /// 画像を表示しているかを返す (フォルダー未選択・画像の読み込み失敗のときは表示していない)
+        /// </summary>
+        /// <returns>画像を表示していれば true</returns>
+        private bool HasImage()
+        {
+            return ViewModel.ImageSource is not null;
         }
 
 
@@ -109,6 +131,12 @@ namespace Viewer.Views.Controls
         /// <param name="action">行う操作</param>
         private void OnZoomRequested(ZoomAction action)
         {
+            // 画像が無いときは、拡大・縮小しても何も見えないため、ウィンドウに合わせた大きさのままにする
+            if (!HasImage() && action != ZoomAction.Reset)
+            {
+                return;
+            }
+
             switch (action)
             {
                 case ZoomAction.ZoomIn:
@@ -147,6 +175,13 @@ namespace Viewer.Views.Controls
         /// <param name="e">ポインターのイベント引数</param>
         private void OnImagePointerWheelChanged(object sender, PointerRoutedEventArgs e)
         {
+            // 画像が無いときは拡大・縮小しない (ScrollViewer にも渡さず、表示領域を動かさない)
+            if (!HasImage())
+            {
+                e.Handled = true;
+                return;
+            }
+
             PointerPoint point = e.GetCurrentPoint(ImageScrollViewer);
 
             // 横方向のホイール (チルト) は対象にしない
@@ -172,6 +207,12 @@ namespace Viewer.Views.Controls
         /// <param name="e">ダブルクリックのイベント引数</param>
         private void OnImageDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
         {
+            // 画像が無いときは拡大しない
+            if (!HasImage())
+            {
+                return;
+            }
+
             if (IsZoomed())
             {
                 ResetZoom();
