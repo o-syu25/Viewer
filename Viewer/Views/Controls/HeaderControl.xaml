@@ -176,6 +176,15 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>F1</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <!-- バージョン情報: アプリのパッケージのバージョンを表示する -->
+            <MenuFlyoutItem
+                Text="バージョン情報"
+                Click="OnVersionInfoClick">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE946;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
         </MenuBarItem>
     </MenuBar>
 </UserControl>
