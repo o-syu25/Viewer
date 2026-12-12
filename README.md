@@ -2,10 +2,11 @@
 
 Windows 向けの画像ビューアー。フォルダー内の画像をキーボード・番号・ファイル名一覧で素早く切り替えて閲覧する。
 開いているフォルダーの変更（外部での追加・削除・リネーム）は一覧に自動で反映する。
-画像にチェックを付けて、まとめて移動したり、2枚を並べて比較したりできる。
+画像にチェックを付けて、まとめて移動したり、2枚を並べて比較したりできる。削除は元に戻せる。
+メタデータの CSV 出力と、テーマ（Windows の設定に合わせる・ライト・ダーク）の切り替えもできる。
 JPG と RAW（ARW / CR3 / NEF / DNG など）の整理（差分の移動・ファイル名の一括変更）もできる。
 
-- バージョン: 5.0.0.0
+- バージョン: 6.0.0.0（ヘルプ → バージョン情報で確認できる）
 - C# (.NET 10) + WinUI 3 / Windows App SDK、MVVM (CommunityToolkit.Mvvm)
 - 対応画像: JPG / PNG / BMP / GIF / TIFF / WebP / HEIC など（フォルダー直下のみ）
 
@@ -21,13 +22,17 @@ JPG と RAW（ARW / CR3 / NEF / DNG など）の整理（差分の移動・フ�
 | チェック | Space / 一覧のチェックボックス | 表示中の画像のチェックを切り替える。表示メニューの「チェックをすべて外す」で全部外す |
 | 削除 | Delete / フッターの削除ボタン | 表示中の画像を確認なしで、開いているフォルダー内の `delete` フォルダーへ移動 |
 | 一括削除 | Ctrl+Delete / フッターの一括削除ボタン | チェックした画像を、確認してから `delete` フォルダーへまとめて移動。フッターに対象の件数を表示 |
+| 元に戻す | Ctrl+Z / ファイルメニュー | 最後の削除・一括削除を元に戻す（新しい方から 50 回分。別のフォルダーを開くまで） |
+| メタデータを CSV に出力 | Ctrl+E / ファイルメニュー | チェックした画像（無ければすべて）のメタデータを CSV（UTF-8 BOM 付き）に保存する |
 | 拡大 / 縮小 | ホイール / Ctrl++ / Ctrl+- | 表示メニューやフッターのボタンでも操作できる。拡大中はドラッグで移動、ダブルクリックで拡大・元に戻す |
 | ウィンドウに合わせる | Ctrl+0 | 倍率を元に戻す |
 | 2枚並べて比較 | Ctrl+D | チェックした2枚を横に並べて表示する（ちょうど2枚チェックしたときだけ） |
 | ファイル名の一括変更 | Ctrl+R | リネームウィンドウを開く |
 | フォルダー比較 | Ctrl+K | フォルダー比較ウィンドウを開く |
 | メタデータ | Ctrl+I / 表示メニュー | フッターにファイル名・サイズ・撮影日時・カメラ・レンズ・ISO・シャッタースピード・F値・焦点距離を表示（既定で表示） |
+| テーマ | Ctrl+Shift+T / 表示メニュー | Windows の設定に合わせる・ライト・ダークを切り替える。選んだテーマは次回の起動時にも使う |
 | ショートカット一覧 | F1 / ヘルプメニュー | ショートカットの一覧を表示する |
+| バージョン情報 | ヘルプメニュー | アプリのバージョンを表示する |
 | 終了 | Ctrl+W | アプリを終了する |
 | エクスプローラーで開く | フッターのフォルダーパス | 開いているフォルダーをエクスプローラーで開く |
 | パスのコピー | フッターの画像パス | 選択して Ctrl+C、または右クリックでコピー |
@@ -95,6 +100,9 @@ dotnet build Viewer/Viewer.csproj -c Debug /p:Platform=x64
 
 # 配布用パッケージの作成
 powershell -ExecutionPolicy Bypass -File tools\build-package.ps1
+
+# 関数一覧・変数一覧（docs/api、git 管理外）の生成
+powershell -ExecutionPolicy Bypass -File tools\generate-api-docs.ps1
 ```
 
 コーディング規約は [docs/specifications/コーディング規約.md](docs/specifications/コーディング規約.md) を参照。
@@ -110,7 +118,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-package.ps1
 
 | バージョン | 仕様書 |
 | --- | --- |
-| 5.0.0.0（最新） | [docs/specifications/仕様書_v5.0.0.0.md](docs/specifications/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
+| 6.0.0.0（最新） | [docs/specifications/仕様書_v6.0.0.0.md](docs/specifications/仕様書_v6.0.0.0.md)（ver 5.0.0.0 からの変更点は 8 章） |
+| 5.0.0.0 | [docs/specifications/仕様書_v5.0.0.0.md](docs/specifications/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
 | 4.0.0.0 | [docs/specifications/仕様書_v4.0.0.0.md](docs/specifications/仕様書_v4.0.0.0.md)（ver 3.0.0.0 からの変更点は 8 章） |
 | 3.0.0.0 | [docs/specifications/仕様書_v3.0.0.0.md](docs/specifications/仕様書_v3.0.0.0.md)（ver 2.0.0.0 からの変更点は 8 章） |
 | 2.0.0.0 | [docs/specifications/仕様書_v2.0.0.0.md](docs/specifications/仕様書_v2.0.0.0.md)（ver 1.0.0.0 からの変更点は 8 章） |
