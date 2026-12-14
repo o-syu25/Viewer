@@ -1227,9 +1227,9 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// メニューから削除を呼び出す RelayCommand ラッパー
+        /// メニューから削除を呼び出す RelayCommand ラッパー (画像が1件以上あるときだけ実行できる)
         /// </summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(HasFiles))]
         private async Task DeleteAsync() => await DeleteSelectedAsync();
 
 
@@ -2442,6 +2442,7 @@ namespace Viewer.ViewModels
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HasFiles))]
         [NotifyCanExecuteChangedFor(nameof(ExportMetadataCsvCommand))]
+        [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
         public partial int TotalCount { get; set; } = 0;
 
         /// <summary>

@@ -208,7 +208,6 @@
                         Background="Transparent"
                         BorderThickness="0"
                         AllowFocusOnInteraction="False"
-                        IsEnabled="{x:Bind ViewModel.HasFiles, Mode=OneWay}"
                         Command="{x:Bind ViewModel.DeleteCommand}"
                         ToolTipService.ToolTip="削除 (Delete)">
                         <FontIcon Glyph="&#xE74D;" FontSize="12" />
