@@ -58,10 +58,57 @@
                 SelectedIndex="{x:Bind ViewModel.SelectedFileIndex, Mode=TwoWay}"
                 SelectionChanged="OnSelectionChanged"
                 ContextRequested="OnFileListContextRequested">
-                <!-- 右クリックメニュー (画像の行の上でだけ開く。既存のメニューと同じコマンドで、チェックの状態に合わせて押せる/押せないが変わる) -->
+                <!-- 右クリックメニュー (画像の行の上でだけ開く。右クリックした行の画像に切り替えてから開く) -->
+                <!-- 上から: 表示中の画像への操作 / チェックした画像への操作 / ウィンドウを開く操作 -->
                 <ListView.ContextFlyout>
                     <MenuFlyout>
-                        <!-- チェックした画像がちょうど2枚のときだけ押せる -->
+                        <!-- 表示中の画像への操作 -->
+                        <MenuFlyoutItem
+                            Text="エクスプローラーで表示"
+                            Command="{x:Bind ViewModel.ShowInExplorerCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE838;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Text="既定のアプリで開く"
+                            Command="{x:Bind ViewModel.OpenWithDefaultAppCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8A7;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Text="パスをコピー"
+                            Command="{x:Bind ViewModel.CopyImagePathCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Text="ファイル名をコピー"
+                            Command="{x:Bind ViewModel.CopyImageNameCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <!-- チェックの状態はメニューを開くときに合わせる (OnFileListContextRequested) -->
+                        <ToggleMenuFlyoutItem
+                            x:Name="CheckMenuItem"
+                            Text="チェック"
+                            Command="{x:Bind ViewModel.ToggleCheckCommand}">
+                            <ToggleMenuFlyoutItem.KeyboardAcceleratorTextOverride>Space</ToggleMenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </ToggleMenuFlyoutItem>
+                        <!-- Delete キーと違い、確認してから移動する (ショートカットは同じ操作の Delete キーを表示する) -->
+                        <MenuFlyoutItem
+                            Text="削除..."
+                            Command="{x:Bind ViewModel.DeleteWithConfirmCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE74D;" />
+                            </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <!-- チェックした画像への操作 (チェックした画像がちょうど2枚のときだけ押せる) -->
                         <MenuFlyoutItem
                             Text="2枚並べて比較..."
                             Command="{x:Bind ViewModel.OpenImageCompareWindowCommand}">
@@ -70,7 +117,8 @@
                             </MenuFlyoutItem.Icon>
                             <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+D</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
                         </MenuFlyoutItem>
-                        <!-- チェックの状態にかかわらず開ける -->
+                        <MenuFlyoutSeparator />
+                        <!-- ウィンドウを開く操作 (チェックの状態にかかわらず開ける) -->
                         <MenuFlyoutItem
                             Text="ファイル名の一括変更..."
                             Command="{x:Bind ViewModel.OpenRenameWindowCommand}">

@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
+using Viewer.Models;
+
 using Viewer.ViewModels;
 
 
@@ -61,38 +63,52 @@ namespace Viewer.Views.Controls
 
 
         /// <summary>
-        /// 右クリックされたときに、画像の行の上でなければメニューを開かない (一覧の空き領域では開かない)
+        /// 右クリックされたときに、右クリックした行の画像に切り替えてからメニューを開く
+        /// (メニューの操作は表示中の画像を対象にするため)
+        /// 画像の行の上でなければメニューを開かない (一覧の空き領域では開かない)
         /// </summary>
         /// <param name="sender">イベント発生元</param>
         /// <param name="e">右クリックのイベント引数</param>
         private void OnFileListContextRequested(UIElement sender, ContextRequestedEventArgs e)
         {
-            if (!IsInsideListItem(e.OriginalSource as DependencyObject))
+            ListViewItem? container = FindListItem(e.OriginalSource as DependencyObject);
+            if (container is null || FileListView.ItemFromContainer(container) is not ImageFileEntry entry)
             {
                 e.Handled = true;
+                return;
             }
+
+            // 行を選ぶと、ファイル名一覧の選択の変化でその画像に切り替わる (表示中の位置はすぐに変わる)
+            int index = ViewModel.FileEntries.IndexOf(entry);
+            if (index >= 0)
+            {
+                ViewModel.SelectedFileIndex = index;
+            }
+
+            // チェックのメニューに、その画像のチェックの状態を表示する
+            CheckMenuItem.IsChecked = entry.IsChecked;
         }
 
 
         /// <summary>
-        /// 要素が、一覧の行 (ListViewItem) の中にあるかを返す
+        /// 要素を含む一覧の行 (ListViewItem) を探す
         /// </summary>
-        /// <param name="element">確認する要素</param>
-        /// <returns>行の中にあれば true</returns>
-        private static bool IsInsideListItem(DependencyObject? element)
+        /// <param name="element">右クリックされた要素</param>
+        /// <returns>要素を含む行 (行の外の場合は null)</returns>
+        private static ListViewItem? FindListItem(DependencyObject? element)
         {
             DependencyObject? current = element;
             while (current is not null)
             {
-                if (current is ListViewItem)
+                if (current is ListViewItem item)
                 {
-                    return true;
+                    return item;
                 }
 
                 current = VisualTreeHelper.GetParent(current);
             }
 
-            return false;
+            return null;
         }
     }
 }

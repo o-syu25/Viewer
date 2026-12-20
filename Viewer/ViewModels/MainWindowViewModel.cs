@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Text;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Pickers;
@@ -2443,6 +2444,12 @@ namespace Viewer.ViewModels
         [NotifyPropertyChangedFor(nameof(HasFiles))]
         [NotifyCanExecuteChangedFor(nameof(ExportMetadataCsvCommand))]
         [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+        [NotifyCanExecuteChangedFor(nameof(ShowInExplorerCommand))]
+        [NotifyCanExecuteChangedFor(nameof(OpenWithDefaultAppCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CopyImagePathCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CopyImageNameCommand))]
+        [NotifyCanExecuteChangedFor(nameof(ToggleCheckCommand))]
+        [NotifyCanExecuteChangedFor(nameof(DeleteWithConfirmCommand))]
         public partial int TotalCount { get; set; } = 0;
 
         /// <summary>
@@ -2487,5 +2494,179 @@ namespace Viewer.ViewModels
         /// <returns>フォルダーを開いていれば true</returns>
         private bool CanOpenFolderInExplorer() => _currentFolder is not null;
         #endregion フッター
+
+        #region 右クリックメニュー
+        // ファイル名一覧の右クリックメニューの、表示中の画像への操作
+        // (右クリックした行の画像に切り替えてからメニューを開くため、表示中の画像が対象になる)
+
+        /// <summary>
+        /// 右クリックメニューの「エクスプローラーで表示」のコマンド
+        /// 表示中の画像を選んだ状態で、開いているフォルダーをエクスプローラーで開く
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private async Task ShowInExplorerAsync()
+        {
+            ImageFileEntry? entry = GetCurrentEntry();
+            if (entry is null || _currentFolder is null)
+            {
+                return;
+            }
+
+            // ファイルが移動・削除されていると表示できないため、失敗した場合はダイアログで知らせる
+            bool isLaunched;
+            try
+            {
+                StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                FolderLauncherOptions options = new();
+                options.ItemsToSelect.Add(file);
+                isLaunched = await Launcher.LaunchFolderAsync(_currentFolder, options);
+            }
+            catch (Exception)
+            {
+                isLaunched = false;
+            }
+
+            if (!isLaunched)
+            {
+                await ShowDialogAsync(ShowInExplorerTitle, ShowInExplorerFailedText, null);
+            }
+        }
+
+
+        /// <summary>
+        /// 右クリックメニューの「既定のアプリで開く」のコマンド
+        /// 表示中の画像を、Windows で関連付けられたアプリで開く
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private async Task OpenWithDefaultAppAsync()
+        {
+            ImageFileEntry? entry = GetCurrentEntry();
+            if (entry is null)
+            {
+                return;
+            }
+
+            bool isLaunched;
+            try
+            {
+                StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                isLaunched = await Launcher.LaunchFileAsync(file);
+            }
+            catch (Exception)
+            {
+                isLaunched = false;
+            }
+
+            if (!isLaunched)
+            {
+                await ShowDialogAsync(OpenWithDefaultAppTitle, OpenWithDefaultAppFailedText, null);
+            }
+        }
+
+
+        /// <summary>
+        /// 右クリックメニューの「パスをコピー」のコマンド (表示中の画像のフルパスをクリップボードにコピーする)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private async Task CopyImagePathAsync()
+        {
+            ImageFileEntry? entry = GetCurrentEntry();
+            if (entry is not null)
+            {
+                await CopyTextAsync(entry.Path);
+            }
+        }
+
+
+        /// <summary>
+        /// 右クリックメニューの「ファイル名をコピー」のコマンド (表示中の画像のファイル名をクリップボードにコピーする)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private async Task CopyImageNameAsync()
+        {
+            ImageFileEntry? entry = GetCurrentEntry();
+            if (entry is not null)
+            {
+                await CopyTextAsync(entry.Name);
+            }
+        }
+
+
+        /// <summary>
+        /// 右クリックメニューの「チェック」のコマンド (表示中の画像のチェックを切り替える。Space と同じ)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private void ToggleCheck() => ToggleCurrentCheck();
+
+
+        /// <summary>
+        /// 右クリックメニューの「削除」のコマンド
+        /// 右クリックは押し間違えやすいため、Delete キーと違い、確認してから delete フォルダーへ移動する
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private async Task DeleteWithConfirmAsync()
+        {
+            ImageFileEntry? target = GetCurrentEntry();
+            StorageFolder? folder = _currentFolder;
+            if (target is null || folder is null || _isDeleting || _isUndoing)
+            {
+                return;
+            }
+
+            // 誤操作を防ぐため、ファイル名と移動先を確認する (既定のボタンはキャンセル)
+            string confirm = string.Format(
+                DeleteConfirmFormat,
+                target.Name,
+                Path.Combine(folder.Path, DeleteFolderName)
+            );
+            if (!await ShowDialogAsync(DeleteImageTitle, confirm, DeleteConfirmButtonLabel))
+            {
+                return;
+            }
+
+            // 確認中に、フォルダーの監視などで表示中の画像が変わった場合は、確認した画像と違うため移動しない
+            if (!IsCurrentEntry(target))
+            {
+                return;
+            }
+
+            await DeleteSelectedAsync();
+        }
+
+
+        /// <summary>
+        /// 表示中の画像を返す
+        /// </summary>
+        /// <returns>表示中の画像 (未選択の場合は null)</returns>
+        private ImageFileEntry? GetCurrentEntry()
+        {
+            if (_currentIndex < 0 || _currentIndex >= FileEntries.Count)
+            {
+                return null;
+            }
+
+            return FileEntries[_currentIndex];
+        }
+
+
+        /// <summary>
+        /// 文字列をクリップボードにコピーする
+        /// (ほかのアプリがクリップボードを使っている間はコピーできないことがあるため、失敗したら知らせる)
+        /// </summary>
+        /// <param name="text">コピーする文字列</param>
+        private static async Task CopyTextAsync(string text)
+        {
+            try
+            {
+                DataPackage package = new();
+                package.SetText(text);
+                Clipboard.SetContent(package);
+            }
+            catch (Exception)
+            {
+                await ShowDialogAsync(CopyTitle, CopyFailedText, null);
+            }
+        }
+        #endregion 右クリックメニュー
     }
 }
