@@ -94,6 +94,20 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
+        /// JPG フォルダーを設定して、プレビューを更新する
+        /// リネームウィンドウを開いたときに、メインウィンドウで開いているフォルダーを初期値として設定するために使う
+        /// </summary>
+        /// <param name="folder">JPG フォルダー</param>
+        public async Task SetJpgFolderAsync(StorageFolder folder)
+        {
+            _jpgFolder = folder;
+            JpgFolderPath = folder.Path;
+            ResultText = string.Empty;
+            await LoadFoldersAsync();
+        }
+
+
+        /// <summary>
         /// 「JPG フォルダー」の「選択」が押されたときのコマンド
         /// </summary>
         [RelayCommand]

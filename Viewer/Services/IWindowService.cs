@@ -21,9 +21,10 @@ namespace Viewer.Services
 
 
         /// <summary>
-        /// リネームウィンドウを開く (既に開いている場合は前面に出す)
+        /// リネームウィンドウを開く (既に開いている場合は、フォルダーの設定を変えずに前面に出す)
         /// </summary>
-        void ShowRenameWindow();
+        /// <param name="initialJpgFolder">JPG フォルダーの初期値 (メインウィンドウで開いているフォルダー。無ければ null)</param>
+        void ShowRenameWindow(StorageFolder? initialJpgFolder);
 
 
         /// <summary>

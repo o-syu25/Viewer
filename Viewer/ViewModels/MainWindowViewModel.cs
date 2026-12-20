@@ -262,11 +262,11 @@ namespace Viewer.ViewModels
 
         #region リネーム
         /// <summary>
-        /// ヘッダーメニューの「ファイル名の一括変更」が押されたとき (Ctrl+R) のコマンド
-        /// リネームウィンドウを開く (既に開いている場合は前面に出す)
+        /// ヘッダーメニュー・ファイル名一覧の右クリックの「ファイル名の一括変更」が押されたとき (Ctrl+R) のコマンド
+        /// リネームウィンドウを開く (開いているフォルダーがあれば、JPG フォルダーの初期値にする。既に開いている場合は前面に出す)
         /// </summary>
         [RelayCommand]
-        private void OpenRenameWindow() => _windowService.ShowRenameWindow();
+        private void OpenRenameWindow() => _windowService.ShowRenameWindow(_currentFolder);
 
 
         /// <summary>
