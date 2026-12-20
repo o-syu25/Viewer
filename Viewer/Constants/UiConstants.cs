@@ -194,6 +194,11 @@ namespace Viewer.Constants
             "画像を開けませんでした。ファイルが移動・削除されていないか、この形式を開けるアプリがあるか確認してください。";
 
         /// <summary>
+        /// 「プログラムから開く」のダイアログタイトル
+        /// </summary>
+        public const string OpenWithAppPickerTitle = "プログラムから開く";
+
+        /// <summary>
         /// クリップボードにコピーできなかったときのダイアログタイトル
         /// </summary>
         public const string CopyTitle = "コピー";

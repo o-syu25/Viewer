@@ -77,6 +77,14 @@
                                 <FontIcon Glyph="&#xE8A7;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
+                        <!-- Windows のアプリの選択画面から、開くアプリを選ぶ -->
+                        <MenuFlyoutItem
+                            Text="プログラムから開く..."
+                            Command="{x:Bind ViewModel.OpenWithAppPickerCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE7AC;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
                         <MenuFlyoutItem
                             Text="パスをコピー"
                             Command="{x:Bind ViewModel.CopyImagePathCommand}">

@@ -2446,6 +2446,7 @@ namespace Viewer.ViewModels
         [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
         [NotifyCanExecuteChangedFor(nameof(ShowInExplorerCommand))]
         [NotifyCanExecuteChangedFor(nameof(OpenWithDefaultAppCommand))]
+        [NotifyCanExecuteChangedFor(nameof(OpenWithAppPickerCommand))]
         [NotifyCanExecuteChangedFor(nameof(CopyImagePathCommand))]
         [NotifyCanExecuteChangedFor(nameof(CopyImageNameCommand))]
         [NotifyCanExecuteChangedFor(nameof(ToggleCheckCommand))]
@@ -2560,6 +2561,38 @@ namespace Viewer.ViewModels
             if (!isLaunched)
             {
                 await ShowDialogAsync(OpenWithDefaultAppTitle, OpenWithDefaultAppFailedText, null);
+            }
+        }
+
+
+        /// <summary>
+        /// 右クリックメニューの「プログラムから開く」のコマンド
+        /// Windows のアプリの選択画面を表示し、選んだアプリで表示中の画像を開く
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private async Task OpenWithAppPickerAsync()
+        {
+            ImageFileEntry? entry = GetCurrentEntry();
+            if (entry is null)
+            {
+                return;
+            }
+
+            try
+            {
+                StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                LauncherOptions options = new() { DisplayApplicationPicker = true };
+
+                // WinUI 3 ではアプリの選択画面を表示するウィンドウを指定する必要がある
+                WinRT.Interop.InitializeWithWindow.Initialize(options, App.WindowHandle);
+
+                // アプリの選択画面で「キャンセル」した場合も false が返るため、結果では知らせない
+                await Launcher.LaunchFileAsync(file, options);
+            }
+            catch (Exception)
+            {
+                // ファイルが移動・削除されているなどで開けなかった場合は知らせる
+                await ShowDialogAsync(OpenWithAppPickerTitle, OpenWithDefaultAppFailedText, null);
             }
         }
 
