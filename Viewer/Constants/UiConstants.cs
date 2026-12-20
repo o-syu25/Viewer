@@ -209,6 +209,12 @@ namespace Viewer.Constants
         public const string CopyFailedText = "クリップボードにコピーできませんでした。もう一度お試しください。";
 
         /// <summary>
+        /// 画像をクリップボードにコピーできなかったときのメッセージ
+        /// </summary>
+        public const string CopyImageFailedText =
+            "画像をコピーできませんでした。ファイルが移動・削除されていないか確認して、もう一度お試しください。";
+
+        /// <summary>
         /// ダイアログの「閉じる」ボタンの文言
         /// </summary>
         public const string CloseButtonLabel = "閉じる";

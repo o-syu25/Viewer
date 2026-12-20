@@ -85,6 +85,14 @@
                                 <FontIcon Glyph="&#xE7AC;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
+                        <!-- 画像そのものをコピーする (エクスプローラーへの貼り付けと、画像を扱うアプリへの貼り付けの両方に対応) -->
+                        <MenuFlyoutItem
+                            Text="画像をコピー"
+                            Command="{x:Bind ViewModel.CopyImageCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
                         <MenuFlyoutItem
                             Text="パスをコピー"
                             Command="{x:Bind ViewModel.CopyImagePathCommand}">

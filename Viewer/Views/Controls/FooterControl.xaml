@@ -200,8 +200,19 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
 
-                <!-- 右端: 削除・拡大・縮小ボタン (押してもフォーカスを取らず、矢印キーでの画像切り替えを妨げない) -->
+                <!-- 右端: コピー・削除・拡大・縮小ボタン (押してもフォーカスを取らず、矢印キーでの画像切り替えを妨げない) -->
                 <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <!-- 画像のコピー (表示中の画像をクリップボードにコピーする。画像が無い間は押せない) -->
+                    <Button
+                        Padding="6,2"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        AllowFocusOnInteraction="False"
+                        Command="{x:Bind ViewModel.CopyImageCommand}"
+                        ToolTipService.ToolTip="画像をコピー">
+                        <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                    </Button>
+
                     <!-- 削除 (表示中の画像を delete フォルダーへ移動する。画像が無い間は押せない) -->
                     <Button
                         Padding="6,2"

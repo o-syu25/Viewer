@@ -2447,6 +2447,7 @@ namespace Viewer.ViewModels
         [NotifyCanExecuteChangedFor(nameof(ShowInExplorerCommand))]
         [NotifyCanExecuteChangedFor(nameof(OpenWithDefaultAppCommand))]
         [NotifyCanExecuteChangedFor(nameof(OpenWithAppPickerCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CopyImageCommand))]
         [NotifyCanExecuteChangedFor(nameof(CopyImagePathCommand))]
         [NotifyCanExecuteChangedFor(nameof(CopyImageNameCommand))]
         [NotifyCanExecuteChangedFor(nameof(ToggleCheckCommand))]
@@ -2593,6 +2594,40 @@ namespace Viewer.ViewModels
             {
                 // ファイルが移動・削除されているなどで開けなかった場合は知らせる
                 await ShowDialogAsync(OpenWithAppPickerTitle, OpenWithDefaultAppFailedText, null);
+            }
+        }
+
+
+        /// <summary>
+        /// 右クリックメニュー・フッターの「画像をコピー」のコマンド
+        /// 表示中の画像を、ファイルと画像の両方の形式でクリップボードにコピーする
+        /// (エクスプローラーではファイルとして、ペイントなど画像を扱うアプリでは画像として貼り付けられる)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private async Task CopyImageAsync()
+        {
+            ImageFileEntry? entry = GetCurrentEntry();
+            if (entry is null)
+            {
+                return;
+            }
+
+            try
+            {
+                StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                // インターフェース型へのコレクション式は CsWinRT の警告になるため、具体的な型に入れて渡す
+                List<IStorageItem> items = [file];
+                DataPackage package = new();
+                package.SetStorageItems(items);
+
+                // 画像のデータは、貼り付けられたときに読み込む (大きな画像でもすぐにコピーを終える)
+                package.SetBitmap(RandomAccessStreamReference.CreateFromFile(file));
+                Clipboard.SetContent(package);
+            }
+            catch (Exception)
+            {
+                // ファイルが移動・削除されている、ほかのアプリがクリップボードを使っているなどでコピーできなかった
+                await ShowDialogAsync(CopyTitle, CopyImageFailedText, null);
             }
         }
 
