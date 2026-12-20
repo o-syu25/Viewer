@@ -3,7 +3,10 @@
 /// - FileListControlのコードビハインド
 /// </summary>
 
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 using Viewer.ViewModels;
 
@@ -54,6 +57,42 @@ namespace Viewer.Views.Controls
             {
                 FileListView.ScrollIntoView(FileListView.SelectedItem);
             }
+        }
+
+
+        /// <summary>
+        /// 右クリックされたときに、画像の行の上でなければメニューを開かない (一覧の空き領域では開かない)
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">右クリックのイベント引数</param>
+        private void OnFileListContextRequested(UIElement sender, ContextRequestedEventArgs e)
+        {
+            if (!IsInsideListItem(e.OriginalSource as DependencyObject))
+            {
+                e.Handled = true;
+            }
+        }
+
+
+        /// <summary>
+        /// 要素が、一覧の行 (ListViewItem) の中にあるかを返す
+        /// </summary>
+        /// <param name="element">確認する要素</param>
+        /// <returns>行の中にあれば true</returns>
+        private static bool IsInsideListItem(DependencyObject? element)
+        {
+            DependencyObject? current = element;
+            while (current is not null)
+            {
+                if (current is ListViewItem)
+                {
+                    return true;
+                }
+
+                current = VisualTreeHelper.GetParent(current);
+            }
+
+            return false;
         }
     }
 }

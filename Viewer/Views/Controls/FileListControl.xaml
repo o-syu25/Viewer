@@ -56,7 +56,31 @@
                 SelectionMode="Single"
                 ItemsSource="{x:Bind ViewModel.FileEntries, Mode=OneWay}"
                 SelectedIndex="{x:Bind ViewModel.SelectedFileIndex, Mode=TwoWay}"
-                SelectionChanged="OnSelectionChanged">
+                SelectionChanged="OnSelectionChanged"
+                ContextRequested="OnFileListContextRequested">
+                <!-- 右クリックメニュー (画像の行の上でだけ開く。既存のメニューと同じコマンドで、チェックの状態に合わせて押せる/押せないが変わる) -->
+                <ListView.ContextFlyout>
+                    <MenuFlyout>
+                        <!-- チェックした画像がちょうど2枚のときだけ押せる -->
+                        <MenuFlyoutItem
+                            Text="2枚並べて比較..."
+                            Command="{x:Bind ViewModel.OpenImageCompareWindowCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE89F;" />
+                            </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+D</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </MenuFlyoutItem>
+                        <!-- チェックの状態にかかわらず開ける -->
+                        <MenuFlyoutItem
+                            Text="ファイル名の一括変更..."
+                            Command="{x:Bind ViewModel.OpenRenameWindowCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8AC;" />
+                            </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+R</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </ListView.ContextFlyout>
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="MinHeight" Value="28" />
