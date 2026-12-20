@@ -86,6 +86,7 @@
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <!-- 画像そのものをコピーする (エクスプローラーへの貼り付けと、画像を扱うアプリへの貼り付けの両方に対応) -->
+                        <!-- 2枚以上チェックしている場合は、チェックした画像をファイルとしてまとめてコピーする -->
                         <MenuFlyoutItem
                             Text="画像をコピー"
                             Command="{x:Bind ViewModel.CopyImageCommand}">

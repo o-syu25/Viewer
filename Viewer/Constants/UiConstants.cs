@@ -209,6 +209,12 @@ namespace Viewer.Constants
         public const string CopyFailedText = "クリップボードにコピーできませんでした。もう一度お試しください。";
 
         /// <summary>
+        /// 画像のコピーで、チェックした画像をまとめてコピーする件数
+        /// (この件数以上チェックしている場合はチェックした画像を、それ未満の場合は表示中の画像をコピーする)
+        /// </summary>
+        public const int MultipleCheckCount = 2;
+
+        /// <summary>
         /// 画像をクリップボードにコピーできなかったときのメッセージ
         /// </summary>
         public const string CopyImageFailedText =

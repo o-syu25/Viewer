@@ -2600,28 +2600,39 @@ namespace Viewer.ViewModels
 
         /// <summary>
         /// 右クリックメニュー・フッターの「画像をコピー」のコマンド
-        /// 表示中の画像を、ファイルと画像の両方の形式でクリップボードにコピーする
+        /// 2枚以上チェックしている場合は、チェックした画像を一覧の順にファイルとしてまとめてコピーする
+        /// (エクスプローラーでは全部のファイルが貼り付けられる。画像としては入れないため、ペイントなどへは貼り付けられない)
+        /// それ以外の場合は、表示中の画像をファイルと画像の両方の形式でコピーする
         /// (エクスプローラーではファイルとして、ペイントなど画像を扱うアプリでは画像として貼り付けられる)
         /// </summary>
         [RelayCommand(CanExecute = nameof(HasFiles))]
         private async Task CopyImageAsync()
         {
-            ImageFileEntry? entry = GetCurrentEntry();
-            if (entry is null)
+            List<ImageFileEntry> targets = GetCopyTargets();
+            if (targets.Count == 0)
             {
                 return;
             }
 
             try
             {
-                StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
                 // インターフェース型へのコレクション式は CsWinRT の警告になるため、具体的な型に入れて渡す
-                List<IStorageItem> items = [file];
+                List<IStorageItem> items = [];
+                foreach (ImageFileEntry entry in targets)
+                {
+                    items.Add(await StorageFile.GetFileFromPathAsync(entry.Path));
+                }
+
                 DataPackage package = new();
                 package.SetStorageItems(items);
 
-                // 画像のデータは、貼り付けられたときに読み込む (大きな画像でもすぐにコピーを終える)
-                package.SetBitmap(RandomAccessStreamReference.CreateFromFile(file));
+                // クリップボードに画像として入れられるのは1枚だけのため、1枚をコピーするときだけ画像としても入れる
+                // (画像のデータは、貼り付けられたときに読み込む。大きな画像でもすぐにコピーを終える)
+                if (items.Count == 1 && items[0] is StorageFile file)
+                {
+                    package.SetBitmap(RandomAccessStreamReference.CreateFromFile(file));
+                }
+
                 Clipboard.SetContent(package);
             }
             catch (Exception)
@@ -2629,6 +2640,37 @@ namespace Viewer.ViewModels
                 // ファイルが移動・削除されている、ほかのアプリがクリップボードを使っているなどでコピーできなかった
                 await ShowDialogAsync(CopyTitle, CopyImageFailedText, null);
             }
+        }
+
+
+        /// <summary>
+        /// コピーする画像を集める
+        /// 2枚以上チェックしている場合はチェックした画像 (一覧の順)、それ以外の場合は表示中の画像
+        /// </summary>
+        /// <returns>コピーする画像 (表示中の画像が無い場合は空)</returns>
+        private List<ImageFileEntry> GetCopyTargets()
+        {
+            List<ImageFileEntry> targets = [];
+            if (CheckedCount >= MultipleCheckCount)
+            {
+                foreach (ImageFileEntry entry in FileEntries)
+                {
+                    if (entry.IsChecked)
+                    {
+                        targets.Add(entry);
+                    }
+                }
+
+                return targets;
+            }
+
+            ImageFileEntry? current = GetCurrentEntry();
+            if (current is not null)
+            {
+                targets.Add(current);
+            }
+
+            return targets;
         }
 
 
