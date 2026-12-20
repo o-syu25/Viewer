@@ -120,6 +120,7 @@ powershell -ExecutionPolicy Bypass -File tools\generate-api-docs.ps1
 
 | バージョン | 仕様書 |
 | --- | --- |
+| 7.0.0.0（作成中） | [docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md](docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md)（ver 6.0.0.0 からの変更点は 8 章） |
 | 6.0.0.0（最新） | [docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md](docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md)（ver 5.0.0.0 からの変更点は 8 章） |
 | 5.0.0.0 | [docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md](docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
 | 4.0.0.0 | [docs/specifications/v4.0.0.0/仕様書_v4.0.0.0.md](docs/specifications/v4.0.0.0/仕様書_v4.0.0.0.md)（ver 3.0.0.0 からの変更点は 8 章） |
