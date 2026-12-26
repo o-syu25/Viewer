@@ -6,7 +6,7 @@ Windows 向けの画像ビューアー。フォルダー内の画像をキーボ
 メタデータの CSV 出力と、テーマ（Windows の設定に合わせる・ライト・ダーク）の切り替えもできる。
 JPG と RAW（ARW / CR3 / NEF / DNG など）の整理（差分の移動・ファイル名の一括変更）もできる。
 
-- バージョン: 6.0.0.0（ヘルプ → バージョン情報で確認できる）
+- バージョン: 7.0.0.0（ヘルプ → バージョン情報で確認できる）
 - C# (.NET 10) + WinUI 3 / Windows App SDK、MVVM (CommunityToolkit.Mvvm)
 - 対応画像: JPG / PNG / BMP / GIF / TIFF / WebP / HEIC など（フォルダー直下のみ）
 
@@ -121,8 +121,8 @@ powershell -ExecutionPolicy Bypass -File tools\generate-api-docs.ps1
 
 | バージョン | 仕様書 |
 | --- | --- |
-| 7.0.0.0（作成中） | [docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md](docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md)（ver 6.0.0.0 からの変更点は 8 章） |
-| 6.0.0.0（最新） | [docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md](docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md)（ver 5.0.0.0 からの変更点は 8 章） |
+| 7.0.0.0（最新） | [docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md](docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md)（ver 6.0.0.0 からの変更点は 8 章） |
+| 6.0.0.0 | [docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md](docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md)（ver 5.0.0.0 からの変更点は 8 章） |
 | 5.0.0.0 | [docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md](docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
 | 4.0.0.0 | [docs/specifications/v4.0.0.0/仕様書_v4.0.0.0.md](docs/specifications/v4.0.0.0/仕様書_v4.0.0.0.md)（ver 3.0.0.0 からの変更点は 8 章） |
 | 3.0.0.0 | [docs/specifications/v3.0.0.0/仕様書_v3.0.0.0.md](docs/specifications/v3.0.0.0/仕様書_v3.0.0.0.md)（ver 2.0.0.0 からの変更点は 8 章） |
