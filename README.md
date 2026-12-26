@@ -116,11 +116,14 @@ powershell -ExecutionPolicy Bypass -File tools\generate-api-docs.ps1
 
 ## 仕様書
 
+仕様書はバージョンごとのフォルダー（`docs/specifications/vX.X.X.X/`）に置く。
+
 | バージョン | 仕様書 |
 | --- | --- |
-| 6.0.0.0（最新） | [docs/specifications/仕様書_v6.0.0.0.md](docs/specifications/仕様書_v6.0.0.0.md)（ver 5.0.0.0 からの変更点は 8 章） |
-| 5.0.0.0 | [docs/specifications/仕様書_v5.0.0.0.md](docs/specifications/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
-| 4.0.0.0 | [docs/specifications/仕様書_v4.0.0.0.md](docs/specifications/仕様書_v4.0.0.0.md)（ver 3.0.0.0 からの変更点は 8 章） |
-| 3.0.0.0 | [docs/specifications/仕様書_v3.0.0.0.md](docs/specifications/仕様書_v3.0.0.0.md)（ver 2.0.0.0 からの変更点は 8 章） |
-| 2.0.0.0 | [docs/specifications/仕様書_v2.0.0.0.md](docs/specifications/仕様書_v2.0.0.0.md)（ver 1.0.0.0 からの変更点は 8 章） |
-| 1.0.0.0 | [docs/specifications/仕様書_v1.0.0.0.md](docs/specifications/仕様書_v1.0.0.0.md) |
+| 7.0.0.0（作成中） | [docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md](docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md)（ver 6.0.0.0 からの変更点は 8 章） |
+| 6.0.0.0（最新） | [docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md](docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md)（ver 5.0.0.0 からの変更点は 8 章） |
+| 5.0.0.0 | [docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md](docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
+| 4.0.0.0 | [docs/specifications/v4.0.0.0/仕様書_v4.0.0.0.md](docs/specifications/v4.0.0.0/仕様書_v4.0.0.0.md)（ver 3.0.0.0 からの変更点は 8 章） |
+| 3.0.0.0 | [docs/specifications/v3.0.0.0/仕様書_v3.0.0.0.md](docs/specifications/v3.0.0.0/仕様書_v3.0.0.0.md)（ver 2.0.0.0 からの変更点は 8 章） |
+| 2.0.0.0 | [docs/specifications/v2.0.0.0/仕様書_v2.0.0.0.md](docs/specifications/v2.0.0.0/仕様書_v2.0.0.0.md)（ver 1.0.0.0 からの変更点は 8 章） |
+| 1.0.0.0 | [docs/specifications/v1.0.0.0/仕様書_v1.0.0.0.md](docs/specifications/v1.0.0.0/仕様書_v1.0.0.0.md) |

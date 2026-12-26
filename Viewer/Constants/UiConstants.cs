@@ -162,6 +162,65 @@ namespace Viewer.Constants
         public const string SortCheckedFirstText = "チェック済みを先頭";
 
         /// <summary>
+        /// ファイル名一覧の右クリックの「削除」の確認メッセージ ({0}: ファイル名、{1}: 移動先の delete フォルダーのパス)
+        /// </summary>
+        public const string DeleteConfirmFormat = "「{0}」を、\n{1} に移動します。よろしいですか？";
+
+        /// <summary>
+        /// ファイル名一覧の右クリックの「削除」の確認ダイアログの実行ボタンの文言
+        /// </summary>
+        public const string DeleteConfirmButtonLabel = "移動する";
+
+        /// <summary>
+        /// 「エクスプローラーで表示」のダイアログタイトル
+        /// </summary>
+        public const string ShowInExplorerTitle = "エクスプローラーで表示";
+
+        /// <summary>
+        /// 画像をエクスプローラーで表示できなかったときのメッセージ
+        /// </summary>
+        public const string ShowInExplorerFailedText =
+            "エクスプローラーで表示できませんでした。ファイルが移動・削除されていないか確認してください。";
+
+        /// <summary>
+        /// 「既定のアプリで開く」のダイアログタイトル
+        /// </summary>
+        public const string OpenWithDefaultAppTitle = "既定のアプリで開く";
+
+        /// <summary>
+        /// 画像を既定のアプリで開けなかったときのメッセージ
+        /// </summary>
+        public const string OpenWithDefaultAppFailedText =
+            "画像を開けませんでした。ファイルが移動・削除されていないか、この形式を開けるアプリがあるか確認してください。";
+
+        /// <summary>
+        /// 「プログラムから開く」のダイアログタイトル
+        /// </summary>
+        public const string OpenWithAppPickerTitle = "プログラムから開く";
+
+        /// <summary>
+        /// クリップボードにコピーできなかったときのダイアログタイトル
+        /// </summary>
+        public const string CopyTitle = "コピー";
+
+        /// <summary>
+        /// クリップボードにコピーできなかったときのメッセージ
+        /// </summary>
+        public const string CopyFailedText = "クリップボードにコピーできませんでした。もう一度お試しください。";
+
+        /// <summary>
+        /// 画像のコピーで、チェックした画像をまとめてコピーする件数
+        /// (この件数以上チェックしている場合はチェックした画像を、それ未満の場合は表示中の画像をコピーする)
+        /// </summary>
+        public const int MultipleCheckCount = 2;
+
+        /// <summary>
+        /// 画像をクリップボードにコピーできなかったときのメッセージ
+        /// </summary>
+        public const string CopyImageFailedText =
+            "画像をコピーできませんでした。ファイルが移動・削除されていないか確認して、もう一度お試しください。";
+
+        /// <summary>
         /// ダイアログの「閉じる」ボタンの文言
         /// </summary>
         public const string CloseButtonLabel = "閉じる";

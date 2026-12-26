@@ -56,7 +56,96 @@
                 SelectionMode="Single"
                 ItemsSource="{x:Bind ViewModel.FileEntries, Mode=OneWay}"
                 SelectedIndex="{x:Bind ViewModel.SelectedFileIndex, Mode=TwoWay}"
-                SelectionChanged="OnSelectionChanged">
+                SelectionChanged="OnSelectionChanged"
+                ContextRequested="OnFileListContextRequested">
+                <!-- 右クリックメニュー (画像の行の上でだけ開く。右クリックした行の画像に切り替えてから開く) -->
+                <!-- 上から: 表示中の画像への操作 / チェックした画像への操作 / ウィンドウを開く操作 -->
+                <ListView.ContextFlyout>
+                    <MenuFlyout>
+                        <!-- 表示中の画像への操作 -->
+                        <MenuFlyoutItem
+                            Text="エクスプローラーで表示"
+                            Command="{x:Bind ViewModel.ShowInExplorerCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE838;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Text="既定のアプリで開く"
+                            Command="{x:Bind ViewModel.OpenWithDefaultAppCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8A7;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <!-- Windows のアプリの選択画面から、開くアプリを選ぶ -->
+                        <MenuFlyoutItem
+                            Text="プログラムから開く..."
+                            Command="{x:Bind ViewModel.OpenWithAppPickerCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE7AC;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <!-- 画像そのものをコピーする (エクスプローラーへの貼り付けと、画像を扱うアプリへの貼り付けの両方に対応) -->
+                        <!-- 2枚以上チェックしている場合は、チェックした画像をファイルとしてまとめてコピーする -->
+                        <MenuFlyoutItem
+                            Text="画像をコピー"
+                            Command="{x:Bind ViewModel.CopyImageCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Text="パスをコピー"
+                            Command="{x:Bind ViewModel.CopyImagePathCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Text="ファイル名をコピー"
+                            Command="{x:Bind ViewModel.CopyImageNameCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <!-- チェックの状態はメニューを開くときに合わせる (OnFileListContextRequested) -->
+                        <ToggleMenuFlyoutItem
+                            x:Name="CheckMenuItem"
+                            Text="チェック"
+                            Command="{x:Bind ViewModel.ToggleCheckCommand}">
+                            <ToggleMenuFlyoutItem.KeyboardAcceleratorTextOverride>Space</ToggleMenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </ToggleMenuFlyoutItem>
+                        <!-- Delete キーと違い、確認してから移動する (ショートカットは同じ操作の Delete キーを表示する) -->
+                        <MenuFlyoutItem
+                            Text="削除..."
+                            Command="{x:Bind ViewModel.DeleteWithConfirmCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE74D;" />
+                            </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Delete</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <!-- チェックした画像への操作 (チェックした画像がちょうど2枚のときだけ押せる) -->
+                        <MenuFlyoutItem
+                            Text="2枚並べて比較..."
+                            Command="{x:Bind ViewModel.OpenImageCompareWindowCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE89F;" />
+                            </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+D</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <!-- ウィンドウを開く操作 (チェックの状態にかかわらず開ける) -->
+                        <MenuFlyoutItem
+                            Text="ファイル名の一括変更..."
+                            Command="{x:Bind ViewModel.OpenRenameWindowCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8AC;" />
+                            </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+R</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </ListView.ContextFlyout>
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="MinHeight" Value="28" />
