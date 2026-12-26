@@ -54,7 +54,11 @@ if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed (exit code: $LASTEXITCODE). No .msix was written to artifacts."
 }
 
-$package = Get-ChildItem $artifacts -Recurse -Filter *.msix* | Select-Object -First 1
+# artifacts keeps the packages of older versions too (and the runtime packages under Dependencies),
+# so report the package body that was written last, not the first one in name order
+$package = Get-ChildItem $artifacts -Recurse -Filter 'Viewer_*_x64.msix*' |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
 if (-not $package) {
     throw 'dotnet publish finished, but no .msix / .msixbundle was found in artifacts.'
 }
