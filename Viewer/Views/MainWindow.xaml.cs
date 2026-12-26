@@ -135,7 +135,7 @@ namespace Viewer.Views
         /// Ctrl+G で番号入力欄へ移動、Ctrl+L でファイル名一覧の表示/非表示を切り替え、Ctrl+W でアプリを終了する
         /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
         /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
-        /// Ctrl+E でメタデータを CSV に出力し、Ctrl+Shift+T でテーマを切り替える
+        /// Ctrl+E でメタデータを CSV に出力し、Ctrl+Shift+T でテーマを切り替え、Ctrl+Shift+S で振り分けウィンドウを開く
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -158,6 +158,14 @@ namespace Viewer.Views
             if (isCtrlDown && isShiftDown && e.Key == Windows.System.VirtualKey.T)
             {
                 ViewModel.CycleThemeCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+Shift+S: RAW と JPG の振り分けウィンドウを開く
+            if (isCtrlDown && isShiftDown && e.Key == Windows.System.VirtualKey.S)
+            {
+                ViewModel.OpenDistributeWindowCommand.Execute(null);
                 e.Handled = true;
                 return;
             }

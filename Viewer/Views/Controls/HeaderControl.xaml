@@ -148,6 +148,17 @@
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+R</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
+        <MenuBarItem Title="振り分け">
+            <!-- 指定したフォルダー直下の RAW と JPG を、それぞれのフォルダーへ移動する -->
+            <MenuFlyoutItem
+                Text="RAW と JPG の振り分け..."
+                Command="{x:Bind ViewModel.OpenDistributeWindowCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8DE;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+S</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+        </MenuBarItem>
         <MenuBarItem Title="比較">
             <MenuFlyoutItem
                 Text="フォルダー比較..."

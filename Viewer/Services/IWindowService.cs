@@ -44,6 +44,12 @@ namespace Viewer.Services
 
 
         /// <summary>
+        /// 振り分けウィンドウを開く (既に開いている場合は前面に出す)
+        /// </summary>
+        void ShowDistributeWindow();
+
+
+        /// <summary>
         /// アプリを終了する (メインウィンドウを閉じ、開いているサブウィンドウもまとめて閉じる)
         /// </summary>
         void Exit();

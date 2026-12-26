@@ -11,6 +11,7 @@ using Viewer.Views;
 using Viewer.Views.Controls;
 
 using static Viewer.Constants.CompareConstants;
+using static Viewer.Constants.DistributeConstants;
 using static Viewer.Constants.ImageCompareConstants;
 using static Viewer.Constants.RenameConstants;
 
@@ -47,6 +48,11 @@ namespace Viewer.Services
         /// 開いているフォルダー比較ウィンドウ (開いていない場合は null)
         /// </summary>
         private SubWindow? _compareWindow;
+
+        /// <summary>
+        /// 開いている振り分けウィンドウ (開いていない場合は null)
+        /// </summary>
+        private SubWindow? _distributeWindow;
 
         /// <summary>
         /// 開いている2枚並べて比較するウィンドウ (開いていない場合は null)
@@ -184,6 +190,43 @@ namespace Viewer.Services
 
 
         /// <summary>
+        /// 振り分けウィンドウを開く (既に開いている場合は前面に出す)
+        /// 開いた直後は、フォルダーは未選択にする
+        /// </summary>
+        public void ShowDistributeWindow()
+        {
+            if (_distributeWindow is not null)
+            {
+                _distributeWindow.Activate();
+                return;
+            }
+
+            // 振り分けの UserControl を作り、SubWindow に貼り付けて表示する
+            DistributeControl distributeControl = new();
+            _distributeWindow = new SubWindow(
+                distributeControl,
+                DistributeWindowTitle,
+                DistributeWindowWidth,
+                DistributeWindowHeight
+            );
+            _distributeWindow.Closed += OnDistributeWindowClosed;
+            _themeService.RegisterWindow(_distributeWindow);
+            _distributeWindow.Activate();
+        }
+
+
+        /// <summary>
+        /// 振り分けウィンドウが閉じられたときに、保持している参照を破棄する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnDistributeWindowClosed(object sender, WindowEventArgs args)
+        {
+            _distributeWindow = null;
+        }
+
+
+        /// <summary>
         /// 2枚並べて比較するウィンドウが閉じられたときに、保持している参照を破棄する
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -242,6 +285,7 @@ namespace Viewer.Services
         {
             _renameWindow?.Close();
             _compareWindow?.Close();
+            _distributeWindow?.Close();
             _imageCompareWindow?.Close();
         }
     }

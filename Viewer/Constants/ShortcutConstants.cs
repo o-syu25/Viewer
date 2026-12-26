@@ -69,6 +69,7 @@ namespace Viewer.Constants
                 "ウィンドウ",
                 [
                     new("Ctrl+R", "ファイル名の一括変更 (リネーム) を開く"),
+                    new("Ctrl+Shift+S", "RAW と JPG の振り分けを開く"),
                     new("Ctrl+K", "フォルダー比較を開く"),
                     new("Ctrl+D", "チェックした2枚の画像を並べて比較 (2枚チェックしたときだけ)"),
                     new("F1", "ショートカット一覧を開く"),

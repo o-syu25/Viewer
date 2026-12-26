@@ -280,6 +280,15 @@ namespace Viewer.ViewModels
         }
         #endregion リネーム
 
+        #region 振り分け
+        /// <summary>
+        /// ヘッダーメニューの「RAW と JPG の振り分け」が押されたとき (Ctrl+Shift+S) のコマンド
+        /// 振り分けウィンドウを開く (既に開いている場合は前面に出す。フォルダーは開くたびに選び直す)
+        /// </summary>
+        [RelayCommand]
+        private void OpenDistributeWindow() => _windowService.ShowDistributeWindow();
+        #endregion 振り分け
+
         #region 表示
         #region メタデータ
         public partial class MetaDataProperty : ObservableObject
