@@ -7,6 +7,8 @@ using Windows.Storage;
 
 using Microsoft.UI.Xaml;
 
+using Viewer.Helpers;
+
 using Viewer.Views;
 using Viewer.Views.Controls;
 
@@ -135,7 +137,7 @@ namespace Viewer.Services
             }
 
             // リネームの UserControl を作り、SubWindow に貼り付けて表示する
-            _renameControl = new RenameControl();
+            _renameControl = new RenameControl(_settingsService);
             _renameControl.ViewModel.Renamed += OnRenamed;
 
             _renameWindow = new SubWindow(_renameControl, RenameWindowTitle, RenameWindowWidth, RenameWindowHeight);
@@ -144,7 +146,11 @@ namespace Viewer.Services
             _renameWindow.Activate();
 
             // 入力欄の初期値を、設定のデフォルト文字列にする (画面で変えても、設定は変わらない)
-            _renameControl.ViewModel.ApplyDefaults(_settingsService.RenameFindText, _settingsService.RenamePrefix);
+            _renameControl.ViewModel.ApplyDefaults(
+                _settingsService.RenameFindText,
+                _settingsService.RenamePrefix,
+                _settingsService.RenameDigits
+            );
             _ = SetInitialFoldersAsync(initialJpgFolder, _renameControl.ViewModel.SetFoldersAsync);
         }
 
@@ -161,34 +167,12 @@ namespace Viewer.Services
             Func<StorageFolder?, StorageFolder?, Task> setFolders
         )
         {
-            StorageFolder? jpgFolder = openedFolder ?? await GetFolderOrNullAsync(_settingsService.JpgFolder);
-            StorageFolder? rawFolder = await GetFolderOrNullAsync(_settingsService.RawFolder);
+            StorageFolder? jpgFolder = openedFolder
+                ?? await FolderHelper.GetFolderOrNullAsync(_settingsService.JpgFolder);
+            StorageFolder? rawFolder = await FolderHelper.GetFolderOrNullAsync(_settingsService.RawFolder);
             if (jpgFolder is not null || rawFolder is not null)
             {
                 await setFolders(jpgFolder, rawFolder);
-            }
-        }
-
-
-        /// <summary>
-        /// パスのフォルダーを取得する
-        /// </summary>
-        /// <param name="path">フォルダーのパス</param>
-        /// <returns>フォルダー (存在しない・開けない場合は null)</returns>
-        private static async Task<StorageFolder?> GetFolderOrNullAsync(string path)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
-                {
-                    return null;
-                }
-
-                return await StorageFolder.GetFolderFromPathAsync(path);
-            }
-            catch (Exception)
-            {
-                return null;
             }
         }
 
@@ -208,7 +192,7 @@ namespace Viewer.Services
             }
 
             // フォルダー比較の UserControl を作り、SubWindow に貼り付けて表示する
-            CompareControl compareControl = new();
+            CompareControl compareControl = new(_settingsService);
             _compareWindow = new SubWindow(compareControl, CompareWindowTitle, CompareWindowWidth, CompareWindowHeight);
             _compareWindow.Closed += OnCompareWindowClosed;
             _themeService.RegisterWindow(_compareWindow);
@@ -262,7 +246,7 @@ namespace Viewer.Services
             }
 
             // 振り分けの UserControl を作り、SubWindow に貼り付けて表示する
-            DistributeControl distributeControl = new();
+            DistributeControl distributeControl = new(_settingsService);
             _distributeWindow = new SubWindow(
                 distributeControl,
                 DistributeWindowTitle,
@@ -283,7 +267,7 @@ namespace Viewer.Services
         /// <param name="distributeControl">振り分け画面</param>
         private async Task SetInitialDistributeFolderAsync(DistributeControl distributeControl)
         {
-            StorageFolder? folder = await GetFolderOrNullAsync(_settingsService.DistributeFolder);
+            StorageFolder? folder = await FolderHelper.GetFolderOrNullAsync(_settingsService.DistributeFolder);
             if (folder is not null)
             {
                 await distributeControl.ViewModel.SetFolderAsync(folder);

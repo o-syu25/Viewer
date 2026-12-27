@@ -131,6 +131,12 @@
         </StackPanel>
 
         <!-- ボタン -->
+        <!-- 設定値に戻す: フォルダーを、現在の設定の振り分けのフォルダーに戻す -->
+        <Button
+            Grid.Row="4"
+            Content="設定値に戻す"
+            HorizontalAlignment="Left"
+            Command="{x:Bind ViewModel.ResetToSettingsCommand}" />
         <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button Content="最新の状態に更新" Command="{x:Bind ViewModel.RefreshCommand}" />
             <Button

@@ -104,7 +104,7 @@
                 <StackPanel Spacing="8">
                     <TextBlock Text="ファイル名の一括変更" Style="{StaticResource SubtitleTextBlockStyle}" />
                     <TextBlock
-                        Text="一括変更の画面を開いたときの、入力欄の初期値です。画面で入力を変えても、ここの値は変わりません。すでに開いている画面には反映されません。"
+                        Text="一括変更の画面を開いたときの、入力欄の初期値です。画面で入力を変えても、ここの値は変わりません。すでに開いている画面には、その画面の「設定値に戻す」で反映できます。"
                         TextWrapping="Wrap"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -116,7 +116,41 @@
                             Header="任意の文字列 (連番と組み合わせる)"
                             Width="300"
                             Text="{x:Bind ViewModel.RenamePrefix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <NumberBox
+                            Header="桁数 (連番)"
+                            Width="120"
+                            Minimum="1"
+                            Maximum="9"
+                            SpinButtonPlacementMode="Compact"
+                            Value="{x:Bind ViewModel.RenameDigits, Mode=TwoWay}" />
                     </StackPanel>
+                </StackPanel>
+
+                <!-- 設定ファイル (JSON への書き出し・JSON からの読み込み) -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="設定ファイル" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock
+                        Text="設定 (テーマを含む) を JSON ファイルに書き出したり、書き出したファイルから読み込んだりできます。読み込むと、すぐに反映して保存します。"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Command="{x:Bind ViewModel.ExportSettingsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xEDE1;" FontSize="14" />
+                                <TextBlock Text="JSON に書き出す..." />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{x:Bind ViewModel.ImportSettingsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8E5;" FontSize="14" />
+                                <TextBlock Text="JSON から読み込む..." />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock
+                        Text="{x:Bind ViewModel.FileResultText, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

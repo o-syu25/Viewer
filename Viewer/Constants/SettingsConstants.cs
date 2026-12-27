@@ -19,7 +19,7 @@ namespace Viewer.Constants
         /// <summary>
         /// 設定ウィンドウの幅 (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
         /// </summary>
-        public const int SettingsWindowWidth = 800;
+        public const int SettingsWindowWidth = 960;
 
         /// <summary>
         /// 設定ウィンドウの高さ (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
@@ -50,6 +50,48 @@ namespace Viewer.Constants
         /// ファイル名の一括変更の「任意の文字列」の既定値を保存する、アプリの設定のキー
         /// </summary>
         public const string RenamePrefixSettingKey = "DefaultRenamePrefix";
+
+        /// <summary>
+        /// ファイル名の一括変更の「桁数」(連番) の既定値を保存する、アプリの設定のキー
+        /// </summary>
+        public const string RenameDigitsSettingKey = "DefaultRenameDigits";
+
+        /// <summary>
+        /// 設定ファイル (JSON) の拡張子
+        /// </summary>
+        public const string SettingsFileExtension = ".json";
+
+        /// <summary>
+        /// 保存・読み込みダイアログに表示する、設定ファイルの種類の名前
+        /// </summary>
+        public const string SettingsFileTypeLabel = "JSON ファイル";
+
+        /// <summary>
+        /// 書き出しの保存ダイアログの初期のファイル名
+        /// </summary>
+        public const string SettingsFileSuggestedName = "Viewer_settings";
+
+        /// <summary>
+        /// 設定を書き出したときのメッセージ ({0}: 保存したファイルのパス)
+        /// </summary>
+        public const string SettingsExportedFormat = "設定を書き出しました。\n{0}";
+
+        /// <summary>
+        /// 設定を書き出せなかったときのメッセージ
+        /// </summary>
+        public const string SettingsExportFailedText =
+            "設定を書き出せませんでした。ファイルが使用中でないか、保存先に書き込めるか確認してください。";
+
+        /// <summary>
+        /// 設定を読み込んだときのメッセージ ({0}: 読み込んだファイルのパス)
+        /// </summary>
+        public const string SettingsImportedFormat = "設定を読み込みました。\n{0}";
+
+        /// <summary>
+        /// 設定を読み込めなかったときのメッセージ
+        /// </summary>
+        public const string SettingsImportFailedText =
+            "設定を読み込めませんでした。このアプリで書き出した JSON ファイルか確認してください。";
 
         /// <summary>
         /// 既定のフォルダーを作る、ピクチャーフォルダーの中のフォルダー名

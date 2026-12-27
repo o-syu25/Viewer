@@ -54,6 +54,11 @@ namespace Viewer.Services
         /// </summary>
         string RenamePrefix { get; set; }
 
+        /// <summary>
+        /// ファイル名の一括変更の「桁数」(連番) の既定値 (未設定は 3。1 から 9 の範囲に収める)
+        /// </summary>
+        int RenameDigits { get; set; }
+
 
         /// <summary>
         /// 設定が既定のフォルダーのままのものについて、フォルダーが無ければ作成する (起動時に呼ぶ)

@@ -3,8 +3,10 @@
 /// - 設定の保存・読み込みを行うサービス
 /// </summary>
 
+using System.Globalization;
 using Windows.Storage;
 
+using static Viewer.Constants.RenameConstants;
 using static Viewer.Constants.SettingsConstants;
 
 
@@ -80,6 +82,20 @@ namespace Viewer.Services
         {
             get => GetValue(RenamePrefixSettingKey, string.Empty);
             set => SetValue(RenamePrefixSettingKey, value);
+        }
+
+        /// <summary>
+        /// ファイル名の一括変更の「桁数」(連番) の既定値 (保存値が数値でない場合は既定値。範囲外は範囲内に収める)
+        /// </summary>
+        public int RenameDigits
+        {
+            get => int.TryParse(GetValue(RenameDigitsSettingKey, string.Empty), out int digits)
+                ? Math.Clamp(digits, MinDigits, MaxDigits)
+                : DefaultDigits;
+            set => SetValue(
+                RenameDigitsSettingKey,
+                Math.Clamp(value, MinDigits, MaxDigits).ToString(CultureInfo.InvariantCulture)
+            );
         }
 
 

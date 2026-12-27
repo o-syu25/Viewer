@@ -11,9 +11,15 @@ using CommunityToolkit.Mvvm.Input;
 
 using Viewer.Enums;
 
+using Viewer.Helpers;
+
+using Viewer.Models;
+
 using Viewer.Services;
 
 using static Viewer.Constants.FileConstants;
+using static Viewer.Constants.RenameConstants;
+using static Viewer.Constants.SettingsConstants;
 
 
 namespace Viewer.ViewModels.Controls
@@ -63,6 +69,7 @@ namespace Viewer.ViewModels.Controls
             DistributeFolder = _settingsService.DistributeFolder;
             RenameFindText = _settingsService.RenameFindText;
             RenamePrefix = _settingsService.RenamePrefix;
+            RenameDigits = _settingsService.RenameDigits;
             _isLoading = false;
 
             _themeService.ThemeChanged += OnThemeChanged;
@@ -267,6 +274,12 @@ namespace Viewer.ViewModels.Controls
         [ObservableProperty]
         public partial string RenamePrefix { get; set; } = string.Empty;
 
+        /// <summary>
+        /// ファイル名の一括変更の「桁数」(連番) の既定値 (NumberBox の値に合わせて double で持つ)
+        /// </summary>
+        [ObservableProperty]
+        public partial double RenameDigits { get; set; } = DefaultDigits;
+
 
         /// <summary>
         /// 「検索する文字列」の既定値が変わったときに、設定に保存する
@@ -292,6 +305,135 @@ namespace Viewer.ViewModels.Controls
                 _settingsService.RenamePrefix = value;
             }
         }
+
+
+        /// <summary>
+        /// 「桁数」の既定値が変わったときに、設定に保存する
+        /// 入力欄を空にした (数値でない) 場合は保存しない。範囲外は範囲内に収めて保存する
+        /// </summary>
+        /// <param name="value">新しい桁数</param>
+        partial void OnRenameDigitsChanged(double value)
+        {
+            if (!_isLoading && !double.IsNaN(value))
+            {
+                _settingsService.RenameDigits = (int)Math.Round(value);
+            }
+        }
         #endregion 一括変更
+
+        #region 設定ファイル
+        /// <summary>
+        /// 設定の書き出し・読み込みの結果の表示
+        /// </summary>
+        [ObservableProperty]
+        public partial string FileResultText { get; set; } = string.Empty;
+
+
+        /// <summary>
+        /// 「JSON に書き出す」が押されたときのコマンド
+        /// 現在の設定 (テーマを含む) を、選んだ JSON ファイルに保存する
+        /// </summary>
+        [RelayCommand]
+        private async Task ExportSettingsAsync()
+        {
+            FileSavePicker picker = new();
+            picker.FileTypeChoices.Add(SettingsFileTypeLabel, new List<string> { SettingsFileExtension });
+            picker.SuggestedFileName = SettingsFileSuggestedName;
+            picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowHandle);
+
+            // キャンセルされた場合は何もしない
+            StorageFile? file = await picker.PickSaveFileAsync();
+            if (file is null)
+            {
+                return;
+            }
+
+            SettingsData data = new()
+            {
+                Theme = (AppTheme)ThemeIndex,
+                JpgFolder = JpgFolder,
+                RawFolder = RawFolder,
+                DistributeFolder = DistributeFolder,
+                RenameFindText = RenameFindText,
+                RenamePrefix = RenamePrefix,
+                RenameDigits = _settingsService.RenameDigits,
+            };
+
+            try
+            {
+                await FileIO.WriteTextAsync(file, SettingsJsonHelper.Serialize(data));
+                FileResultText = string.Format(SettingsExportedFormat, file.Path);
+            }
+            catch (Exception)
+            {
+                FileResultText = SettingsExportFailedText;
+            }
+        }
+
+
+        /// <summary>
+        /// 「JSON から読み込む」が押されたときのコマンド
+        /// 選んだ JSON ファイルの設定を、画面と設定に反映して保存する (ファイルに無い項目は変えない)
+        /// 起動時に開くフォルダーは、次に起動したときから有効になる
+        /// </summary>
+        [RelayCommand]
+        private async Task ImportSettingsAsync()
+        {
+            FileOpenPicker picker = new();
+            picker.FileTypeFilter.Add(SettingsFileExtension);
+            picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowHandle);
+
+            // キャンセルされた場合は何もしない
+            StorageFile? file = await picker.PickSingleFileAsync();
+            if (file is null)
+            {
+                return;
+            }
+
+            SettingsData? data;
+            try
+            {
+                data = SettingsJsonHelper.Deserialize(await FileIO.ReadTextAsync(file));
+            }
+            catch (Exception)
+            {
+                data = null;
+            }
+
+            if (data is null)
+            {
+                FileResultText = SettingsImportFailedText;
+                return;
+            }
+
+            ApplySettings(data);
+            FileResultText = string.Format(SettingsImportedFormat, file.Path);
+        }
+
+
+        /// <summary>
+        /// 読み込んだ設定を画面に反映する (各項目の変更時の処理で、設定に保存してテーマも切り替える)
+        /// </summary>
+        /// <param name="data">読み込んだ設定 (null の項目は変えない)</param>
+        private void ApplySettings(SettingsData data)
+        {
+            if (data.Theme is AppTheme theme && Enum.IsDefined(theme))
+            {
+                ThemeIndex = (int)theme;
+            }
+
+            JpgFolder = data.JpgFolder ?? JpgFolder;
+            RawFolder = data.RawFolder ?? RawFolder;
+            DistributeFolder = data.DistributeFolder ?? DistributeFolder;
+            RenameFindText = data.RenameFindText ?? RenameFindText;
+            RenamePrefix = data.RenamePrefix ?? RenamePrefix;
+            if (data.RenameDigits is int digits)
+            {
+                RenameDigits = Math.Clamp(digits, MinDigits, MaxDigits);
+            }
+        }
+        #endregion 設定ファイル
     }
 }

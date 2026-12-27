@@ -11,6 +11,10 @@ using Windows.System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using Viewer.Helpers;
+
+using Viewer.Services;
+
 using static Viewer.Constants.CompareConstants;
 using static Viewer.Constants.FileConstants;
 using static Viewer.Constants.UiConstants;
@@ -60,6 +64,21 @@ namespace Viewer.ViewModels.Controls
         /// </summary>
         public event Action? OpenFolderFailed;
 
+        /// <summary>
+        /// 設定の保存・読み込みを行うサービス (「設定値に戻す」で使う)
+        /// </summary>
+        private readonly ISettingsService _settingsService;
+
+
+        /// <summary>
+        /// コンストラクタ
+        /// </summary>
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス</param>
+        public CompareViewModel(ISettingsService settingsService)
+        {
+            _settingsService = settingsService;
+        }
+
 
         /// <summary>
         /// JPG フォルダーと RAW フォルダーを設定して、比較結果を更新する
@@ -75,6 +94,20 @@ namespace Viewer.ViewModels.Controls
             _rawFolder = rawFolder;
             RawFolderPath = rawFolder?.Path ?? UnselectedText;
             await RefreshAsync();
+        }
+
+
+        /// <summary>
+        /// 「設定値に戻す」が押されたときのコマンド
+        /// JPG フォルダー・RAW フォルダーを、現在の設定のフォルダーに戻す (設定のフォルダーが無い場合は未選択にする)
+        /// </summary>
+        [RelayCommand]
+        private async Task ResetToSettingsAsync()
+        {
+            StorageFolder? jpgFolder = await FolderHelper.GetFolderOrNullAsync(_settingsService.JpgFolder);
+            StorageFolder? rawFolder = await FolderHelper.GetFolderOrNullAsync(_settingsService.RawFolder);
+            ResultText = string.Empty;
+            await SetFoldersAsync(jpgFolder, rawFolder);
         }
 
 
