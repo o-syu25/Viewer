@@ -53,19 +53,33 @@ namespace Viewer.ViewModels
         /// </summary>
         private readonly IThemeService _themeService;
 
+        /// <summary>
+        /// 設定の保存・読み込みを行うサービス
+        /// </summary>
+        private readonly ISettingsService _settingsService;
+
 
         /// <summary>
         /// コンストラクタ
         /// </summary>
         /// <param name="windowService">ウィンドウの表示・管理を行うサービス</param>
         /// <param name="themeService">テーマの切り替えを行うサービス</param>
-        public MainWindowViewModel(IWindowService windowService, IThemeService themeService)
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス</param>
+        public MainWindowViewModel(
+            IWindowService windowService,
+            IThemeService themeService,
+            ISettingsService settingsService
+        )
         {
             _windowService = windowService;
             _themeService = themeService;
+            _settingsService = settingsService;
 
             // 前回選んだテーマに、表示メニューのチェックを合わせる
             UpdateThemeChecks();
+
+            // 設定画面でテーマが変わったときも、表示メニューのチェックを合わせる
+            _themeService.ThemeChanged += OnThemeChanged;
 
             // リネームウィンドウでファイル名が変わったら、必要に応じて画像の一覧を読み直す
             _windowService.FolderRenamed += OnFolderRenamed;
@@ -103,6 +117,41 @@ namespace Viewer.ViewModels
                 return;
             }
 
+            await OpenFolderAsync(folder, false);
+        }
+
+
+        /// <summary>
+        /// 起動時に、設定の JPG フォルダーを開く
+        /// フォルダーが無い・開けない場合は、エラーを表示せずに、何も開かずに起動する
+        /// </summary>
+        public async Task OpenStartupFolderAsync()
+        {
+            try
+            {
+                string path = _settingsService.JpgFolder;
+                if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+                {
+                    return;
+                }
+
+                StorageFolder folder = await StorageFolder.GetFolderFromPathAsync(path);
+                await OpenFolderAsync(folder, true);
+            }
+            catch (Exception)
+            {
+                // アクセスできないなどで開けなかった場合は、何も開かずに起動する
+            }
+        }
+
+
+        /// <summary>
+        /// フォルダーを開いて、画像ファイルの一覧を表示する
+        /// </summary>
+        /// <param name="folder">開くフォルダー</param>
+        /// <param name="isStartup">起動時に自動で開く場合は true (エラーを表示せず、画像が無いフォルダーも開く)</param>
+        private async Task OpenFolderAsync(StorageFolder folder, bool isStartup)
+        {
             // 画像ファイルの一覧を取得する (取得中はフッターのフォルダーアイコンをグレーにする)
             int version = ++_loadVersion;
             bool wasLoaded = IsFolderLoaded;
@@ -120,13 +169,20 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            // 一覧を取得できない・画像が1件もない場合は、エラーを表示して現在開いているフォルダーのままにする
-            if (entries is null || entries.Count == 0)
+            // 一覧を取得できない場合は、現在開いているフォルダーのままにする (起動時は、エラーを表示しない)
+            // 画像が1件もない場合も同じ。ただし起動時は、作ったばかりの空のフォルダーを開いて、
+            // 画像が追加されるのを待つ (起動のたびにエラーを表示しないため)
+            bool isEmpty = entries is not null && entries.Count == 0;
+            if (entries is null || (isEmpty && !isStartup))
             {
                 watcher?.Dispose();
                 IsFolderLoaded = wasLoaded;
-                string message = entries is null ? OpenFolderFailedText : $"{NoImageFilesText}\n{folder.Path}";
-                await ShowDialogAsync(OpenFolderTitle, message, null);
+                if (!isStartup)
+                {
+                    string message = entries is null ? OpenFolderFailedText : $"{NoImageFilesText}\n{folder.Path}";
+                    await ShowDialogAsync(OpenFolderTitle, message, null);
+                }
+
                 return;
             }
 
@@ -288,6 +344,22 @@ namespace Viewer.ViewModels
         [RelayCommand]
         private void OpenDistributeWindow() => _windowService.ShowDistributeWindow();
         #endregion 振り分け
+
+        #region 設定
+        /// <summary>
+        /// ヘッダーメニューの「設定を開く」が押されたとき (Ctrl+,) のコマンド
+        /// 設定ウィンドウを開く (既に開いている場合は前面に出す)
+        /// </summary>
+        [RelayCommand]
+        private void OpenSettings() => _windowService.ShowSettingsWindow();
+
+
+        /// <summary>
+        /// テーマが変更されたときに、表示メニューのチェックを合わせる
+        /// </summary>
+        /// <param name="theme">変更後のテーマ</param>
+        private void OnThemeChanged(AppTheme theme) => UpdateThemeChecks();
+        #endregion 設定
 
         #region 表示
         #region メタデータ

@@ -45,8 +45,15 @@ namespace Viewer.Services
 
         /// <summary>
         /// 振り分けウィンドウを開く (既に開いている場合は前面に出す)
+        /// 開いた直後は、設定の振り分けのフォルダーを選択済みにする
         /// </summary>
         void ShowDistributeWindow();
+
+
+        /// <summary>
+        /// 設定ウィンドウを開く (既に開いている場合は前面に出す)
+        /// </summary>
+        void ShowSettingsWindow();
 
 
         /// <summary>

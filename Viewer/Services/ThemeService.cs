@@ -31,6 +31,11 @@ namespace Viewer.Services
         /// </summary>
         public AppTheme Theme { get; private set; }
 
+        /// <summary>
+        /// テーマが切り替わったときに通知するイベント
+        /// </summary>
+        public event Action<AppTheme>? ThemeChanged;
+
 
         /// <summary>
         /// コンストラクタ
@@ -73,6 +78,7 @@ namespace Viewer.Services
             }
 
             SaveTheme(theme);
+            ThemeChanged?.Invoke(theme);
         }
 
 

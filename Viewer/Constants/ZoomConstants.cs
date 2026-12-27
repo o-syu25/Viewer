@@ -58,5 +58,10 @@ namespace Viewer.Constants
         /// 「-」キー (メインキーボードの - キー。VK_OEM_MINUS)
         /// </summary>
         public const VirtualKey OemMinusKey = (VirtualKey)189;
+
+        /// <summary>
+        /// 「,」キー (メインキーボードの , キー。VK_OEM_COMMA。設定を開く Ctrl+, に使う)
+        /// </summary>
+        public const VirtualKey OemCommaKey = (VirtualKey)188;
     }
 }

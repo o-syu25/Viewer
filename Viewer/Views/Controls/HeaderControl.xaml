@@ -178,6 +178,16 @@
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+D</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
         </MenuBarItem>
+        <MenuBarItem Title="設定">
+            <MenuFlyoutItem
+                Text="設定を開く"
+                Command="{x:Bind ViewModel.OpenSettingsCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE713;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+,</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+        </MenuBarItem>
         <MenuBarItem Title="ヘルプ">
             <MenuFlyoutItem
                 Text="ショートカット一覧"

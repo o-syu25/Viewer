@@ -62,14 +62,18 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// JPG フォルダーを設定して、比較結果を更新する
-        /// 比較ウィンドウを開いたときに、メインウィンドウで開いているフォルダーを初期値として設定するために使う
+        /// JPG フォルダーと RAW フォルダーを設定して、比較結果を更新する
+        /// 比較ウィンドウを開いたときに、初期値 (メインウィンドウで開いているフォルダー、設定のフォルダー) を
+        /// 設定するために使う
         /// </summary>
-        /// <param name="folder">JPG フォルダー</param>
-        public async Task SetJpgFolderAsync(StorageFolder folder)
+        /// <param name="jpgFolder">JPG フォルダー (未選択にする場合は null)</param>
+        /// <param name="rawFolder">RAW フォルダー (未選択にする場合は null)</param>
+        public async Task SetFoldersAsync(StorageFolder? jpgFolder, StorageFolder? rawFolder)
         {
-            _jpgFolder = folder;
-            JpgFolderPath = folder.Path;
+            _jpgFolder = jpgFolder;
+            JpgFolderPath = jpgFolder?.Path ?? UnselectedText;
+            _rawFolder = rawFolder;
+            RawFolderPath = rawFolder?.Path ?? UnselectedText;
             await RefreshAsync();
         }
 
@@ -86,8 +90,10 @@ namespace Viewer.ViewModels.Controls
                 return;
             }
 
+            _jpgFolder = folder;
+            JpgFolderPath = folder.Path;
             ResultText = string.Empty;
-            await SetJpgFolderAsync(folder);
+            await RefreshAsync();
         }
 
 

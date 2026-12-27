@@ -14,6 +14,7 @@ using static Viewer.Constants.CompareConstants;
 using static Viewer.Constants.DistributeConstants;
 using static Viewer.Constants.ImageCompareConstants;
 using static Viewer.Constants.RenameConstants;
+using static Viewer.Constants.SettingsConstants;
 
 
 namespace Viewer.Services
@@ -28,6 +29,21 @@ namespace Viewer.Services
         /// テーマの切り替えを行うサービス (開いたサブウィンドウにテーマを反映する)
         /// </summary>
         private readonly ThemeService _themeService;
+
+        /// <summary>
+        /// 設定の保存・読み込みを行うサービス (サブウィンドウを開くときの、フォルダー・文字列の初期値に使う)
+        /// </summary>
+        private readonly ISettingsService _settingsService;
+
+        /// <summary>
+        /// 開いている設定ウィンドウ (開いていない場合は null)
+        /// </summary>
+        private SubWindow? _settingsWindow;
+
+        /// <summary>
+        /// 設定ウィンドウに貼り付けている UserControl (開いていない場合は null)
+        /// </summary>
+        private SettingsControl? _settingsControl;
 
         /// <summary>
         /// メインウィンドウ (登録前は null)
@@ -74,9 +90,11 @@ namespace Viewer.Services
         /// コンストラクタ
         /// </summary>
         /// <param name="themeService">テーマの切り替えを行うサービス</param>
-        public WindowService(ThemeService themeService)
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス</param>
+        public WindowService(ThemeService themeService, ISettingsService settingsService)
         {
             _themeService = themeService;
+            _settingsService = settingsService;
         }
 
 
@@ -104,6 +122,8 @@ namespace Viewer.Services
 
         /// <summary>
         /// リネームウィンドウを開く (既に開いている場合は、フォルダーの設定を変えずに前面に出す)
+        /// JPG フォルダーは、メインウィンドウで開いているフォルダー (無ければ設定の JPG フォルダー)、
+        /// RAW フォルダーは設定の RAW フォルダーを初期値にする。入力欄には、設定のデフォルト文字列を入れる
         /// </summary>
         /// <param name="initialJpgFolder">JPG フォルダーの初期値 (メインウィンドウで開いているフォルダー。無ければ null)</param>
         public void ShowRenameWindow(StorageFolder? initialJpgFolder)
@@ -123,16 +143,60 @@ namespace Viewer.Services
             _themeService.RegisterWindow(_renameWindow);
             _renameWindow.Activate();
 
-            // メインウィンドウでフォルダーを開いていれば、JPG フォルダーの初期値にする
-            if (initialJpgFolder is not null)
+            // 入力欄の初期値を、設定のデフォルト文字列にする (画面で変えても、設定は変わらない)
+            _renameControl.ViewModel.ApplyDefaults(_settingsService.RenameFindText, _settingsService.RenamePrefix);
+            _ = SetInitialFoldersAsync(initialJpgFolder, _renameControl.ViewModel.SetFoldersAsync);
+        }
+
+
+        /// <summary>
+        /// 比較・リネームのウィンドウに、フォルダーの初期値を設定する
+        /// JPG フォルダーは、メインウィンドウで開いているフォルダー (無ければ設定の JPG フォルダー)、
+        /// RAW フォルダーは設定の RAW フォルダー。設定のフォルダーが無い場合は、未選択のままにする
+        /// </summary>
+        /// <param name="openedFolder">メインウィンドウで開いているフォルダー (無ければ null)</param>
+        /// <param name="setFolders">JPG フォルダーと RAW フォルダーを設定する処理</param>
+        private async Task SetInitialFoldersAsync(
+            StorageFolder? openedFolder,
+            Func<StorageFolder?, StorageFolder?, Task> setFolders
+        )
+        {
+            StorageFolder? jpgFolder = openedFolder ?? await GetFolderOrNullAsync(_settingsService.JpgFolder);
+            StorageFolder? rawFolder = await GetFolderOrNullAsync(_settingsService.RawFolder);
+            if (jpgFolder is not null || rawFolder is not null)
             {
-                _ = _renameControl.ViewModel.SetJpgFolderAsync(initialJpgFolder);
+                await setFolders(jpgFolder, rawFolder);
+            }
+        }
+
+
+        /// <summary>
+        /// パスのフォルダーを取得する
+        /// </summary>
+        /// <param name="path">フォルダーのパス</param>
+        /// <returns>フォルダー (存在しない・開けない場合は null)</returns>
+        private static async Task<StorageFolder?> GetFolderOrNullAsync(string path)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+                {
+                    return null;
+                }
+
+                return await StorageFolder.GetFolderFromPathAsync(path);
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
 
         /// <summary>
         /// フォルダー比較ウィンドウを開く (既に開いている場合は、フォルダーの設定を変えずに前面に出す)
+        /// JPG フォルダーは、メインウィンドウで開いているフォルダー (無ければ設定の JPG フォルダー)、
+        /// RAW フォルダーは設定の RAW フォルダーを初期値にする
         /// </summary>
         /// <param name="initialJpgFolder">JPG フォルダーの初期値 (メインウィンドウで開いているフォルダー。無ければ null)</param>
         public void ShowCompareWindow(StorageFolder? initialJpgFolder)
@@ -150,11 +214,7 @@ namespace Viewer.Services
             _themeService.RegisterWindow(_compareWindow);
             _compareWindow.Activate();
 
-            // メインウィンドウでフォルダーを開いていれば、JPG フォルダーの初期値にする
-            if (initialJpgFolder is not null)
-            {
-                _ = compareControl.ViewModel.SetJpgFolderAsync(initialJpgFolder);
-            }
+            _ = SetInitialFoldersAsync(initialJpgFolder, compareControl.ViewModel.SetFoldersAsync);
         }
 
 
@@ -191,7 +251,7 @@ namespace Viewer.Services
 
         /// <summary>
         /// 振り分けウィンドウを開く (既に開いている場合は前面に出す)
-        /// 開いた直後は、フォルダーは未選択にする
+        /// 開いた直後は、設定の振り分けのフォルダーを選択済みにする (無い場合は未選択)
         /// </summary>
         public void ShowDistributeWindow()
         {
@@ -212,6 +272,60 @@ namespace Viewer.Services
             _distributeWindow.Closed += OnDistributeWindowClosed;
             _themeService.RegisterWindow(_distributeWindow);
             _distributeWindow.Activate();
+
+            _ = SetInitialDistributeFolderAsync(distributeControl);
+        }
+
+
+        /// <summary>
+        /// 振り分けウィンドウに、設定の振り分けのフォルダーを初期値として設定する (フォルダーが無い場合は未選択のまま)
+        /// </summary>
+        /// <param name="distributeControl">振り分け画面</param>
+        private async Task SetInitialDistributeFolderAsync(DistributeControl distributeControl)
+        {
+            StorageFolder? folder = await GetFolderOrNullAsync(_settingsService.DistributeFolder);
+            if (folder is not null)
+            {
+                await distributeControl.ViewModel.SetFolderAsync(folder);
+            }
+        }
+
+
+        /// <summary>
+        /// 設定ウィンドウを開く (既に開いている場合は前面に出す)
+        /// </summary>
+        public void ShowSettingsWindow()
+        {
+            if (_settingsWindow is not null)
+            {
+                _settingsWindow.Activate();
+                return;
+            }
+
+            // 設定の UserControl を作り、SubWindow に貼り付けて表示する
+            _settingsControl = new SettingsControl(_settingsService, _themeService);
+            _settingsWindow = new SubWindow(
+                _settingsControl,
+                SettingsWindowTitle,
+                SettingsWindowWidth,
+                SettingsWindowHeight
+            );
+            _settingsWindow.Closed += OnSettingsWindowClosed;
+            _themeService.RegisterWindow(_settingsWindow);
+            _settingsWindow.Activate();
+        }
+
+
+        /// <summary>
+        /// 設定ウィンドウが閉じられたときに、テーマの変更の受け取りをやめて、保持している参照を破棄する
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="args">イベント引数</param>
+        private void OnSettingsWindowClosed(object sender, WindowEventArgs args)
+        {
+            _settingsControl?.ViewModel.Dispose();
+            _settingsControl = null;
+            _settingsWindow = null;
         }
 
 
@@ -286,6 +400,7 @@ namespace Viewer.Services
             _renameWindow?.Close();
             _compareWindow?.Close();
             _distributeWindow?.Close();
+            _settingsWindow?.Close();
             _imageCompareWindow?.Close();
         }
     }

@@ -52,13 +52,18 @@ namespace Viewer
             // テーマの切り替えとウィンドウの表示・管理を行うサービスを作成し、メインウィンドウへ渡す
             // (前回選んだテーマは ThemeService の作成時に読み込み、各ウィンドウを開くときに反映する)
             ThemeService themeService = new();
-            WindowService windowService = new(themeService);
-            MainWindow mainWindow = new(windowService, themeService);
+            SettingsService settingsService = new();
+            WindowService windowService = new(themeService, settingsService);
+            MainWindow mainWindow = new(windowService, themeService, settingsService);
             windowService.AttachMainWindow(mainWindow);
 
             Window = mainWindow;
             DispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
             Window.Activate();
+
+            // 既定のフォルダーを作成し、設定の JPG フォルダーを開く (開けない場合は何も開かずに起動する)
+            settingsService.EnsureDefaultFolders();
+            _ = mainWindow.ViewModel.OpenStartupFolderAsync();
         }
     }
 }

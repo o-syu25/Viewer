@@ -94,16 +94,33 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// JPG フォルダーを設定して、プレビューを更新する
-        /// リネームウィンドウを開いたときに、メインウィンドウで開いているフォルダーを初期値として設定するために使う
+        /// JPG フォルダーと RAW フォルダーを設定して、プレビューを更新する
+        /// リネームウィンドウを開いたときに、初期値 (メインウィンドウで開いているフォルダー、設定のフォルダー) を
+        /// 設定するために使う
         /// </summary>
-        /// <param name="folder">JPG フォルダー</param>
-        public async Task SetJpgFolderAsync(StorageFolder folder)
+        /// <param name="jpgFolder">JPG フォルダー (未選択にする場合は null)</param>
+        /// <param name="rawFolder">RAW フォルダー (未選択にする場合は null)</param>
+        public async Task SetFoldersAsync(StorageFolder? jpgFolder, StorageFolder? rawFolder)
         {
-            _jpgFolder = folder;
-            JpgFolderPath = folder.Path;
+            _jpgFolder = jpgFolder;
+            JpgFolderPath = jpgFolder?.Path ?? UnselectedText;
+            _rawFolder = rawFolder;
+            RawFolderPath = rawFolder?.Path ?? UnselectedText;
             ResultText = string.Empty;
             await LoadFoldersAsync();
+        }
+
+
+        /// <summary>
+        /// 入力欄の初期値を、設定のデフォルト文字列にする
+        /// リネームウィンドウを開いたときに使う (ここで入力を変えても、設定のデフォルト値は変わらない)
+        /// </summary>
+        /// <param name="findText">置き換えで検索する文字列の初期値</param>
+        /// <param name="prefix">連番と組み合わせる任意の文字列の初期値</param>
+        public void ApplyDefaults(string findText, string prefix)
+        {
+            FindText = findText;
+            Prefix = prefix;
         }
 
 

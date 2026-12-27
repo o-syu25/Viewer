@@ -55,6 +55,20 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
+        /// フォルダーを設定して、プレビューを更新する
+        /// 振り分けウィンドウを開いたときに、設定のフォルダーを初期値として設定するために使う
+        /// </summary>
+        /// <param name="folder">振り分けるフォルダー</param>
+        public async Task SetFolderAsync(StorageFolder folder)
+        {
+            _folder = folder;
+            FolderPath = folder.Path;
+            ResultText = string.Empty;
+            await RefreshAsync();
+        }
+
+
+        /// <summary>
         /// 「フォルダー」の「選択」が押されたときのコマンド
         /// </summary>
         [RelayCommand]

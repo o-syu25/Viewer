@@ -19,6 +19,12 @@ namespace Viewer.Services
         /// </summary>
         AppTheme Theme { get; }
 
+        /// <summary>
+        /// テーマが切り替わったときに通知するイベント (表示メニューと設定画面のどちらで切り替えても、
+        /// もう一方の表示を合わせるために使う)
+        /// </summary>
+        event Action<AppTheme>? ThemeChanged;
+
 
         /// <summary>
         /// テーマを切り替え、開いているすべてのウィンドウに反映して保存する

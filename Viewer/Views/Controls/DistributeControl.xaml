@@ -15,7 +15,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- フォルダー選択 (このフォルダー直下の RAW と JPG を振り分ける。開いた直後は未選択) -->
+        <!-- フォルダー選択 (このフォルダー直下の RAW と JPG を振り分ける。開いた直後は設定の振り分けフォルダー) -->
         <Grid ColumnSpacing="12" RowSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="110" />
