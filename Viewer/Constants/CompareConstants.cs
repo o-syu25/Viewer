@@ -27,6 +27,16 @@ namespace Viewer.Constants
         public const int CompareWindowHeight = 640;
 
         /// <summary>
+        /// 残す側「JPG を残す」のインデックス (同名の JPG が無い RAW を移動する。既定)
+        /// </summary>
+        public const int KeepJpgIndex = 0;
+
+        /// <summary>
+        /// 残す側「RAW を残す」のインデックス (同名の RAW が無い JPG を移動する)
+        /// </summary>
+        public const int KeepRawIndex = 1;
+
+        /// <summary>
         /// フォルダーが選択されていないときの案内
         /// </summary>
         public const string SelectFoldersText = "JPGフォルダーとRAWフォルダーを選択してください。";
@@ -38,9 +48,30 @@ namespace Viewer.Constants
             "JPGフォルダーにJPGファイルがありません。すべてのRAWが移動対象になってしまうため、差分削除はできません。";
 
         /// <summary>
-        /// 移動対象の RAW が無いときのメッセージ
+        /// RAW を残すときに、RAW フォルダーに RAW が1件も無いときのメッセージ (すべての JPG が対象になってしまうため実行させない)
+        /// </summary>
+        public const string NoRawFilesText =
+            "RAWフォルダーにRAWファイルがありません。すべてのJPGが移動対象になってしまうため、差分削除はできません。";
+
+        /// <summary>
+        /// 移動対象の RAW が無いときのメッセージ (JPG を残すとき)
         /// </summary>
         public const string NoDiffText = "差分のRAWファイルはありません。";
+
+        /// <summary>
+        /// 移動対象の JPG が無いときのメッセージ (RAW を残すとき)
+        /// </summary>
+        public const string NoJpgDiffText = "差分のJPGファイルはありません。";
+
+        /// <summary>
+        /// 一覧の見出し (JPG を残すとき)
+        /// </summary>
+        public const string RawDiffHeaderText = "移動対象のRAWファイル";
+
+        /// <summary>
+        /// 一覧の見出し (RAW を残すとき)
+        /// </summary>
+        public const string JpgDiffHeaderText = "移動対象のJPGファイル";
 
         /// <summary>
         /// フォルダーの読み込みに失敗したときのメッセージ
@@ -58,6 +89,12 @@ namespace Viewer.Constants
         /// </summary>
         public const string ConfirmMessageFormat =
             "JPGが存在しないRAWファイル {0} 件を、\n{1} に移動します。よろしいですか？";
+
+        /// <summary>
+        /// RAW を残すときの、差分削除の確認ダイアログのメッセージ ({0}: 移動対象の件数、{1}: 移動先の delete フォルダーのパス)
+        /// </summary>
+        public const string JpgConfirmMessageFormat =
+            "RAWが存在しないJPGファイル {0} 件を、\n{1} に移動します。よろしいですか？";
 
         /// <summary>
         /// 比較したファイルの件数の表示 ({0}: JPG の件数、{1}: RAW の件数)

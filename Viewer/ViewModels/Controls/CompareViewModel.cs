@@ -253,11 +253,51 @@ namespace Viewer.ViewModels.Controls
         }
         #endregion フォルダー
 
+        #region 残す側
+        /// <summary>
+        /// 残す側のインデックス (0: JPG を残す (同名の JPG が無い RAW を移動する。既定) / 1: RAW を残す (同名の RAW が無い JPG を移動する))
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DiffHeaderText))]
+        public partial int KeepSideIndex { get; set; } = KeepJpgIndex;
+
+        /// <summary>
+        /// JPG を残すか (false の場合は RAW を残す)
+        /// </summary>
+        private bool IsKeepJpg => KeepSideIndex != KeepRawIndex;
+
+        /// <summary>
+        /// 移動対象の一覧の見出し (移動する側に合わせて「RAW」「JPG」を切り替える)
+        /// </summary>
+        public string DiffHeaderText => IsKeepJpg ? RawDiffHeaderText : JpgDiffHeaderText;
+
+
+        /// <summary>
+        /// 残す側が変わったときに、比較し直す
+        /// </summary>
+        /// <param name="value">新しい残す側のインデックス</param>
+        partial void OnKeepSideIndexChanged(int value)
+        {
+            ResultText = string.Empty;
+            _ = RefreshAsync();
+        }
+        #endregion 残す側
+
         #region 比較結果
         /// <summary>
-        /// 移動対象 (同名の JPG が無い) の RAW ファイル
+        /// 移動対象のファイル (JPG を残すときは同名の JPG が無い RAW、RAW を残すときは同名の RAW が無い JPG)
         /// </summary>
         private readonly List<StorageFile> _diffFiles = [];
+
+        /// <summary>
+        /// 移動対象のファイルがあるフォルダー (比較したときの残す側で決まる。移動先の delete フォルダーはこの中に作る)
+        /// </summary>
+        private StorageFolder? _diffFolder;
+
+        /// <summary>
+        /// 移動対象を比較したときに、JPG を残す側だったか (確認のメッセージに使う)
+        /// </summary>
+        private bool _isDiffKeepJpg = true;
 
         /// <summary>
         /// 比較結果の更新ごとに増やす番号 (古い更新の結果で、新しい結果を上書きしないために使う)
@@ -290,9 +330,9 @@ namespace Viewer.ViewModels.Controls
         /// 差分削除の確認ダイアログに表示するメッセージ
         /// </summary>
         public string ConfirmMessage => string.Format(
-            ConfirmMessageFormat,
+            _isDiffKeepJpg ? ConfirmMessageFormat : JpgConfirmMessageFormat,
             _diffFiles.Count,
-            Path.Combine(_rawFolder?.Path ?? string.Empty, DeleteFolderName)
+            Path.Combine(_diffFolder?.Path ?? string.Empty, DeleteFolderName)
         );
 
 
@@ -304,16 +344,19 @@ namespace Viewer.ViewModels.Controls
         public async Task RefreshAsync()
         {
             int version = ++_refreshVersion;
+            bool isKeepJpg = IsKeepJpg;
+            StorageFolder? jpgFolder = _jpgFolder;
+            StorageFolder? rawFolder = _rawFolder;
 
             List<StorageFile> diffFiles = [];
             string summary;
-            if (_jpgFolder is null || _rawFolder is null)
+            if (jpgFolder is null || rawFolder is null)
             {
                 summary = SelectFoldersText;
             }
             else
             {
-                summary = await CompareAsync(_jpgFolder, _rawFolder, diffFiles);
+                summary = await CompareAsync(jpgFolder, rawFolder, isKeepJpg, diffFiles);
             }
 
             // 比較中に別の更新が始まっていた場合は、新しい方の結果を残す
@@ -322,6 +365,9 @@ namespace Viewer.ViewModels.Controls
                 return;
             }
 
+            // 移動先の delete フォルダーは、移動するファイルがある側のフォルダーの中に作る
+            _isDiffKeepJpg = isKeepJpg;
+            _diffFolder = isKeepJpg ? rawFolder : jpgFolder;
             _diffFiles.Clear();
             _diffFiles.AddRange(diffFiles);
             DiffFileNames.Clear();
@@ -336,15 +382,18 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// JPG フォルダーと RAW フォルダーを比較し、同名の JPG が無い RAW を集める
+        /// JPG フォルダーと RAW フォルダーを比較し、移動対象を集める
+        /// JPG を残すときは同名の JPG が無い RAW、RAW を残すときは同名の RAW が無い JPG を移動対象にする
         /// </summary>
         /// <param name="jpgFolder">JPG フォルダー</param>
         /// <param name="rawFolder">RAW フォルダー</param>
-        /// <param name="diffFiles">移動対象の RAW を追加するリスト</param>
+        /// <param name="isKeepJpg">JPG を残すか (false の場合は RAW を残す)</param>
+        /// <param name="diffFiles">移動対象のファイルを追加するリスト</param>
         /// <returns>件数・案内の表示</returns>
         private static async Task<string> CompareAsync(
             StorageFolder jpgFolder,
             StorageFolder rawFolder,
+            bool isKeepJpg,
             List<StorageFile> diffFiles
         )
         {
@@ -360,23 +409,25 @@ namespace Viewer.ViewModels.Controls
                 return CompareLoadFailedText;
             }
 
-            // JPG が1件も無い場合は、すべての RAW が差分になってしまうため対象にしない
-            if (jpgFiles.Count == 0)
+            // 残す側のファイルが1件も無い場合は、もう一方がすべて差分になってしまうため対象にしない
+            List<StorageFile> keptFiles = isKeepJpg ? jpgFiles : rawFiles;
+            List<StorageFile> targetFiles = isKeepJpg ? rawFiles : jpgFiles;
+            if (keptFiles.Count == 0)
             {
-                return NoJpgFilesText;
+                return isKeepJpg ? NoJpgFilesText : NoRawFilesText;
             }
 
-            // JPG のファイル名 (拡張子なし) を、大文字小文字を区別せずに比較できるよう集める
-            HashSet<string> jpgNames = new(StringComparer.OrdinalIgnoreCase);
-            foreach (StorageFile file in jpgFiles)
+            // 残す側のファイル名 (拡張子なし) を、大文字小文字を区別せずに比較できるよう集める
+            HashSet<string> keptNames = new(StringComparer.OrdinalIgnoreCase);
+            foreach (StorageFile file in keptFiles)
             {
-                jpgNames.Add(Path.GetFileNameWithoutExtension(file.Name));
+                keptNames.Add(Path.GetFileNameWithoutExtension(file.Name));
             }
 
-            // 同名の JPG が無い RAW を差分とする (名前順に並べる)
-            foreach (StorageFile file in rawFiles)
+            // 残す側に同名のファイルが無いものを差分とする (名前順に並べる)
+            foreach (StorageFile file in targetFiles)
             {
-                if (!jpgNames.Contains(Path.GetFileNameWithoutExtension(file.Name)))
+                if (!keptNames.Contains(Path.GetFileNameWithoutExtension(file.Name)))
                 {
                     diffFiles.Add(file);
                 }
@@ -387,7 +438,7 @@ namespace Viewer.ViewModels.Controls
             string counts = string.Format(FileCountsFormat, jpgFiles.Count, rawFiles.Count);
             if (diffFiles.Count == 0)
             {
-                return string.Format(NoDiffSummaryFormat, counts, NoDiffText);
+                return string.Format(NoDiffSummaryFormat, counts, isKeepJpg ? NoDiffText : NoJpgDiffText);
             }
 
             return string.Format(DiffSummaryFormat, counts, diffFiles.Count);
@@ -433,12 +484,14 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
-        /// 移動対象の RAW を、RAW フォルダー内の delete フォルダーへ移動する
+        /// 移動対象のファイルを、そのファイルがあるフォルダー内の delete フォルダーへ移動する
+        /// (JPG を残すときは RAW フォルダー内、RAW を残すときは JPG フォルダー内)
         /// 確認は画面 (CompareControl) で行ってから呼ぶ。移動後は比較結果を更新する
         /// </summary>
         public async Task DeleteDiffAsync()
         {
-            if (_isBusy || _rawFolder is null || _diffFiles.Count == 0)
+            StorageFolder? diffFolder = _diffFolder;
+            if (_isBusy || diffFolder is null || _diffFiles.Count == 0)
             {
                 return;
             }
@@ -453,7 +506,7 @@ namespace Viewer.ViewModels.Controls
             try
             {
                 // delete フォルダーを作成 (既にあればそのまま開く) して、差分を移動する
-                StorageFolder deleteFolder = await _rawFolder.CreateFolderAsync(
+                StorageFolder deleteFolder = await diffFolder.CreateFolderAsync(
                     DeleteFolderName, CreationCollisionOption.OpenIfExists
                 );
 
