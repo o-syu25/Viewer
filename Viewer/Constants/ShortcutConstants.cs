@@ -40,6 +40,8 @@ namespace Viewer.Constants
                     new("Delete", "表示中の画像を delete フォルダーへ移動"),
                     new("Ctrl+Delete", "チェックした画像をまとめて delete フォルダーへ移動"),
                     new("Ctrl+Z", "最後の削除・一括削除を元に戻す (別のフォルダーを開くまで)"),
+                    new("Ctrl+Shift+C", "チェックした画像をフォルダーへコピー"),
+                    new("Ctrl+Shift+M", "チェックした画像をフォルダーへ移動"),
                     new("Ctrl+W", "アプリを終了"),
                 ]
             ),
@@ -58,6 +60,9 @@ namespace Viewer.Constants
                     new("Ctrl+I", "メタデータの表示/非表示"),
                     new("Ctrl+L", "ファイル名一覧の表示/非表示"),
                     new("Space", "表示中の画像のチェックを切り替え"),
+                    new("Ctrl+A", "すべてチェック"),
+                    new("Ctrl+Shift+A", "チェックをすべて外す"),
+                    new("Ctrl+Shift+I", "チェックを反転"),
                     new("Ctrl++ / Ctrl+-", "拡大 / 縮小"),
                     new("Ctrl+0", "ウィンドウに合わせる"),
                     new("Ctrl+1", "等倍 (100%。画像の1ピクセルを画面の1ピクセルで表示)"),

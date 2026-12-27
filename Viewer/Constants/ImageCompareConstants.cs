@@ -40,5 +40,17 @@ namespace Viewer.Constants
         /// 拡大中かどうか・左右の表示が同じかどうかを判定するときの、スクロール位置の誤差の許容範囲
         /// </summary>
         public const double OffsetTolerance = 0.5;
+
+        /// <summary>
+        /// 「左を残す」「右を残す」の確認ダイアログのタイトル
+        /// </summary>
+        public const string KeepImageTitle = "残す画像を選ぶ";
+
+        /// <summary>
+        /// 「左を残す」「右を残す」の確認ダイアログのメッセージ
+        /// ({0}: 残す画像のファイル名、{1}: 移動する画像のファイル名、{2}: 移動先の delete フォルダーのパス)
+        /// </summary>
+        public const string KeepImageConfirmFormat =
+            "「{0}」を残して、「{1}」を\n{2} に移動します。よろしいですか？";
     }
 }

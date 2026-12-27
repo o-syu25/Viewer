@@ -37,13 +37,20 @@ namespace Viewer.ViewModels.Controls
         /// 左に表示する画像 (読み込む前は null)
         /// </summary>
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanKeep))]
         public partial ComparedImage? LeftImage { get; set; }
 
         /// <summary>
         /// 右に表示する画像 (読み込む前は null)
         /// </summary>
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanKeep))]
         public partial ComparedImage? RightImage { get; set; }
+
+        /// <summary>
+        /// 「左を残す」「右を残す」を押せるか (2枚とも読み込みが終わっている場合。読み込めなかった画像も選べる)
+        /// </summary>
+        public bool CanKeep => LeftImage is not null && RightImage is not null;
 
         /// <summary>
         /// 左右の拡大・縮小とスクロールを連動させるか

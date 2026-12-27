@@ -138,6 +138,8 @@ namespace Viewer.Views
         /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
         /// Ctrl+E でメタデータを CSV に出力し、Ctrl+Shift+T でテーマを切り替え、Ctrl+Shift+S で振り分けウィンドウを開く
         /// Ctrl+, で設定ウィンドウを開く、F5 でフォルダーを読み直して最新の状態に更新する
+        /// Ctrl+A / Ctrl+Shift+A / Ctrl+Shift+I ですべてチェック・チェックをすべて外す・チェックを反転、
+        /// Ctrl+Shift+C / Ctrl+Shift+M でチェックした画像をフォルダーへコピー・移動する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる、Ctrl+1 で等倍にする
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -200,8 +202,8 @@ namespace Viewer.Views
                 return;
             }
 
-            // Ctrl+I: メタデータの表示/非表示を切り替える
-            if (isCtrlDown && e.Key == Windows.System.VirtualKey.I)
+            // Ctrl+I: メタデータの表示/非表示を切り替える (Ctrl+Shift+I はチェックを反転に使う)
+            if (isCtrlDown && !isShiftDown && e.Key == Windows.System.VirtualKey.I)
             {
                 ViewModel.ToggleMetadataCommand.Execute(null);
                 e.Handled = true;
@@ -320,6 +322,15 @@ namespace Viewer.Views
                 return;
             }
 
+            // チェックの操作 (番号入力欄の Ctrl+A は文字の全選択に使うため、文字の入力中は上で処理を終えている)
+            // Ctrl+A: すべてチェック / Ctrl+Shift+A: チェックをすべて外す / Ctrl+Shift+I: チェックを反転
+            // Ctrl+Shift+C / Ctrl+Shift+M: チェックした画像をフォルダーへコピー / 移動
+            if (isCtrlDown && TryExecuteCheckShortcut(e.Key, isShiftDown))
+            {
+                e.Handled = true;
+                return;
+            }
+
             // Ctrl+Z: 最後の削除・一括削除を元に戻す (元に戻せるものが無い場合は何もしない)
             if (isCtrlDown && e.Key == Windows.System.VirtualKey.Z)
             {
@@ -375,6 +386,39 @@ namespace Viewer.Views
                     e.Handled = true;
                     break;
             }
+        }
+
+
+        /// <summary>
+        /// Ctrl を押しながらのキーが、チェックの操作のショートカットであれば実行する
+        /// (実行できない状態のとき (画像が無い・チェックが無いなど) は、何もせずに処理済みにする)
+        /// </summary>
+        /// <param name="key">押されたキー</param>
+        /// <param name="isShiftDown">Shift キーが押されているか</param>
+        /// <returns>チェックの操作のショートカットだった場合は true</returns>
+        private bool TryExecuteCheckShortcut(Windows.System.VirtualKey key, bool isShiftDown)
+        {
+            System.Windows.Input.ICommand? command = (key, isShiftDown) switch
+            {
+                (Windows.System.VirtualKey.A, false) => ViewModel.CheckAllCommand,
+                (Windows.System.VirtualKey.A, true) => ViewModel.ClearChecksCommand,
+                (Windows.System.VirtualKey.I, true) => ViewModel.InvertChecksCommand,
+                (Windows.System.VirtualKey.C, true) => ViewModel.CopyCheckedToFolderCommand,
+                (Windows.System.VirtualKey.M, true) => ViewModel.MoveCheckedToFolderCommand,
+                _ => null,
+            };
+
+            if (command is null)
+            {
+                return false;
+            }
+
+            if (command.CanExecute(null))
+            {
+                command.Execute(null);
+            }
+
+            return true;
         }
     }
 }

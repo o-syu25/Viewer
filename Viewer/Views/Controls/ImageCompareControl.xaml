@@ -36,10 +36,12 @@
                 ViewChanged="OnPaneViewChanged" />
         </Grid>
 
-        <!-- 連動の切り替え・枠に合わせる・閉じる -->
+        <!-- 連動の切り替え・残す画像の選択・枠に合わせる・閉じる -->
         <Grid Grid.Row="1" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
@@ -48,13 +50,34 @@
                 VerticalAlignment="Center"
                 Content="左右の拡大・縮小とスクロールを連動する"
                 IsChecked="{x:Bind ViewModel.IsViewLinked, Mode=TwoWay}" />
-            <Button Grid.Column="1" Click="OnResetZoomClick">
+            <!-- 残す画像を選ぶ: 確認してから、もう一方の画像を delete フォルダーへ移動し、ウィンドウを閉じる -->
+            <Button
+                Grid.Column="1"
+                IsEnabled="{x:Bind ViewModel.CanKeep, Mode=OneWay}"
+                ToolTipService.ToolTip="左の画像を残して、右の画像を delete フォルダーへ移動する"
+                Click="OnKeepLeftClick">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE76B;" FontSize="14" />
+                    <TextBlock Text="左を残す" />
+                </StackPanel>
+            </Button>
+            <Button
+                Grid.Column="2"
+                IsEnabled="{x:Bind ViewModel.CanKeep, Mode=OneWay}"
+                ToolTipService.ToolTip="右の画像を残して、左の画像を delete フォルダーへ移動する"
+                Click="OnKeepRightClick">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="右を残す" />
+                    <FontIcon Glyph="&#xE76C;" FontSize="14" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="3" Click="OnResetZoomClick">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE9A6;" FontSize="14" />
                     <TextBlock Text="枠に合わせる" />
                 </StackPanel>
             </Button>
-            <Button Grid.Column="2" Content="閉じる" Click="OnCloseClick" />
+            <Button Grid.Column="4" Content="閉じる" Click="OnCloseClick" />
         </Grid>
     </Grid>
 </UserControl>

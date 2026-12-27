@@ -19,6 +19,17 @@ namespace Viewer.Services
         /// </summary>
         event Action<string>? FolderRenamed;
 
+        /// <summary>
+        /// 2枚並べて比較で「左を残す」「右を残す」が押されたときに、残さない方の画像のパスを通知する
+        /// (メインウィンドウで delete フォルダーへ移動する。確認は比較ウィンドウで済んでいる)
+        /// </summary>
+        event Action<string>? ImageDeleteRequested;
+
+        /// <summary>
+        /// 2枚並べて比較のウィンドウが閉じられたことを通知する (メインウィンドウでチェックを外すために使う)
+        /// </summary>
+        event Action? ImageCompareWindowClosed;
+
 
         /// <summary>
         /// リネームウィンドウを開く (既に開いている場合は、フォルダーの設定を変えずに前面に出す)

@@ -88,6 +88,16 @@ namespace Viewer.Services
         /// </summary>
         public event Action<string>? FolderRenamed;
 
+        /// <summary>
+        /// 2枚並べて比較で「左を残す」「右を残す」が押されたときに、残さない方の画像のパスを通知する
+        /// </summary>
+        public event Action<string>? ImageDeleteRequested;
+
+        /// <summary>
+        /// 2枚並べて比較のウィンドウが閉じられたことを通知する
+        /// </summary>
+        public event Action? ImageCompareWindowClosed;
+
 
         /// <summary>
         /// コンストラクタ
@@ -232,6 +242,7 @@ namespace Viewer.Services
 
             // 2枚並べて比較する UserControl を作り、SubWindow に貼り付けて最大化して表示する
             _imageCompareControl = new ImageCompareControl();
+            _imageCompareControl.DeleteRequested += OnImageCompareDeleteRequested;
             _imageCompareWindow = new SubWindow(
                 _imageCompareControl,
                 ImageCompareWindowTitle,
@@ -348,8 +359,26 @@ namespace Viewer.Services
         /// <param name="args">イベント引数</param>
         private void OnImageCompareWindowClosed(object sender, WindowEventArgs args)
         {
+            if (_imageCompareControl is not null)
+            {
+                _imageCompareControl.DeleteRequested -= OnImageCompareDeleteRequested;
+            }
+
             _imageCompareControl = null;
             _imageCompareWindow = null;
+
+            // 比較し終えたチェックを、メインウィンドウで外す
+            ImageCompareWindowClosed?.Invoke();
+        }
+
+
+        /// <summary>
+        /// 2枚並べて比較で、残さない方の画像の移動を頼まれたときに、メインウィンドウへ通知する
+        /// </summary>
+        /// <param name="path">移動する画像のパス</param>
+        private void OnImageCompareDeleteRequested(string path)
+        {
+            ImageDeleteRequested?.Invoke(path);
         }
 
 

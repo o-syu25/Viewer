@@ -96,6 +96,12 @@ namespace Viewer.ViewModels
 
             // リネームウィンドウでファイル名が変わったら、必要に応じて画像の一覧を読み直す
             _windowService.FolderRenamed += OnFolderRenamed;
+
+            // 2枚並べて比較で「左を残す」「右を残す」が押されたら、残さない方の画像を delete フォルダーへ移動する
+            _windowService.ImageDeleteRequested += OnImageDeleteRequested;
+
+            // 2枚並べて比較のウィンドウを閉じたら、比較し終えたチェックを外す (続けて別の2枚をチェックしやすくする)
+            _windowService.ImageCompareWindowClosed += OnImageCompareWindowClosed;
         }
         #endregion 初期化
 
@@ -1509,6 +1515,33 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
+        /// 2枚並べて比較のウィンドウが閉じられたときに、すべての画像のチェックを外す
+        /// (「閉じる」・Esc・「左を残す」「右を残す」のどれで閉じても外す。メインウィンドウを閉じるときも呼ばれる)
+        /// </summary>
+        private void OnImageCompareWindowClosed() => ClearChecks();
+
+
+        /// <summary>
+        /// 2枚並べて比較で「左を残す」「右を残す」が押されたときに、残さない方の画像を delete フォルダーへ移動する
+        /// (確認は比較ウィンドウで済んでいる。Delete と同じく、元に戻すの記録を残す)
+        /// 比較している間に別のフォルダーを開いた・画像が移動されたなどで一覧に無い場合は、何もしない
+        /// </summary>
+        /// <param name="path">移動する画像のパス</param>
+        private async void OnImageDeleteRequested(string path)
+        {
+            // 比較のウィンドウを閉じたときにチェックを外すため、ここではチェックの状態を見ずに、パスで探す
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                if (string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase))
+                {
+                    await DeleteEntryAsync(entry);
+                    return;
+                }
+            }
+        }
+
+
+        /// <summary>
         /// メッセージダイアログを表示する
         /// </summary>
         /// <param name="title">ダイアログのタイトル</param>
@@ -1824,6 +1857,24 @@ namespace Viewer.ViewModels
         /// </summary>
         public async Task DeleteSelectedAsync()
         {
+            // 画像が選択されていない場合は何もしない
+            if (_currentIndex < 0 || _currentIndex >= FileEntries.Count)
+            {
+                return;
+            }
+
+            await DeleteEntryAsync(FileEntries[_currentIndex]);
+        }
+
+
+        /// <summary>
+        /// 指定した画像を、開いているフォルダー内の delete フォルダーへ移動してリストを更新する
+        /// (表示中の画像の削除と、2枚並べて比較の「左を残す」「右を残す」で使う)
+        /// 表示中の画像を移動した場合は、同じ位置の次の画像 (末尾なら1つ前) を表示する
+        /// </summary>
+        /// <param name="target">移動する画像 (開いているフォルダーの一覧にある項目)</param>
+        private async Task DeleteEntryAsync(ImageFileEntry target)
+        {
             // 移動中に再度呼ばれた場合は、同じ画像を二重に処理しないよう受け付けない
             // 元に戻している最中も、戻している画像と重ならないよう受け付けない
             if (_isDeleting || _isUndoing)
@@ -1835,14 +1886,13 @@ namespace Viewer.ViewModels
             // 移動の途中で別のフォルダーを開いても移動先が変わらないよう、最初に取っておく (一括削除と同じ)
             StorageFolder? folder = _currentFolder;
 
-            // フォルダーを開いていない場合や、画像が選択されていない場合は何もしない
-            if (folder is null || _currentIndex < 0 || _currentIndex >= FileEntries.Count)
+            // フォルダーを開いていない場合や、一覧に無い画像の場合は何もしない
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            if (folder is null || !entries.Contains(target))
             {
                 return;
             }
 
-            ObservableCollection<ImageFileEntry> entries = FileEntries;
-            ImageFileEntry target = entries[_currentIndex];
             string originalPath = target.Path;
             string movedPath;
 

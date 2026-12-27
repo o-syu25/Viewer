@@ -155,6 +155,7 @@
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE8C8;" />
                             </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+C</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
                         </MenuFlyoutItem>
                         <MenuFlyoutItem
                             Text="チェックした画像を移動..."
@@ -162,6 +163,7 @@
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE8DE;" />
                             </MenuFlyoutItem.Icon>
+                            <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+M</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
                         </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
                         <!-- ウィンドウを開く操作 (チェックの状態にかかわらず開ける) -->

@@ -47,6 +47,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8C8;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+C</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 Text="チェックした画像を移動..."
@@ -54,6 +55,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8DE;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+M</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
@@ -114,6 +116,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE73A;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+A</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 Text="チェックを反転"
@@ -121,6 +124,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE8AB;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+I</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 Text="チェックをすべて外す"
@@ -128,6 +132,7 @@
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE894;" />
                 </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+Shift+A</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
