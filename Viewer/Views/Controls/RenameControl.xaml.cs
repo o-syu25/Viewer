@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Controls;
 
 using Viewer.Helpers;
 
+using Viewer.Services;
+
 using Viewer.ViewModels.Controls;
 
 using static Viewer.Constants.UiConstants;
@@ -24,7 +26,7 @@ namespace Viewer.Views.Controls
         /// <summary>
         /// XAML の x:Bind から参照する ViewModel
         /// </summary>
-        public RenameViewModel ViewModel { get; } = new();
+        public RenameViewModel ViewModel { get; }
 
         /// <summary>
         /// ウィンドウを閉じるよう SubWindow に依頼する
@@ -34,9 +36,12 @@ namespace Viewer.Views.Controls
 
         /// <summary>
         /// コンストラクタ
+        /// x:Bind は画面の読み込み時に値を取得するため、ViewModel は InitializeComponent の前に作る
         /// </summary>
-        public RenameControl()
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス (「設定値に戻す」で使う)</param>
+        public RenameControl(ISettingsService settingsService)
         {
+            ViewModel = new RenameViewModel(settingsService);
             InitializeComponent();
 
             // フォルダーをエクスプローラーで開けなかったときに、ダイアログで知らせる

@@ -12,7 +12,11 @@ using Windows.System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using Viewer.Helpers;
+
 using Viewer.Models;
+
+using Viewer.Services;
 
 using static Viewer.Constants.FileConstants;
 using static Viewer.Constants.RenameConstants;
@@ -85,25 +89,72 @@ namespace Viewer.ViewModels.Controls
 
 
         /// <summary>
+        /// 設定の保存・読み込みを行うサービス (「設定値に戻す」で使う)
+        /// </summary>
+        private readonly ISettingsService _settingsService;
+
+
+        /// <summary>
         /// コンストラクタ
         /// </summary>
-        public RenameViewModel()
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス</param>
+        public RenameViewModel(ISettingsService settingsService)
         {
+            _settingsService = settingsService;
             UpdatePreview();
         }
 
 
         /// <summary>
-        /// JPG フォルダーを設定して、プレビューを更新する
-        /// リネームウィンドウを開いたときに、メインウィンドウで開いているフォルダーを初期値として設定するために使う
+        /// JPG フォルダーと RAW フォルダーを設定して、プレビューを更新する
+        /// リネームウィンドウを開いたときに、初期値 (メインウィンドウで開いているフォルダー、設定のフォルダー) を
+        /// 設定するために使う
         /// </summary>
-        /// <param name="folder">JPG フォルダー</param>
-        public async Task SetJpgFolderAsync(StorageFolder folder)
+        /// <param name="jpgFolder">JPG フォルダー (未選択にする場合は null)</param>
+        /// <param name="rawFolder">RAW フォルダー (未選択にする場合は null)</param>
+        public async Task SetFoldersAsync(StorageFolder? jpgFolder, StorageFolder? rawFolder)
         {
-            _jpgFolder = folder;
-            JpgFolderPath = folder.Path;
+            _jpgFolder = jpgFolder;
+            JpgFolderPath = jpgFolder?.Path ?? UnselectedText;
+            _rawFolder = rawFolder;
+            RawFolderPath = rawFolder?.Path ?? UnselectedText;
             ResultText = string.Empty;
             await LoadFoldersAsync();
+        }
+
+
+        /// <summary>
+        /// 入力欄の初期値を、設定のデフォルト文字列にする
+        /// リネームウィンドウを開いたときに使う (ここで入力を変えても、設定のデフォルト値は変わらない)
+        /// </summary>
+        /// <param name="findText">置き換えで検索する文字列の初期値</param>
+        /// <param name="prefix">連番と組み合わせる任意の文字列の初期値</param>
+        /// <param name="digits">連番の桁数の初期値</param>
+        public void ApplyDefaults(string findText, string prefix, int digits)
+        {
+            FindText = findText;
+            Prefix = prefix;
+            Digits = digits;
+        }
+
+
+        /// <summary>
+        /// 「設定値に戻す」が押されたときのコマンド
+        /// フォルダー (設定の JPG・RAW フォルダー) と入力欄 (検索する文字列・任意の文字列・桁数) を、
+        /// 現在の設定の値に戻す。設定のフォルダーが無い場合は未選択にする
+        /// </summary>
+        [RelayCommand]
+        private async Task ResetToSettingsAsync()
+        {
+            ApplyDefaults(
+                _settingsService.RenameFindText,
+                _settingsService.RenamePrefix,
+                _settingsService.RenameDigits
+            );
+
+            StorageFolder? jpgFolder = await FolderHelper.GetFolderOrNullAsync(_settingsService.JpgFolder);
+            StorageFolder? rawFolder = await FolderHelper.GetFolderOrNullAsync(_settingsService.RawFolder);
+            await SetFoldersAsync(jpgFolder, rawFolder);
         }
 
 

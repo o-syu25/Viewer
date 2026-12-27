@@ -1,0 +1,116 @@
+/// <summary>
+/// - SettingsConstants.cs
+/// - 設定画面・設定の保存に関する定数
+/// </summary>
+
+
+namespace Viewer.Constants
+{
+    /// <summary>
+    /// 設定画面・設定の保存に関する定数
+    /// </summary>
+    public static class SettingsConstants
+    {
+        /// <summary>
+        /// 設定ウィンドウのタイトル
+        /// </summary>
+        public const string SettingsWindowTitle = "設定";
+
+        /// <summary>
+        /// 設定ウィンドウの幅 (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
+        /// </summary>
+        public const int SettingsWindowWidth = 960;
+
+        /// <summary>
+        /// 設定ウィンドウの高さ (表示倍率 100% のときのピクセル数。実際は表示倍率に合わせて拡大する)
+        /// </summary>
+        public const int SettingsWindowHeight = 720;
+
+        /// <summary>
+        /// 起動時に開く JPG フォルダーを保存する、アプリの設定のキー
+        /// </summary>
+        public const string JpgFolderSettingKey = "DefaultJpgFolder";
+
+        /// <summary>
+        /// 比較・リネームで初期値にする RAW フォルダーを保存する、アプリの設定のキー
+        /// </summary>
+        public const string RawFolderSettingKey = "DefaultRawFolder";
+
+        /// <summary>
+        /// 振り分けで初期値にするフォルダーを保存する、アプリの設定のキー
+        /// </summary>
+        public const string DistributeFolderSettingKey = "DefaultDistributeFolder";
+
+        /// <summary>
+        /// ファイル名の一括変更の「検索する文字列」の既定値を保存する、アプリの設定のキー
+        /// </summary>
+        public const string RenameFindTextSettingKey = "DefaultRenameFindText";
+
+        /// <summary>
+        /// ファイル名の一括変更の「任意の文字列」の既定値を保存する、アプリの設定のキー
+        /// </summary>
+        public const string RenamePrefixSettingKey = "DefaultRenamePrefix";
+
+        /// <summary>
+        /// ファイル名の一括変更の「桁数」(連番) の既定値を保存する、アプリの設定のキー
+        /// </summary>
+        public const string RenameDigitsSettingKey = "DefaultRenameDigits";
+
+        /// <summary>
+        /// 設定ファイル (JSON) の拡張子
+        /// </summary>
+        public const string SettingsFileExtension = ".json";
+
+        /// <summary>
+        /// 保存・読み込みダイアログに表示する、設定ファイルの種類の名前
+        /// </summary>
+        public const string SettingsFileTypeLabel = "JSON ファイル";
+
+        /// <summary>
+        /// 書き出しの保存ダイアログの初期のファイル名
+        /// </summary>
+        public const string SettingsFileSuggestedName = "Viewer_settings";
+
+        /// <summary>
+        /// 設定を書き出したときのメッセージ ({0}: 保存したファイルのパス)
+        /// </summary>
+        public const string SettingsExportedFormat = "設定を書き出しました。\n{0}";
+
+        /// <summary>
+        /// 設定を書き出せなかったときのメッセージ
+        /// </summary>
+        public const string SettingsExportFailedText =
+            "設定を書き出せませんでした。ファイルが使用中でないか、保存先に書き込めるか確認してください。";
+
+        /// <summary>
+        /// 設定を読み込んだときのメッセージ ({0}: 読み込んだファイルのパス)
+        /// </summary>
+        public const string SettingsImportedFormat = "設定を読み込みました。\n{0}";
+
+        /// <summary>
+        /// 設定を読み込めなかったときのメッセージ
+        /// </summary>
+        public const string SettingsImportFailedText =
+            "設定を読み込めませんでした。このアプリで書き出した JSON ファイルか確認してください。";
+
+        /// <summary>
+        /// 既定のフォルダーを作る、ピクチャーフォルダーの中のフォルダー名
+        /// </summary>
+        public const string AppFolderName = "Viewer";
+
+        /// <summary>
+        /// 既定の JPG フォルダーの名前 (ピクチャー\Viewer の中)
+        /// </summary>
+        public const string DefaultJpgSubFolderName = "JPG";
+
+        /// <summary>
+        /// 既定の RAW フォルダーの名前 (ピクチャー\Viewer の中)
+        /// </summary>
+        public const string DefaultRawSubFolderName = "RAW";
+
+        /// <summary>
+        /// ピクチャーフォルダーを取得できなかったときに使う、ユーザーのフォルダーの中のフォルダー名
+        /// </summary>
+        public const string FallbackPicturesFolderName = "Pictures";
+    }
+}

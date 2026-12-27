@@ -72,6 +72,7 @@ namespace Viewer.Constants
                     new("Ctrl+Shift+S", "RAW と JPG の振り分けを開く"),
                     new("Ctrl+K", "フォルダー比較を開く"),
                     new("Ctrl+D", "チェックした2枚の画像を並べて比較 (2枚チェックしたときだけ)"),
+                    new("Ctrl+,", "設定を開く"),
                     new("F1", "ショートカット一覧を開く"),
                 ]
             ),

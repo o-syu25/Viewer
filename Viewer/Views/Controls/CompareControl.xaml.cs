@@ -8,6 +8,8 @@ using Microsoft.UI.Xaml.Controls;
 
 using Viewer.Helpers;
 
+using Viewer.Services;
+
 using Viewer.ViewModels.Controls;
 
 using static Viewer.Constants.CompareConstants;
@@ -25,7 +27,7 @@ namespace Viewer.Views.Controls
         /// <summary>
         /// XAML の x:Bind から参照する ViewModel
         /// </summary>
-        public CompareViewModel ViewModel { get; } = new();
+        public CompareViewModel ViewModel { get; }
 
         /// <summary>
         /// ウィンドウを閉じるよう SubWindow に依頼する
@@ -35,9 +37,12 @@ namespace Viewer.Views.Controls
 
         /// <summary>
         /// コンストラクタ
+        /// x:Bind は画面の読み込み時に値を取得するため、ViewModel は InitializeComponent の前に作る
         /// </summary>
-        public CompareControl()
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス (「設定値に戻す」で使う)</param>
+        public CompareControl(ISettingsService settingsService)
         {
+            ViewModel = new CompareViewModel(settingsService);
             InitializeComponent();
 
             // フォルダーをエクスプローラーで開けなかったときに、ダイアログで知らせる

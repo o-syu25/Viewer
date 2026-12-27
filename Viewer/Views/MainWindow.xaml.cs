@@ -37,9 +37,10 @@ namespace Viewer.Views
         /// </summary>
         /// <param name="windowService">ウィンドウの表示・管理を行うサービス</param>
         /// <param name="themeService">テーマの切り替えを行うサービス</param>
-        public MainWindow(IWindowService windowService, ThemeService themeService)
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス</param>
+        public MainWindow(IWindowService windowService, ThemeService themeService, ISettingsService settingsService)
         {
-            ViewModel = new MainWindowViewModel(windowService, themeService);
+            ViewModel = new MainWindowViewModel(windowService, themeService, settingsService);
 
             InitializeComponent();
 
@@ -136,6 +137,7 @@ namespace Viewer.Views
         /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
         /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
         /// Ctrl+E でメタデータを CSV に出力し、Ctrl+Shift+T でテーマを切り替え、Ctrl+Shift+S で振り分けウィンドウを開く
+        /// Ctrl+, で設定ウィンドウを開く
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -166,6 +168,14 @@ namespace Viewer.Views
             if (isCtrlDown && isShiftDown && e.Key == Windows.System.VirtualKey.S)
             {
                 ViewModel.OpenDistributeWindowCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+,: 設定ウィンドウを開く
+            if (isCtrlDown && !isShiftDown && e.Key == OemCommaKey)
+            {
+                ViewModel.OpenSettingsCommand.Execute(null);
                 e.Handled = true;
                 return;
             }

@@ -14,7 +14,11 @@ using CommunityToolkit.Mvvm.Input;
 
 using Viewer.Enums;
 
+using Viewer.Helpers;
+
 using Viewer.Models;
+
+using Viewer.Services;
 
 using static Viewer.Constants.DistributeConstants;
 using static Viewer.Constants.FileConstants;
@@ -52,6 +56,49 @@ namespace Viewer.ViewModels.Controls
         /// フォルダーをエクスプローラーで開けなかったときに通知するイベント (画面でダイアログを表示する)
         /// </summary>
         public event Action? OpenFolderFailed;
+
+
+        /// <summary>
+        /// 設定の保存・読み込みを行うサービス (「設定値に戻す」で使う)
+        /// </summary>
+        private readonly ISettingsService _settingsService;
+
+
+        /// <summary>
+        /// コンストラクタ
+        /// </summary>
+        /// <param name="settingsService">設定の保存・読み込みを行うサービス</param>
+        public DistributeViewModel(ISettingsService settingsService)
+        {
+            _settingsService = settingsService;
+        }
+
+
+        /// <summary>
+        /// フォルダーを設定して、プレビューを更新する
+        /// 振り分けウィンドウを開いたときに、設定のフォルダーを初期値として設定するために使う
+        /// </summary>
+        /// <param name="folder">振り分けるフォルダー (未選択にする場合は null)</param>
+        public async Task SetFolderAsync(StorageFolder? folder)
+        {
+            _folder = folder;
+            FolderPath = folder?.Path ?? UnselectedText;
+            ResultText = string.Empty;
+            await RefreshAsync();
+        }
+
+
+        /// <summary>
+        /// 「設定値に戻す」が押されたときのコマンド
+        /// フォルダーを、現在の設定の振り分けのフォルダーに戻す (設定のフォルダーが無い場合は未選択にする)
+        /// 移動先のフォルダー名は設定に無いため、変えない
+        /// </summary>
+        [RelayCommand]
+        private async Task ResetToSettingsAsync()
+        {
+            StorageFolder? folder = await FolderHelper.GetFolderOrNullAsync(_settingsService.DistributeFolder);
+            await SetFolderAsync(folder);
+        }
 
 
         /// <summary>

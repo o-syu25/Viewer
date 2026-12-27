@@ -204,6 +204,12 @@
         </StackPanel>
 
         <!-- ボタン -->
+        <!-- 設定値に戻す: フォルダーと、検索する文字列・任意の文字列・桁数を、現在の設定の値に戻す -->
+        <Button
+            Grid.Row="5"
+            Content="設定値に戻す"
+            HorizontalAlignment="Left"
+            Command="{x:Bind ViewModel.ResetToSettingsCommand}" />
         <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
             <Button
                 Content="リネーム実行"

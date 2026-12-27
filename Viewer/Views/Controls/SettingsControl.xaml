@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Viewer.Views.Controls.SettingsControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Padding="20" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer>
+            <StackPanel Spacing="24" Padding="0,0,16,0">
+
+                <!-- 表示 -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="表示" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <!-- 選ぶとすぐに全ウィンドウへ反映する。表示メニューのテーマと連動する -->
+                    <RadioButtons
+                        Header="テーマ"
+                        SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
+                        <RadioButton Content="Windows の設定に合わせる" />
+                        <RadioButton Content="ライト" />
+                        <RadioButton Content="ダーク" />
+                    </RadioButtons>
+                </StackPanel>
+
+                <!-- 起動・復元 -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="起動・復元" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock
+                        Text="起動時に、JPG フォルダーをメインウィンドウで開きます。変更は次に起動したときから有効です。フォルダーが無い場合、既定のフォルダーは起動時に作成します。"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                    <Grid ColumnSpacing="12" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- JPG フォルダー (起動時に開く。比較・リネームでも初期値にする) -->
+                        <TextBlock Text="JPG フォルダー" VerticalAlignment="Center" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ViewModel.JpgFolder, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.JpgFolder, Mode=OneWay}" />
+                        <Button Grid.Column="2" Content="選択" Command="{x:Bind ViewModel.PickJpgFolderCommand}" />
+                        <Button Grid.Column="3" Content="既定に戻す" Command="{x:Bind ViewModel.ResetJpgFolderCommand}" />
+
+                        <!-- RAW フォルダー (比較・リネームで初期値にする) -->
+                        <TextBlock Grid.Row="1" Text="RAW フォルダー" VerticalAlignment="Center" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ViewModel.RawFolder, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.RawFolder, Mode=OneWay}" />
+                        <Button
+                            Grid.Row="1"
+                            Grid.Column="2"
+                            Content="選択"
+                            Command="{x:Bind ViewModel.PickRawFolderCommand}" />
+                        <Button
+                            Grid.Row="1"
+                            Grid.Column="3"
+                            Content="既定に戻す"
+                            Command="{x:Bind ViewModel.ResetRawFolderCommand}" />
+
+                        <!-- 振り分けのフォルダー (振り分けウィンドウで初期値にする) -->
+                        <TextBlock Grid.Row="2" Text="振り分けのフォルダー" VerticalAlignment="Center" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ViewModel.DistributeFolder, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.DistributeFolder, Mode=OneWay}" />
+                        <Button
+                            Grid.Row="2"
+                            Grid.Column="2"
+                            Content="選択"
+                            Command="{x:Bind ViewModel.PickDistributeFolderCommand}" />
+                        <Button
+                            Grid.Row="2"
+                            Grid.Column="3"
+                            Content="既定に戻す"
+                            Command="{x:Bind ViewModel.ResetDistributeFolderCommand}" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- ファイル名の一括変更 -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="ファイル名の一括変更" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock
+                        Text="一括変更の画面を開いたときの、入力欄の初期値です。画面で入力を変えても、ここの値は変わりません。すでに開いている画面には、その画面の「設定値に戻す」で反映できます。"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBox
+                            Header="検索する文字列 (置き換え)"
+                            Width="300"
+                            Text="{x:Bind ViewModel.RenameFindText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox
+                            Header="任意の文字列 (連番と組み合わせる)"
+                            Width="300"
+                            Text="{x:Bind ViewModel.RenamePrefix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <NumberBox
+                            Header="桁数 (連番)"
+                            Width="120"
+                            Minimum="1"
+                            Maximum="9"
+                            SpinButtonPlacementMode="Compact"
+                            Value="{x:Bind ViewModel.RenameDigits, Mode=TwoWay}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 設定ファイル (JSON への書き出し・JSON からの読み込み) -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="設定ファイル" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock
+                        Text="設定 (テーマを含む) を JSON ファイルに書き出したり、書き出したファイルから読み込んだりできます。読み込むと、すぐに反映して保存します。"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Command="{x:Bind ViewModel.ExportSettingsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xEDE1;" FontSize="14" />
+                                <TextBlock Text="JSON に書き出す..." />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{x:Bind ViewModel.ImportSettingsCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8E5;" FontSize="14" />
+                                <TextBlock Text="JSON から読み込む..." />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock
+                        Text="{x:Bind ViewModel.FileResultText, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ボタン (設定は変えるとすぐに保存するため、閉じるだけ) -->
+        <Button
+            Grid.Row="1"
+            Content="閉じる"
+            HorizontalAlignment="Right"
+            Click="OnCloseClick" />
+    </Grid>
+</UserControl>
