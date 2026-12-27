@@ -32,6 +32,7 @@ JPG と RAW（ARW / CR3 / NEF / DNG など）の整理（差分の移動・フ�
 | フォルダー比較 | Ctrl+K | フォルダー比較ウィンドウを開く |
 | メタデータ | Ctrl+I / 表示メニュー | フッターにファイル名・サイズ・撮影日時・カメラ・レンズ・ISO・シャッタースピード・F値・焦点距離を表示（既定で表示） |
 | テーマ | Ctrl+Shift+T / 表示メニュー | Windows の設定に合わせる・ライト・ダークを切り替える。選んだテーマは次回の起動時にも使う |
+| 設定 | Ctrl+, / 設定メニュー | テーマ、起動時に開く JPG フォルダー、各ウィンドウのフォルダー・入力欄の初期値を設定する。JSON ファイルへの書き出し・読み込みもできる（作成中の 8.0.0.0） |
 | ショートカット一覧 | F1 / ヘルプメニュー | ショートカットの一覧を表示する |
 | バージョン情報 | ヘルプメニュー | アプリのバージョンを表示する |
 | 終了 | Ctrl+W | アプリを終了する |
@@ -121,6 +122,7 @@ powershell -ExecutionPolicy Bypass -File tools\generate-api-docs.ps1
 
 | バージョン | 仕様書 |
 | --- | --- |
+| 8.0.0.0（作成中） | [docs/specifications/v8.0.0.0/仕様書_v8.0.0.0.md](docs/specifications/v8.0.0.0/仕様書_v8.0.0.0.md)（ver 7.0.0.0 からの変更点は 8 章） |
 | 7.0.0.0（最新） | [docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md](docs/specifications/v7.0.0.0/仕様書_v7.0.0.0.md)（ver 6.0.0.0 からの変更点は 8 章） |
 | 6.0.0.0 | [docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md](docs/specifications/v6.0.0.0/仕様書_v6.0.0.0.md)（ver 5.0.0.0 からの変更点は 8 章） |
 | 5.0.0.0 | [docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md](docs/specifications/v5.0.0.0/仕様書_v5.0.0.0.md)（ver 4.0.0.0 からの変更点は 8 章） |
