@@ -6,6 +6,8 @@
 using System.Globalization;
 using Windows.Storage;
 
+using Viewer.Enums;
+
 using static Viewer.Constants.RenameConstants;
 using static Viewer.Constants.SettingsConstants;
 
@@ -98,6 +100,36 @@ namespace Viewer.Services
             );
         }
 
+        /// <summary>
+        /// ファイル名一覧を表示するか (前回の表示状態。未設定・読み込めない場合は表示)
+        /// </summary>
+        public bool IsFileListVisible
+        {
+            get => GetBool(FileListVisibleSettingKey, true);
+            set => SetValue(FileListVisibleSettingKey, value.ToString());
+        }
+
+        /// <summary>
+        /// メタデータを表示するか (前回の表示状態。未設定・読み込めない場合は表示)
+        /// </summary>
+        public bool IsMetadataVisible
+        {
+            get => GetBool(MetadataVisibleSettingKey, true);
+            set => SetValue(MetadataVisibleSettingKey, value.ToString());
+        }
+
+        /// <summary>
+        /// ファイル名一覧の並び順 (前回の並び順。未設定・読み込めない場合は「ファイル名 (昇順)」)
+        /// </summary>
+        public FileSortMode SortMode
+        {
+            get => Enum.TryParse(GetValue(SortModeSettingKey, string.Empty), out FileSortMode mode)
+                && Enum.IsDefined(mode)
+                ? mode
+                : FileSortMode.NameAscending;
+            set => SetValue(SortModeSettingKey, value.ToString());
+        }
+
 
         /// <summary>
         /// コンストラクタ
@@ -153,6 +185,61 @@ namespace Viewer.Services
             {
                 // 作れない場合は、そのフォルダーを開かずに起動する
             }
+        }
+
+
+        /// <summary>
+        /// 保存したサブウィンドウの大きさを取得する (表示倍率 100% のときのピクセル数)
+        /// 保存されていない・読み込めない・小さすぎる場合は、既定の大きさを返す
+        /// </summary>
+        /// <param name="windowName">ウィンドウの名前</param>
+        /// <param name="defaultWidth">保存されていない場合の幅</param>
+        /// <param name="defaultHeight">保存されていない場合の高さ</param>
+        /// <returns>ウィンドウの幅と高さ</returns>
+        public (int Width, int Height) GetWindowSize(string windowName, int defaultWidth, int defaultHeight)
+        {
+            string key = string.Format(WindowSizeSettingKeyFormat, windowName);
+            string[] parts = GetValue(key, string.Empty).Split(WindowSizeSeparator);
+            if (parts.Length == 2
+                && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int width)
+                && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int height)
+                && width >= MinSavedWindowSize
+                && height >= MinSavedWindowSize)
+            {
+                return (width, height);
+            }
+
+            return (defaultWidth, defaultHeight);
+        }
+
+
+        /// <summary>
+        /// サブウィンドウの大きさを保存する (表示倍率 100% のときのピクセル数)
+        /// </summary>
+        /// <param name="windowName">ウィンドウの名前</param>
+        /// <param name="width">ウィンドウの幅</param>
+        /// <param name="height">ウィンドウの高さ</param>
+        public void SetWindowSize(string windowName, int width, int height)
+        {
+            string key = string.Format(WindowSizeSettingKeyFormat, windowName);
+            string value = string.Concat(
+                width.ToString(CultureInfo.InvariantCulture),
+                WindowSizeSeparator.ToString(),
+                height.ToString(CultureInfo.InvariantCulture)
+            );
+            SetValue(key, value);
+        }
+
+
+        /// <summary>
+        /// true / false の設定の値を取得する (保存されていない・読み込めない場合は既定値)
+        /// </summary>
+        /// <param name="key">設定のキー</param>
+        /// <param name="defaultValue">既定値</param>
+        /// <returns>設定の値</returns>
+        private bool GetBool(string key, bool defaultValue)
+        {
+            return bool.TryParse(GetValue(key, string.Empty), out bool value) ? value : defaultValue;
         }
 
 

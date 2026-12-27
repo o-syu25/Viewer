@@ -3,6 +3,8 @@
 /// - 設定の保存・読み込みを行うサービスのインターフェース
 /// </summary>
 
+using Viewer.Enums;
+
 
 namespace Viewer.Services
 {
@@ -58,6 +60,40 @@ namespace Viewer.Services
         /// ファイル名の一括変更の「桁数」(連番) の既定値 (未設定は 3。1 から 9 の範囲に収める)
         /// </summary>
         int RenameDigits { get; set; }
+
+        /// <summary>
+        /// ファイル名一覧を表示するか (前回の表示状態。未設定は表示)
+        /// </summary>
+        bool IsFileListVisible { get; set; }
+
+        /// <summary>
+        /// メタデータを表示するか (前回の表示状態。未設定は表示)
+        /// </summary>
+        bool IsMetadataVisible { get; set; }
+
+        /// <summary>
+        /// ファイル名一覧の並び順 (前回の並び順。未設定は「ファイル名 (昇順)」)
+        /// </summary>
+        FileSortMode SortMode { get; set; }
+
+
+        /// <summary>
+        /// 保存したサブウィンドウの大きさを取得する (表示倍率 100% のときのピクセル数)
+        /// </summary>
+        /// <param name="windowName">ウィンドウの名前</param>
+        /// <param name="defaultWidth">保存されていない場合の幅</param>
+        /// <param name="defaultHeight">保存されていない場合の高さ</param>
+        /// <returns>ウィンドウの幅と高さ</returns>
+        (int Width, int Height) GetWindowSize(string windowName, int defaultWidth, int defaultHeight);
+
+
+        /// <summary>
+        /// サブウィンドウの大きさを保存する (表示倍率 100% のときのピクセル数)
+        /// </summary>
+        /// <param name="windowName">ウィンドウの名前</param>
+        /// <param name="width">ウィンドウの幅</param>
+        /// <param name="height">ウィンドウの高さ</param>
+        void SetWindowSize(string windowName, int width, int height);
 
 
         /// <summary>

@@ -75,6 +75,12 @@ namespace Viewer.ViewModels
             _themeService = themeService;
             _settingsService = settingsService;
 
+            // 前回の表示状態 (ファイル名一覧・メタデータの表示/非表示、並び順) に戻す
+            IsFileListVisible = _settingsService.IsFileListVisible;
+            MetaDataProperties.IsMetadataVisible = _settingsService.IsMetadataVisible;
+            _sortMode = _settingsService.SortMode;
+            UpdateSortState();
+
             // 前回選んだテーマに、表示メニューのチェックを合わせる
             UpdateThemeChecks();
 
@@ -162,7 +168,13 @@ namespace Viewer.ViewModels
             FolderWatcher? watcher = CreateFolderWatcher(folder.Path);
             List<ImageFileEntry>? entries = await GetImageEntriesAsync(folder);
 
-            // 取得中に別のフォルダーを開いた場合は、新しい方の結果を残す
+            // 撮影日時順の場合は、表示する前に撮影日時を読み込む (取得中・読み込み中に別のフォルダーを開いた場合は、
+            // 新しい方の結果を残す)
+            if (entries is not null && version == _loadVersion)
+            {
+                await LoadDatesBeforeShowAsync(entries);
+            }
+
             if (version != _loadVersion)
             {
                 watcher?.Dispose();
@@ -299,13 +311,18 @@ namespace Viewer.ViewModels
 
             int version = ++_loadVersion;
             IsFolderLoaded = false;
-            List<ImageFileEntry>? entries = await GetImageEntriesAsync(_currentFolder);
+            List<ImageFileEntry> entries = await GetImageEntriesAsync(_currentFolder) ?? [];
+            if (version == _loadVersion)
+            {
+                await LoadDatesBeforeShowAsync(entries);
+            }
+
             if (version != _loadVersion)
             {
                 return;
             }
 
-            await ShowEntriesAsync(entries ?? []);
+            await ShowEntriesAsync(entries);
         }
         #endregion ファイル
 
@@ -507,7 +524,13 @@ namespace Viewer.ViewModels
         /// 「表示」メニューの「メタデータの表示/非表示」、Ctrl+I のコマンド
         /// </summary>
         [RelayCommand]
-        private void ToggleMetadata() => MetaDataProperties.IsMetadataVisible = !MetaDataProperties.IsMetadataVisible;
+        private void ToggleMetadata()
+        {
+            MetaDataProperties.IsMetadataVisible = !MetaDataProperties.IsMetadataVisible;
+
+            // 次回の起動時も同じ表示状態にする
+            _settingsService.IsMetadataVisible = MetaDataProperties.IsMetadataVisible;
+        }
         #endregion メタデータ
 
         #region ファイル名一覧
@@ -549,6 +572,16 @@ namespace Viewer.ViewModels
         /// </summary>
         [RelayCommand]
         private void ToggleFileList() => IsFileListVisible = !IsFileListVisible;
+
+
+        /// <summary>
+        /// ファイル名一覧の表示/非表示が変わったときに、次回の起動時も同じ表示状態にするため保存する
+        /// </summary>
+        /// <param name="value">表示するか</param>
+        partial void OnIsFileListVisibleChanged(bool value)
+        {
+            _settingsService.IsFileListVisible = value;
+        }
         #endregion ファイル名一覧
 
         #region チェック
@@ -688,7 +721,7 @@ namespace Viewer.ViewModels
 
         #region 並べ替え
         /// <summary>
-        /// 画像の一覧の並び順 (アプリを起動している間は、別のフォルダーを開いても引き継ぐ)
+        /// 画像の一覧の並び順 (別のフォルダーを開いても引き継ぐ。保存して、次回の起動時にも使う)
         /// </summary>
         private FileSortMode _sortMode = FileSortMode.NameAscending;
 
@@ -698,19 +731,59 @@ namespace Viewer.ViewModels
         [ObservableProperty]
         public partial string SortModeText { get; set; } = SortNameAscendingText;
 
+        /// <summary>
+        /// 並べ替えのメニューの「ファイル名 (昇順)」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsSortNameAscending { get; set; } = true;
+
+        /// <summary>
+        /// 並べ替えのメニューの「ファイル名 (降順)」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsSortNameDescending { get; set; }
+
+        /// <summary>
+        /// 並べ替えのメニューの「チェック済みを先頭」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsSortCheckedFirst { get; set; }
+
+        /// <summary>
+        /// 並べ替えのメニューの「撮影日時 (古い順)」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsSortDateTaken { get; set; }
+
+        /// <summary>
+        /// 並べ替えのメニューの「撮影日時 (新しい順)」にチェックを付けるか
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsSortDateTakenDescending { get; set; }
+
+        /// <summary>
+        /// 撮影日時順のために、撮影日時を読み込んでいる最中か
+        /// </summary>
+        private bool _isLoadingDates = false;
+
+        /// <summary>
+        /// 撮影日時を読み込んでいる間に、読み込みと並べ替えをもう一度行う必要が生じたか (画像が追加されたなど)
+        /// </summary>
+        private bool _isDateSortPending = false;
+
 
         /// <summary>
         /// ファイル名一覧の「ファイル名 (昇順)」が選ばれたときのコマンド
         /// </summary>
         [RelayCommand]
-        private void SortByNameAscending() => ApplySortMode(FileSortMode.NameAscending, SortNameAscendingText);
+        private void SortByNameAscending() => ApplySortMode(FileSortMode.NameAscending);
 
 
         /// <summary>
         /// ファイル名一覧の「ファイル名 (降順)」が選ばれたときのコマンド
         /// </summary>
         [RelayCommand]
-        private void SortByNameDescending() => ApplySortMode(FileSortMode.NameDescending, SortNameDescendingText);
+        private void SortByNameDescending() => ApplySortMode(FileSortMode.NameDescending);
 
 
         /// <summary>
@@ -718,18 +791,175 @@ namespace Viewer.ViewModels
         /// チェックを付け外ししても自動では並べ替えないため、もう一度選ぶとその時点のチェックで並べ直す
         /// </summary>
         [RelayCommand]
-        private void SortCheckedFirst() => ApplySortMode(FileSortMode.CheckedFirst, SortCheckedFirstText);
+        private void SortCheckedFirst() => ApplySortMode(FileSortMode.CheckedFirst);
+
+
+        /// <summary>
+        /// ファイル名一覧の「撮影日時 (古い順)」が選ばれたときのコマンド
+        /// まだ撮影日時を読み込んでいない画像の撮影日時を読み込んでから並べ替える
+        /// </summary>
+        [RelayCommand]
+        private async Task SortByDateTakenAsync() => await SelectDateSortModeAsync(FileSortMode.DateTaken);
+
+
+        /// <summary>
+        /// ファイル名一覧の「撮影日時 (新しい順)」が選ばれたときのコマンド
+        /// まだ撮影日時を読み込んでいない画像の撮影日時を読み込んでから並べ替える
+        /// </summary>
+        [RelayCommand]
+        private async Task SortByDateTakenDescendingAsync() =>
+            await SelectDateSortModeAsync(FileSortMode.DateTakenDescending);
+
+
+        /// <summary>
+        /// 撮影日時順 (古い順・新しい順) を選び、撮影日時を読み込んでから並べ替える
+        /// </summary>
+        /// <param name="mode">撮影日時順の並び順</param>
+        private async Task SelectDateSortModeAsync(FileSortMode mode)
+        {
+            _sortMode = mode;
+            _settingsService.SortMode = mode;
+            UpdateSortState();
+            await RefreshDateSortAsync(true);
+        }
+
+
+        /// <summary>
+        /// 現在の並び順が、撮影日時順 (古い順・新しい順) か
+        /// </summary>
+        private bool IsDateSortMode =>
+            _sortMode == FileSortMode.DateTaken || _sortMode == FileSortMode.DateTakenDescending;
+
+
+        /// <summary>
+        /// 撮影日時順のときに、撮影日時を読み込んでいない画像の撮影日時を読み込み、一覧を並べ替える
+        /// (撮影日時順を選んだとき・フォルダーの監視や元に戻すで画像が増えたときに呼ぶ。撮影日時順でなければ何もしない)
+        /// 読み込み中にもう一度呼ばれた場合は、今の読み込みが終わってから読み込み直す
+        /// </summary>
+        /// <param name="isSortRequired">
+        /// 読み込む画像が無くても並べ替えるか (撮影日時順を選んだときは true。画像が増えたときは、増えた画像の
+        /// 撮影日時を読み込んだときだけ並べ替える)
+        /// </param>
+        private async Task RefreshDateSortAsync(bool isSortRequired)
+        {
+            if (!IsDateSortMode)
+            {
+                return;
+            }
+
+            if (_isLoadingDates)
+            {
+                _isDateSortPending = true;
+                return;
+            }
+
+            _isLoadingDates = true;
+            try
+            {
+                do
+                {
+                    // 読み込み中に頼まれた分は、読み込む画像が無くても並べ替える
+                    isSortRequired |= _isDateSortPending;
+                    _isDateSortPending = false;
+                    ObservableCollection<ImageFileEntry> entries = FileEntries;
+
+                    // すべて読み込み済みの場合は、既に撮影日時順の位置に入っているため並べ替えない
+                    bool hasMissing = false;
+                    foreach (ImageFileEntry entry in entries)
+                    {
+                        hasMissing |= !entry.IsDateTakenLoaded;
+                    }
+
+                    if (!hasMissing && !isSortRequired)
+                    {
+                        continue;
+                    }
+
+                    isSortRequired = false;
+
+                    SortModeText = SortDateTakenLoadingText;
+                    // 読み込み中に一覧が変わっても困らないよう、読み込む前の一覧を写して渡す
+                    List<ImageFileEntry> snapshot = [.. entries];
+                    await DateTakenReader.LoadMissingAsync(snapshot);
+
+                    // 読み込み中に撮影日時順以外へ変えた場合は、選んだ並び順のままにする (表示も変えない)
+                    // (古い順と新しい順を切り替えた場合は、その時点で選んでいる方で並べ替える)
+                    if (!IsDateSortMode)
+                    {
+                        return;
+                    }
+
+                    // 読み込み中に別のフォルダーを開いた場合は、開いたときに読み込むため並べ替えない
+                    if (entries == FileEntries)
+                    {
+                        ApplySortMode(_sortMode);
+                    }
+                }
+                while (_isDateSortPending && IsDateSortMode);
+            }
+            finally
+            {
+                _isLoadingDates = false;
+                if (IsDateSortMode)
+                {
+                    UpdateSortState();
+                }
+            }
+        }
+
+
+        /// <summary>
+        /// 撮影日時順のときに、開くフォルダーの画像の撮影日時を、一覧に表示する前に読み込む
+        /// (先頭の画像を、撮影日時の最も古い・新しい画像にするため。撮影日時順でなければ何もしない)
+        /// </summary>
+        /// <param name="entries">開くフォルダーの画像の一覧</param>
+        private async Task LoadDatesBeforeShowAsync(List<ImageFileEntry> entries)
+        {
+            if (!IsDateSortMode)
+            {
+                return;
+            }
+
+            SortModeText = SortDateTakenLoadingText;
+            await DateTakenReader.LoadMissingAsync(entries);
+            if (IsDateSortMode && !_isLoadingDates)
+            {
+                UpdateSortState();
+            }
+        }
+
+
+        /// <summary>
+        /// 並び順の表示と並べ替えのメニューのチェックを、現在の並び順に合わせる
+        /// </summary>
+        private void UpdateSortState()
+        {
+            SortModeText = _sortMode switch
+            {
+                FileSortMode.NameDescending => SortNameDescendingText,
+                FileSortMode.CheckedFirst => SortCheckedFirstText,
+                FileSortMode.DateTaken => SortDateTakenText,
+                FileSortMode.DateTakenDescending => SortDateTakenDescendingText,
+                _ => SortNameAscendingText,
+            };
+            IsSortNameAscending = _sortMode == FileSortMode.NameAscending;
+            IsSortNameDescending = _sortMode == FileSortMode.NameDescending;
+            IsSortCheckedFirst = _sortMode == FileSortMode.CheckedFirst;
+            IsSortDateTaken = _sortMode == FileSortMode.DateTaken;
+            IsSortDateTakenDescending = _sortMode == FileSortMode.DateTakenDescending;
+        }
 
 
         /// <summary>
         /// 並び順を変えて一覧を並べ替える (表示中の画像はそのまま表示を続け、番号だけが変わる)
+        /// 選んだ並び順は、次回の起動時にも使うため保存する
         /// </summary>
         /// <param name="mode">新しい並び順</param>
-        /// <param name="text">並び順の表示</param>
-        private void ApplySortMode(FileSortMode mode, string text)
+        private void ApplySortMode(FileSortMode mode)
         {
             _sortMode = mode;
-            SortModeText = text;
+            _settingsService.SortMode = mode;
+            UpdateSortState();
 
             ObservableCollection<ImageFileEntry> entries = FileEntries;
             ImageFileEntry? current = _currentIndex >= 0 && _currentIndex < entries.Count
@@ -777,9 +1007,40 @@ namespace Viewer.ViewModels
 
                     return CompareByName(x, y);
 
+                case FileSortMode.DateTaken:
+                    return CompareByDateTaken(x, y, false);
+
+                case FileSortMode.DateTakenDescending:
+                    return CompareByDateTaken(x, y, true);
+
                 default:
                     return CompareByName(x, y);
             }
+        }
+
+
+        /// <summary>
+        /// 撮影日時の順で比較する (同じ撮影日時はファイル名の昇順。撮影日時が無い画像は、どちらの順でも後ろにファイル名の昇順)
+        /// 撮影日時をまだ読み込んでいない画像も、撮影日時が無い画像として扱う
+        /// </summary>
+        /// <param name="x">比較する項目</param>
+        /// <param name="y">比較する項目</param>
+        /// <param name="isDescending">新しい順にするか (false の場合は古い順)</param>
+        /// <returns>比較結果</returns>
+        private static int CompareByDateTaken(ImageFileEntry x, ImageFileEntry y, bool isDescending)
+        {
+            if (x.DateTaken is DateTimeOffset xDate && y.DateTaken is DateTimeOffset yDate)
+            {
+                int result = isDescending ? yDate.CompareTo(xDate) : xDate.CompareTo(yDate);
+                return result != 0 ? result : CompareByName(x, y);
+            }
+
+            if (x.DateTaken.HasValue != y.DateTaken.HasValue)
+            {
+                return x.DateTaken.HasValue ? -1 : 1;
+            }
+
+            return CompareByName(x, y);
         }
         #endregion 並べ替え
 
@@ -1749,6 +2010,9 @@ namespace Viewer.ViewModels
             }
 
             await SelectFileAtAsync(index);
+
+            // 撮影日時順の場合は、戻した画像の撮影日時を読み込んで並べ直す (表示中の画像はそのまま)
+            await RefreshDateSortAsync(false);
         }
         #endregion 元に戻す
 
@@ -2221,6 +2485,9 @@ namespace Viewer.ViewModels
 
             TotalCount = entries.Count;
             ShowAfterFolderChanges(entries, current, isCurrentRenamed, nextIndex, hadEntries);
+
+            // 撮影日時順の場合は、追加された画像の撮影日時を読み込んで並べ直す (撮影日時が分かるまでは最後に入る)
+            _ = RefreshDateSortAsync(false);
         }
 
 
@@ -2491,6 +2758,14 @@ namespace Viewer.ViewModels
         /// </summary>
         [RelayCommand]
         private void ResetZoom() => ZoomRequested?.Invoke(ZoomAction.Reset);
+
+
+        /// <summary>
+        /// 「表示」メニューの「等倍 (100%)」、Ctrl+1 のコマンド
+        /// 画像の1ピクセルを画面の1ピクセルで表示する (ピントの確認用)
+        /// </summary>
+        [RelayCommand]
+        private void ZoomActualSize() => ZoomRequested?.Invoke(ZoomAction.ActualSize);
         #endregion 拡大表示
 
         #region フッター

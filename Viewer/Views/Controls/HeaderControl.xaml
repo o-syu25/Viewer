@@ -109,6 +109,15 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+0</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <!-- 等倍: 画像の1ピクセルを画面の1ピクセルで表示する (ピントの確認用) -->
+            <MenuFlyoutItem
+                Text="等倍 (100%)"
+                Command="{x:Bind ViewModel.ZoomActualSizeCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE71E;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+1</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <!-- テーマ: 選んだテーマは保存し、次回の起動時にも使う -->
             <MenuFlyoutSubItem Text="テーマ">

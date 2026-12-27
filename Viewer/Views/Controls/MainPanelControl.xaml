@@ -32,7 +32,9 @@
                 PointerMoved="OnImagePointerMoved"
                 PointerReleased="OnImagePointerReleased"
                 PointerCaptureLost="OnImagePointerCaptureLost">
+                <!-- 等倍表示の倍率は、倍率 1.0 での表示幅から求める (MainPanelControl.ZoomToActualSize) -->
                 <Image
+                    x:Name="DisplayedImage"
                     Source="{x:Bind ViewModel.ImageSource, Mode=OneWay}"
                     Stretch="Uniform" />
             </Grid>

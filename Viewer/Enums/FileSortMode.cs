@@ -26,5 +26,15 @@ namespace Viewer.Enums
         /// チェック済みを先頭にする (チェック済みの中・チェックなしの中は、それぞれファイル名の昇順)
         /// </summary>
         CheckedFirst,
+
+        /// <summary>
+        /// 撮影日時の古い順 (撮影日時が同じ画像はファイル名の昇順。撮影日時が無い画像は最後にファイル名の昇順)
+        /// </summary>
+        DateTaken,
+
+        /// <summary>
+        /// 撮影日時の新しい順 (撮影日時が同じ画像はファイル名の昇順。撮影日時が無い画像は最後にファイル名の昇順)
+        /// </summary>
+        DateTakenDescending,
     }
 }

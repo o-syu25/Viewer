@@ -162,6 +162,21 @@ namespace Viewer.Constants
         public const string SortCheckedFirstText = "チェック済みを先頭";
 
         /// <summary>
+        /// ファイル名一覧の並び順の表示: 撮影日時の古い順
+        /// </summary>
+        public const string SortDateTakenText = "撮影日時 (古い順)";
+
+        /// <summary>
+        /// ファイル名一覧の並び順の表示: 撮影日時の新しい順
+        /// </summary>
+        public const string SortDateTakenDescendingText = "撮影日時 (新しい順)";
+
+        /// <summary>
+        /// ファイル名一覧の並び順の表示: 撮影日時順で、撮影日時を読み込んでいる間
+        /// </summary>
+        public const string SortDateTakenLoadingText = "撮影日時 (読み込み中...)";
+
+        /// <summary>
         /// ファイル名一覧の右クリックの「削除」の確認メッセージ ({0}: ファイル名、{1}: 移動先の delete フォルダーのパス)
         /// </summary>
         public const string DeleteConfirmFormat = "「{0}」を、\n{1} に移動します。よろしいですか？";

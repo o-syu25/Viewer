@@ -42,6 +42,16 @@ namespace Viewer.Constants
         public const string LensModelKey = "System.Photo.LensModel";
 
         /// <summary>
+        /// 撮影日時のシステムプロパティ名 (撮影日時順の並べ替えで使う)
+        /// </summary>
+        public const string DateTakenKey = "System.Photo.DateTaken";
+
+        /// <summary>
+        /// 撮影日時順の並べ替えで、撮影日時を同時に読み込む画像の数
+        /// </summary>
+        public const int DateTakenLoadConcurrency = 8;
+
+        /// <summary>
         /// 撮影日時の表示書式
         /// </summary>
         public const string DateTakenFormat = "yyyy/MM/dd HH:mm:ss";

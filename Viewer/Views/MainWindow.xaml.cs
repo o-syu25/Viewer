@@ -138,7 +138,7 @@ namespace Viewer.Views
         /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
         /// Ctrl+E でメタデータを CSV に出力し、Ctrl+Shift+T でテーマを切り替え、Ctrl+Shift+S で振り分けウィンドウを開く
         /// Ctrl+, で設定ウィンドウを開く
-        /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる
+        /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる、Ctrl+1 で等倍にする
         /// </summary>
         /// <param name="sender">イベント発生元</param>
         /// <param name="e">キー入力のイベント引数</param>
@@ -287,6 +287,15 @@ namespace Viewer.Views
                 && (e.Key == Windows.System.VirtualKey.Number0 || e.Key == Windows.System.VirtualKey.NumberPad0))
             {
                 ViewModel.ResetZoomCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // Ctrl+1: 等倍 (100%) で表示する (テンキーにも対応)
+            if (isCtrlDown
+                && (e.Key == Windows.System.VirtualKey.Number1 || e.Key == Windows.System.VirtualKey.NumberPad1))
+            {
+                ViewModel.ZoomActualSizeCommand.Execute(null);
                 e.Handled = true;
                 return;
             }

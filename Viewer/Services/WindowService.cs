@@ -6,6 +6,7 @@
 using Windows.Storage;
 
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 using Viewer.Helpers;
 
@@ -140,7 +141,13 @@ namespace Viewer.Services
             _renameControl = new RenameControl(_settingsService);
             _renameControl.ViewModel.Renamed += OnRenamed;
 
-            _renameWindow = new SubWindow(_renameControl, RenameWindowTitle, RenameWindowWidth, RenameWindowHeight);
+            _renameWindow = CreateSubWindow(
+                _renameControl,
+                RenameWindowTitle,
+                RenameWindowName,
+                RenameWindowWidth,
+                RenameWindowHeight
+            );
             _renameWindow.Closed += OnRenameWindowClosed;
             _themeService.RegisterWindow(_renameWindow);
             _renameWindow.Activate();
@@ -193,7 +200,13 @@ namespace Viewer.Services
 
             // フォルダー比較の UserControl を作り、SubWindow に貼り付けて表示する
             CompareControl compareControl = new(_settingsService);
-            _compareWindow = new SubWindow(compareControl, CompareWindowTitle, CompareWindowWidth, CompareWindowHeight);
+            _compareWindow = CreateSubWindow(
+                compareControl,
+                CompareWindowTitle,
+                CompareWindowName,
+                CompareWindowWidth,
+                CompareWindowHeight
+            );
             _compareWindow.Closed += OnCompareWindowClosed;
             _themeService.RegisterWindow(_compareWindow);
             _compareWindow.Activate();
@@ -247,9 +260,10 @@ namespace Viewer.Services
 
             // 振り分けの UserControl を作り、SubWindow に貼り付けて表示する
             DistributeControl distributeControl = new(_settingsService);
-            _distributeWindow = new SubWindow(
+            _distributeWindow = CreateSubWindow(
                 distributeControl,
                 DistributeWindowTitle,
+                DistributeWindowName,
                 DistributeWindowWidth,
                 DistributeWindowHeight
             );
@@ -288,9 +302,10 @@ namespace Viewer.Services
 
             // 設定の UserControl を作り、SubWindow に貼り付けて表示する
             _settingsControl = new SettingsControl(_settingsService, _themeService);
-            _settingsWindow = new SubWindow(
+            _settingsWindow = CreateSubWindow(
                 _settingsControl,
                 SettingsWindowTitle,
+                SettingsWindowName,
                 SettingsWindowWidth,
                 SettingsWindowHeight
             );
@@ -307,6 +322,7 @@ namespace Viewer.Services
         /// <param name="args">イベント引数</param>
         private void OnSettingsWindowClosed(object sender, WindowEventArgs args)
         {
+            SaveWindowSize(sender, SettingsWindowName);
             _settingsControl?.ViewModel.Dispose();
             _settingsControl = null;
             _settingsWindow = null;
@@ -320,6 +336,7 @@ namespace Viewer.Services
         /// <param name="args">イベント引数</param>
         private void OnDistributeWindowClosed(object sender, WindowEventArgs args)
         {
+            SaveWindowSize(sender, DistributeWindowName);
             _distributeWindow = null;
         }
 
@@ -353,6 +370,7 @@ namespace Viewer.Services
         /// <param name="args">イベント引数</param>
         private void OnRenameWindowClosed(object sender, WindowEventArgs args)
         {
+            SaveWindowSize(sender, RenameWindowName);
             if (_renameControl is not null)
             {
                 _renameControl.ViewModel.Renamed -= OnRenamed;
@@ -370,7 +388,44 @@ namespace Viewer.Services
         /// <param name="args">イベント引数</param>
         private void OnCompareWindowClosed(object sender, WindowEventArgs args)
         {
+            SaveWindowSize(sender, CompareWindowName);
             _compareWindow = null;
+        }
+
+
+        /// <summary>
+        /// サブウィンドウを、前回閉じたときの大きさ (保存されていなければ既定の大きさ) で作る
+        /// </summary>
+        /// <param name="content">貼り付ける UserControl</param>
+        /// <param name="title">ウィンドウのタイトル</param>
+        /// <param name="windowName">大きさを保存するときのウィンドウの名前</param>
+        /// <param name="defaultWidth">既定の幅 (表示倍率 100% のときのピクセル数)</param>
+        /// <param name="defaultHeight">既定の高さ (表示倍率 100% のときのピクセル数)</param>
+        /// <returns>作ったサブウィンドウ</returns>
+        private SubWindow CreateSubWindow(
+            UserControl content,
+            string title,
+            string windowName,
+            int defaultWidth,
+            int defaultHeight
+        )
+        {
+            (int width, int height) = _settingsService.GetWindowSize(windowName, defaultWidth, defaultHeight);
+            return new SubWindow(content, title, width, height);
+        }
+
+
+        /// <summary>
+        /// 閉じるサブウィンドウの大きさを保存する (最大化・最小化している場合は保存しない)
+        /// </summary>
+        /// <param name="sender">閉じるサブウィンドウ</param>
+        /// <param name="windowName">大きさを保存するときのウィンドウの名前</param>
+        private void SaveWindowSize(object sender, string windowName)
+        {
+            if (sender is SubWindow window && window.GetRestoredSize() is { } size)
+            {
+                _settingsService.SetWindowSize(windowName, size.Width, size.Height);
+            }
         }
 
 

@@ -57,6 +57,16 @@ namespace Viewer.Models
             set => SetProperty(ref _isChecked, value);
         }
 
+        /// <summary>
+        /// 撮影日時 (撮影日時順で並べ替えるときに読み込む。読み込んでいない・撮影日時が無い場合は null)
+        /// </summary>
+        public DateTimeOffset? DateTaken { get; private set; }
+
+        /// <summary>
+        /// 撮影日時を読み込んだか (撮影日時が無い画像も、読み込んだら true にして読み直さない)
+        /// </summary>
+        public bool IsDateTakenLoaded { get; private set; }
+
 
         /// <summary>
         /// コンストラクタ
@@ -77,6 +87,17 @@ namespace Viewer.Models
         {
             Path = newPath;
             Name = System.IO.Path.GetFileName(newPath);
+        }
+
+
+        /// <summary>
+        /// 読み込んだ撮影日時を設定する
+        /// </summary>
+        /// <param name="dateTaken">撮影日時 (撮影日時が無い・読み込めなかった場合は null)</param>
+        public void SetDateTaken(DateTimeOffset? dateTaken)
+        {
+            DateTaken = dateTaken;
+            IsDateTakenLoaded = true;
         }
     }
 }

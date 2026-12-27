@@ -33,19 +33,33 @@
                 </StackPanel>
                 <DropDownButton.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <!-- 選んでいる並び順にチェックを付ける (前回の並び順で起動したときも合わせる) -->
                         <RadioMenuFlyoutItem
                             GroupName="FileSort"
-                            IsChecked="True"
+                            IsChecked="{x:Bind ViewModel.IsSortNameAscending, Mode=OneWay}"
                             Text="ファイル名 (昇順)"
                             Command="{x:Bind ViewModel.SortByNameAscendingCommand}" />
                         <RadioMenuFlyoutItem
                             GroupName="FileSort"
+                            IsChecked="{x:Bind ViewModel.IsSortNameDescending, Mode=OneWay}"
                             Text="ファイル名 (降順)"
                             Command="{x:Bind ViewModel.SortByNameDescendingCommand}" />
                         <RadioMenuFlyoutItem
                             GroupName="FileSort"
+                            IsChecked="{x:Bind ViewModel.IsSortCheckedFirst, Mode=OneWay}"
                             Text="チェック済みを先頭"
                             Command="{x:Bind ViewModel.SortCheckedFirstCommand}" />
+                        <!-- 撮影日時を読み込んでから並べ替える (撮影日時が無い画像は最後) -->
+                        <RadioMenuFlyoutItem
+                            GroupName="FileSort"
+                            IsChecked="{x:Bind ViewModel.IsSortDateTaken, Mode=OneWay}"
+                            Text="撮影日時 (古い順)"
+                            Command="{x:Bind ViewModel.SortByDateTakenCommand}" />
+                        <RadioMenuFlyoutItem
+                            GroupName="FileSort"
+                            IsChecked="{x:Bind ViewModel.IsSortDateTakenDescending, Mode=OneWay}"
+                            Text="撮影日時 (新しい順)"
+                            Command="{x:Bind ViewModel.SortByDateTakenDescendingCommand}" />
                     </MenuFlyout>
                 </DropDownButton.Flyout>
             </DropDownButton>

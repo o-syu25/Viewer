@@ -150,7 +150,35 @@ namespace Viewer.Views.Controls
                 case ZoomAction.Reset:
                     ResetZoom();
                     break;
+
+                case ZoomAction.ActualSize:
+                    ZoomToActualSize();
+                    break;
             }
+        }
+
+
+        /// <summary>
+        /// 画像の1ピクセルを画面の1ピクセルで表示する倍率にする (表示領域の中央を中心にする)
+        /// ウィンドウに合わせた大きさより小さくなる画像はウィンドウに合わせた大きさ、
+        /// 最大の倍率を超える画像は最大の倍率にする
+        /// </summary>
+        private void ZoomToActualSize()
+        {
+            if (ViewModel.ImageSource is not { PixelWidth: > 0 } bitmap
+                || DisplayedImage.ActualWidth <= 0
+                || XamlRoot is null)
+            {
+                return;
+            }
+
+            // 倍率 1.0 での表示幅 (表示倍率を掛けて物理ピクセルにする) に対する、画像の幅の比が等倍の倍率になる
+            double fittedPixelWidth = DisplayedImage.ActualWidth * XamlRoot.RasterizationScale;
+            float factor = (float)(bitmap.PixelWidth / fittedPixelWidth);
+
+            // ZoomAt は現在の倍率を基準に中心を合わせるため、表示領域の中央を中心にする
+            Point center = new(ImageScrollViewer.ViewportWidth / 2, ImageScrollViewer.ViewportHeight / 2);
+            ZoomAt(factor, center, false);
         }
 
 

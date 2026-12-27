@@ -57,6 +57,56 @@ namespace Viewer.Constants
         public const string RenameDigitsSettingKey = "DefaultRenameDigits";
 
         /// <summary>
+        /// ファイル名一覧の表示/非表示を保存する、アプリの設定のキー
+        /// </summary>
+        public const string FileListVisibleSettingKey = "IsFileListVisible";
+
+        /// <summary>
+        /// メタデータの表示/非表示を保存する、アプリの設定のキー
+        /// </summary>
+        public const string MetadataVisibleSettingKey = "IsMetadataVisible";
+
+        /// <summary>
+        /// ファイル名一覧の並び順を保存する、アプリの設定のキー
+        /// </summary>
+        public const string SortModeSettingKey = "FileSortMode";
+
+        /// <summary>
+        /// サブウィンドウの大きさを保存する、アプリの設定のキー ({0}: ウィンドウの名前)
+        /// </summary>
+        public const string WindowSizeSettingKeyFormat = "WindowSize_{0}";
+
+        /// <summary>
+        /// サブウィンドウの大きさを保存するときの、幅と高さの区切り文字 (例: "900,640")
+        /// </summary>
+        public const char WindowSizeSeparator = ',';
+
+        /// <summary>
+        /// 保存したサブウィンドウの大きさとして使う、幅・高さの最小値 (これより小さい値は使わず、既定の大きさにする)
+        /// </summary>
+        public const int MinSavedWindowSize = 200;
+
+        /// <summary>
+        /// 大きさを保存するときの、リネームウィンドウの名前
+        /// </summary>
+        public const string RenameWindowName = "Rename";
+
+        /// <summary>
+        /// 大きさを保存するときの、フォルダー比較ウィンドウの名前
+        /// </summary>
+        public const string CompareWindowName = "Compare";
+
+        /// <summary>
+        /// 大きさを保存するときの、振り分けウィンドウの名前
+        /// </summary>
+        public const string DistributeWindowName = "Distribute";
+
+        /// <summary>
+        /// 大きさを保存するときの、設定ウィンドウの名前
+        /// </summary>
+        public const string SettingsWindowName = "Settings";
+
+        /// <summary>
         /// 設定ファイル (JSON) の拡張子
         /// </summary>
         public const string SettingsFileExtension = ".json";

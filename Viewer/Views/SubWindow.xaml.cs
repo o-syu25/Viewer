@@ -77,6 +77,28 @@ namespace Viewer.Views
 
 
         /// <summary>
+        /// 最大化・最小化していないときのウィンドウの大きさを、表示倍率 100% のときのピクセル数で取得する
+        /// (閉じるときに大きさを保存し、次に開くときに同じ大きさで開くために使う)
+        /// </summary>
+        /// <returns>ウィンドウの幅と高さ (最大化・最小化している場合は null)</returns>
+        public (int Width, int Height)? GetRestoredSize()
+        {
+            if (AppWindow.Presenter is OverlappedPresenter presenter
+                && presenter.State != OverlappedPresenterState.Restored)
+            {
+                return null;
+            }
+
+            nint windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            double scale = GetDpiForWindow(windowHandle) / BaseDpi;
+            return (
+                (int)Math.Round(AppWindow.Size.Width / scale),
+                (int)Math.Round(AppWindow.Size.Height / scale)
+            );
+        }
+
+
+        /// <summary>
         /// ウィンドウの DPI を取得する (表示倍率 100% で 96)
         /// </summary>
         /// <param name="hwnd">ウィンドウハンドル</param>

@@ -26,5 +26,10 @@ namespace Viewer.Enums
         /// ウィンドウに合わせた大きさに戻す
         /// </summary>
         Reset,
+
+        /// <summary>
+        /// 等倍 (画像の1ピクセルを画面の1ピクセルで表示する)
+        /// </summary>
+        ActualSize,
     }
 }
