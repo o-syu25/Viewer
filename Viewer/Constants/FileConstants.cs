@@ -85,6 +85,11 @@ namespace Viewer.Constants
         public const int MaxUndoCount = 50;
 
         /// <summary>
+        /// フォルダーの読み込み中に、見つけた画像の件数をフッターへ知らせる間隔 (この件数ごとに知らせる)
+        /// </summary>
+        public const int FolderLoadProgressInterval = 200;
+
+        /// <summary>
         /// 画像の一覧に含めないファイルの属性 (隠しファイル・システムファイル)
         /// </summary>
         public const FileAttributes SkippedFileAttributes = FileAttributes.Hidden | FileAttributes.System;

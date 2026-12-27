@@ -251,7 +251,15 @@ namespace Viewer.Services
                 _isFlushScheduled = true;
             }
 
-            _dispatcherQueue.TryEnqueue(StartFlushTimer);
+            // UI スレッドへ依頼できなかった場合 (終了処理中など) は、予定を取り消す
+            // (予定ありのままにすると、次の変更からも通知の予定を立てなくなり、以後の通知が止まるため)
+            if (!_dispatcherQueue.TryEnqueue(StartFlushTimer))
+            {
+                lock (_lock)
+                {
+                    _isFlushScheduled = false;
+                }
+            }
         }
 
 

@@ -5,6 +5,7 @@
 
 using Windows.Foundation;
 
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -59,6 +60,11 @@ namespace Viewer.Views.Controls
         /// もう一方の画像に合わせて表示を変えている最中か (そのときの変化は ViewChanged で知らせない)
         /// </summary>
         private bool _isApplyingLinkedView = false;
+
+        /// <summary>
+        /// もう一方の画像に合わせた回数 (古い反映の後始末で、新しい反映中のフラグを戻さないために使う)
+        /// </summary>
+        private int _linkedViewVersion = 0;
 
         /// <summary>
         /// 表示する画像 (読み込む前は null)
@@ -126,7 +132,19 @@ namespace Viewer.Views.Controls
             }
 
             _isApplyingLinkedView = true;
+            int version = ++_linkedViewVersion;
             ImageScrollViewer.ChangeView(horizontalOffset, verticalOffset, zoomFactor, true);
+
+            // スクロール位置が範囲に収められて表示が変わらなかった場合は ViewChanged が来ないため、
+            // 反映の処理が終わった後に必ずフラグを戻す (戻さないと、次の利用者の操作が1回分もう一方へ伝わらない)
+            // 後から別の SetView を呼んだ場合は、その分のフラグを戻さないよう番号で確かめる
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            {
+                if (version == _linkedViewVersion)
+                {
+                    _isApplyingLinkedView = false;
+                }
+            });
         }
 
 

@@ -45,7 +45,7 @@ namespace Viewer.Helpers
                 imageProps.Width > 0 ? imageProps.Width : null,
                 imageProps.Height > 0 ? imageProps.Height : null,
                 basicProps.Size,
-                imageProps.DateTaken.Offset != default ? imageProps.DateTaken : null,
+                ToDateTaken(imageProps.DateTaken),
                 string.IsNullOrEmpty(camera) ? null : camera,
                 extra.TryGetValue(LensModelKey, out object? lensObj) && lensObj is string lens ? lens : null,
                 extra.TryGetValue(IsoSpeedKey, out object? isoObj) && isoObj is ushort iso && iso > 0 ? iso : null,
@@ -53,6 +53,19 @@ namespace Viewer.Helpers
                 GetPositiveDouble(extra, FNumberKey),
                 GetPositiveDouble(extra, FocalLengthKey)
             );
+        }
+
+
+        /// <summary>
+        /// ImageProperties.DateTaken の値を、撮影日時として使えるかで振り分ける
+        /// 撮影日時が無い画像は 1601/01/01 (FILETIME の 0) になるため、年で判定する
+        /// (時差 (オフセット) では判定しない。UTC (+00:00) で記録された撮影日時も有効な値として扱う)
+        /// </summary>
+        /// <param name="dateTaken">ImageProperties.DateTaken の値</param>
+        /// <returns>撮影日時 (撮影日時が無い場合は null)</returns>
+        public static DateTimeOffset? ToDateTaken(DateTimeOffset dateTaken)
+        {
+            return dateTaken.Year > NoDateTakenYear ? dateTaken : null;
         }
 
 

@@ -313,8 +313,9 @@ namespace Viewer.Views
             }
 
             // 番号入力欄など文字の入力中は、矢印キー・Home・End・Delete・Ctrl+Z を文字の入力に使う
-            // (入力中の Delete で画像を移動しないようにする)
-            if (FocusManager.GetFocusedElement(Content.XamlRoot) is TextBox)
+            // ボタン・ドロップダウン (並べ替えなど) を操作している間も、そのコントロールの操作に使う
+            // (Space の扱いと同じ。フォーカスがある間の Delete で、意図せず画像を移動しないようにする)
+            if (FocusManager.GetFocusedElement(Content.XamlRoot) is TextBox or ButtonBase or ComboBox)
             {
                 return;
             }

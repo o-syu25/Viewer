@@ -22,7 +22,13 @@ namespace Viewer.Helpers
         /// まだ撮影日時を読み込んでいない画像の撮影日時を読み込む (一度に読み込む数を制限して、まとめて読み込む)
         /// </summary>
         /// <param name="entries">対象の画像 (読み込み済みのものは読み直さない)</param>
-        public static async Task LoadMissingAsync(IReadOnlyList<ImageFileEntry> entries)
+        /// <param name="progress">読み込んだ件数を知らせる先 (知らせない場合は null)</param>
+        /// <param name="token">取り消しのトークン (取り消されたら、読み込み途中のまとまりを終えたところで止める)</param>
+        public static async Task LoadMissingAsync(
+            IReadOnlyList<ImageFileEntry> entries,
+            IProgress<int>? progress = null,
+            CancellationToken token = default
+        )
         {
             List<ImageFileEntry> targets = [];
             foreach (ImageFileEntry entry in entries)
@@ -35,6 +41,12 @@ namespace Viewer.Helpers
 
             for (int start = 0; start < targets.Count; start += DateTakenLoadConcurrency)
             {
+                if (token.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                progress?.Report(start);
                 int count = Math.Min(DateTakenLoadConcurrency, targets.Count - start);
                 List<Task<DateTimeOffset?>> tasks = [];
                 for (int i = 0; i < count; i++)
@@ -66,7 +78,7 @@ namespace Viewer.Helpers
                 );
                 if (props.TryGetValue(DateTakenKey, out object? value) && value is DateTimeOffset dateTaken)
                 {
-                    return dateTaken;
+                    return ImageMetadataReader.ToDateTaken(dateTaken);
                 }
             }
             catch (Exception)

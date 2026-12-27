@@ -69,6 +69,11 @@ namespace Viewer.ViewModels.Controls
         private bool _isBusy = false;
 
         /// <summary>
+        /// フォルダーの読み込みごとに増やす番号 (続けてフォルダーを選んだときに、古い読み込みの結果で上書きしないために使う)
+        /// </summary>
+        private int _loadVersion = 0;
+
+        /// <summary>
         /// 選択中の JPG フォルダーのパス
         /// </summary>
         [ObservableProperty]
@@ -305,18 +310,50 @@ namespace Viewer.ViewModels.Controls
         /// </summary>
         private async Task LoadFoldersAsync()
         {
+            // 続けてフォルダーを選んだ場合に、読み込みが交錯して一覧が混ざらないよう、読み込んだ結果は最後の読み込みの分だけ使う
+            int version = ++_loadVersion;
+            StorageFolder? jpgFolder = _jpgFolder;
+            StorageFolder? rawFolder = _rawFolder;
+
+            List<StorageFile> jpgFiles = [];
+            List<StorageFile> rawFiles = [];
+            HashSet<string> existingPaths = new(StringComparer.OrdinalIgnoreCase);
+            bool isFailed = false;
+            try
+            {
+                if (jpgFolder is not null)
+                {
+                    jpgFiles.AddRange(await LoadFolderAsync(jpgFolder, existingPaths, JpgExtension, JpegExtension));
+                }
+
+                if (rawFolder is not null)
+                {
+                    rawFiles.AddRange(await LoadFolderAsync(rawFolder, existingPaths, RawExtensions));
+                }
+            }
+            catch (Exception)
+            {
+                // フォルダーが移動・削除された、読み込めないなどの場合は、古いプレビューを残さず知らせる
+                isFailed = true;
+            }
+
+            if (version != _loadVersion)
+            {
+                return;
+            }
+
             _jpgFiles.Clear();
             _rawFiles.Clear();
             _existingPaths.Clear();
-
-            if (_jpgFolder is not null)
+            if (isFailed)
             {
-                _jpgFiles.AddRange(await LoadFolderAsync(_jpgFolder, JpgExtension, JpegExtension));
+                ResultText = RenameFolderLoadFailedText;
             }
-
-            if (_rawFolder is not null)
+            else
             {
-                _rawFiles.AddRange(await LoadFolderAsync(_rawFolder, RawExtensions));
+                _jpgFiles.AddRange(jpgFiles);
+                _rawFiles.AddRange(rawFiles);
+                _existingPaths.UnionWith(existingPaths);
             }
 
             UpdatePreview();
@@ -326,17 +363,23 @@ namespace Viewer.ViewModels.Controls
         /// <summary>
         /// フォルダー直下のファイルのうち、指定した拡張子のものを取得する (大文字小文字は区別しない)
         /// 同名ファイルの上書きを防ぐため、対象外のファイルも含めてパスを控える
+        /// フォルダーを読み込めない場合は例外を投げる
         /// </summary>
         /// <param name="folder">対象のフォルダー</param>
+        /// <param name="existingPaths">フォルダー内のすべてのファイルのパスを追加する集合</param>
         /// <param name="extensions">対象の拡張子 (例: ".jpg")</param>
         /// <returns>該当するファイルの一覧</returns>
-        private async Task<List<StorageFile>> LoadFolderAsync(StorageFolder folder, params string[] extensions)
+        private static async Task<List<StorageFile>> LoadFolderAsync(
+            StorageFolder folder,
+            HashSet<string> existingPaths,
+            params string[] extensions
+        )
         {
             List<StorageFile> result = [];
             IReadOnlyList<StorageFile> files = await folder.GetFilesAsync();
             foreach (StorageFile file in files)
             {
-                _existingPaths.Add(file.Path);
+                existingPaths.Add(file.Path);
 
                 string extension = Path.GetExtension(file.Name);
                 foreach (string target in extensions)
@@ -469,7 +512,7 @@ namespace Viewer.ViewModels.Controls
             HashSet<string> rawStems = CreateStemSet(_rawFiles);
 
             // 連番の場合は、同じ名前 (JPG と RAW の組) に同じ番号を割り当てる
-            Dictionary<string, int> numberMap = BuildNumberMap(sortedFiles);
+            Dictionary<string, long> numberMap = BuildNumberMap(sortedFiles);
 
             // 変更後の名前を決める
             List<string> newNames = [];
@@ -501,6 +544,15 @@ namespace Viewer.ViewModels.Controls
                 string status = isBothSelected
                     ? GetPairStatus(file, jpgStems, rawStems)
                     : string.Empty;
+
+                // 連番が上限を超える場合は、桁あふれした名前にならないようエラーにする
+                if (string.IsNullOrEmpty(status)
+                    && numberMap.TryGetValue(Path.GetFileNameWithoutExtension(file.Name), out long number)
+                    && number > MaxSequenceNumber)
+                {
+                    status = StatusNumberTooLarge;
+                }
+
                 if (string.IsNullOrEmpty(status))
                 {
                     status = GetStatus(file, newNames[i], newPathCounts, renamedOldPaths);
@@ -600,15 +652,17 @@ namespace Viewer.ViewModels.Controls
         /// </summary>
         /// <param name="sortedFiles">名前順に並べた対象ファイル</param>
         /// <returns>拡張子を除いた名前と番号の対応 (連番モード以外は空)</returns>
-        private Dictionary<string, int> BuildNumberMap(List<StorageFile> sortedFiles)
+        private Dictionary<string, long> BuildNumberMap(List<StorageFile> sortedFiles)
         {
-            Dictionary<string, int> numberMap = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, long> numberMap = new(StringComparer.OrdinalIgnoreCase);
             if (!IsSequenceMode)
             {
                 return numberMap;
             }
 
-            int startNumber = ToInt(StartNumber, DefaultStartNumber, MinStartNumber, int.MaxValue);
+            // 開始番号が上限付近でも足し算で桁あふれしない (負の数にならない) よう、long で数える
+            // (上限を超えた番号は、プレビューでエラーにしてリネームさせない)
+            long startNumber = ToInt(StartNumber, DefaultStartNumber, MinStartNumber, int.MaxValue);
             foreach (StorageFile file in sortedFiles)
             {
                 string stem = Path.GetFileNameWithoutExtension(file.Name);
@@ -628,7 +682,7 @@ namespace Viewer.ViewModels.Controls
         /// <param name="file">対象のファイル</param>
         /// <param name="numberMap">連番モードの番号の対応</param>
         /// <returns>変更後のファイル名</returns>
-        private string CreateNewName(StorageFile file, Dictionary<string, int> numberMap)
+        private string CreateNewName(StorageFile file, Dictionary<string, long> numberMap)
         {
             string stem = Path.GetFileNameWithoutExtension(file.Name);
             string extension = Path.GetExtension(file.Name);
@@ -748,16 +802,14 @@ namespace Viewer.ViewModels.Controls
         [RelayCommand(CanExecute = nameof(CanRename))]
         private async Task ExecuteRenameAsync()
         {
-            // 変更対象 (エラーが無く、名前が変わるもの) と、失敗時に戻す名前を集める
-            List<(StorageFile File, string NewName)> renamePairs = [];
-            List<(StorageFile File, string NewName)> restorePairs = [];
+            // 変更対象 (エラーが無く、名前が変わるもの) を、失敗時に戻す名前と一緒に集める
+            List<(StorageFile File, string NewName, string OldName)> renamePairs = [];
             HashSet<string> folderPaths = new(StringComparer.OrdinalIgnoreCase);
             foreach (RenameItem item in PreviewItems)
             {
                 if (item.HasChange && !item.IsError)
                 {
-                    renamePairs.Add((item.File, item.NewName));
-                    restorePairs.Add((item.File, item.OldName));
+                    renamePairs.Add((item.File, item.NewName, item.OldName));
                     folderPaths.Add(Path.GetDirectoryName(item.File.Path) ?? string.Empty);
                 }
             }
@@ -771,38 +823,28 @@ namespace Viewer.ViewModels.Controls
             CanRename = false;
             ResultText = string.Empty;
 
-            bool isSuccess = false;
-            bool isRestoreFailed = false;
-            try
-            {
-                await RenameAllAsync(renamePairs);
-                isSuccess = true;
-            }
-            catch (Exception)
-            {
-                // 失敗した場合は、変更済みのファイルを含めて元の名前に戻す
-                try
-                {
-                    await RenameAllAsync(restorePairs);
-                }
-                catch (Exception)
-                {
-                    isRestoreFailed = true;
-                }
-            }
+            // 失敗した場合は、変更済みのファイルを含めて元の名前に戻す (戻すときは1件失敗しても残りを続ける)
+            string? failedName = await RenameAllAsync(renamePairs);
+            bool isSuccess = failedName is null;
+            List<string> restoreFailures = isSuccess ? [] : await RestoreAllAsync(renamePairs);
 
             _isBusy = false;
             if (isSuccess)
             {
                 ResultText = string.Format(RenameResultFormat, renamePairs.Count);
             }
-            else if (isRestoreFailed)
+            else if (restoreFailures.Count > 0)
             {
-                ResultText = RestoreFailedText;
+                ResultText = string.Format(
+                    RestoreFailedFormat,
+                    failedName,
+                    restoreFailures.Count,
+                    FormatRestoreFailures(restoreFailures)
+                );
             }
             else
             {
-                ResultText = RenameFailedText;
+                ResultText = string.Format(RenameFailedFormat, failedName);
             }
 
             // ディスクの状態を読み直して、プレビューを更新する
@@ -820,23 +862,119 @@ namespace Viewer.ViewModels.Controls
 
         /// <summary>
         /// 複数のファイルの名前を、衝突しないように2段階で変更する
-        /// 同名のファイルがある場合は上書きせず、例外を投げる
+        /// 同名のファイルがある・使用中などで変更できないファイルがあった場合は、そこで止める (上書きはしない)
         /// </summary>
-        /// <param name="pairs">ファイルと変更後の名前の組</param>
-        private static async Task RenameAllAsync(List<(StorageFile File, string NewName)> pairs)
+        /// <param name="pairs">ファイルと変更後の名前・元の名前の組</param>
+        /// <returns>変更できなかったファイルの元の名前 (すべて変更できた場合は null)</returns>
+        private static async Task<string?> RenameAllAsync(
+            List<(StorageFile File, string NewName, string OldName)> pairs
+        )
         {
             // 1段階目: 名前の入れ替わりなどによる衝突を避けるため、いったん一時的な名前にする
-            foreach ((StorageFile File, string NewName) pair in pairs)
+            foreach ((StorageFile File, string NewName, string OldName) pair in pairs)
             {
-                string tempName = Guid.NewGuid().ToString(GuidFormat) + TempFileSuffix;
-                await pair.File.RenameAsync(tempName, NameCollisionOption.FailIfExists);
+                try
+                {
+                    await pair.File.RenameAsync(CreateTempName(), NameCollisionOption.FailIfExists);
+                }
+                catch (Exception)
+                {
+                    return pair.OldName;
+                }
             }
 
             // 2段階目: 変更後の名前にする
-            foreach ((StorageFile File, string NewName) pair in pairs)
+            foreach ((StorageFile File, string NewName, string OldName) pair in pairs)
             {
-                await pair.File.RenameAsync(pair.NewName, NameCollisionOption.FailIfExists);
+                try
+                {
+                    await pair.File.RenameAsync(pair.NewName, NameCollisionOption.FailIfExists);
+                }
+                catch (Exception)
+                {
+                    return pair.OldName;
+                }
             }
+
+            return null;
+        }
+
+
+        /// <summary>
+        /// 名前を変更したファイルを、元の名前に戻す (1件失敗しても、残りのファイルは戻し続ける)
+        /// 名前の入れ替わりにも対応できるよう、変更したファイルをいったん一時的な名前にしてから元の名前にする
+        /// </summary>
+        /// <param name="pairs">ファイルと変更後の名前・元の名前の組</param>
+        /// <returns>元の名前に戻せなかったファイルの表示 (元の名前と今の名前。すべて戻せた場合は空)</returns>
+        private static async Task<List<string>> RestoreAllAsync(
+            List<(StorageFile File, string NewName, string OldName)> pairs
+        )
+        {
+            // 名前が変わったファイル (一時的な名前のままのファイルを含む) だけを戻す
+            List<(StorageFile File, string NewName, string OldName)> targets = [];
+            foreach ((StorageFile File, string NewName, string OldName) pair in pairs)
+            {
+                if (!string.Equals(pair.File.Name, pair.OldName, StringComparison.Ordinal))
+                {
+                    targets.Add(pair);
+                }
+            }
+
+            // 1段階目: 元の名前を別のファイルが使っていても衝突しないよう、一時的な名前にする (失敗しても続ける)
+            foreach ((StorageFile File, string NewName, string OldName) pair in targets)
+            {
+                try
+                {
+                    await pair.File.RenameAsync(CreateTempName(), NameCollisionOption.FailIfExists);
+                }
+                catch (Exception)
+                {
+                    // 2段階目で、そのままの名前から元の名前に戻してみる
+                }
+            }
+
+            // 2段階目: 元の名前に戻す (戻せなかったファイルは、元の名前と今の名前を控えて続ける)
+            List<string> failures = [];
+            foreach ((StorageFile File, string NewName, string OldName) pair in targets)
+            {
+                try
+                {
+                    await pair.File.RenameAsync(pair.OldName, NameCollisionOption.FailIfExists);
+                }
+                catch (Exception)
+                {
+                    failures.Add(string.Format(RestoreFailedItemFormat, pair.OldName, pair.File.Name));
+                }
+            }
+
+            return failures;
+        }
+
+
+        /// <summary>
+        /// 名前の入れ替わりによる衝突を避けるための、一時的なファイル名を作る (GUID + .renametmp)
+        /// </summary>
+        /// <returns>一時的なファイル名</returns>
+        private static string CreateTempName()
+        {
+            return Guid.NewGuid().ToString(GuidFormat) + TempFileSuffix;
+        }
+
+
+        /// <summary>
+        /// 元の名前に戻せなかったファイルの一覧を、表示用に1行ずつ並べる (多い場合は先頭の分だけと件数を表示する)
+        /// </summary>
+        /// <param name="failures">元の名前に戻せなかったファイルの表示</param>
+        /// <returns>表示用の文字列</returns>
+        private static string FormatRestoreFailures(List<string> failures)
+        {
+            List<string> lines = [.. failures.Take(MaxRestoreFailedItems)];
+            if (failures.Count > MaxRestoreFailedItems)
+            {
+                lines.Add(string.Format(RestoreFailedMoreFormat, failures.Count - MaxRestoreFailedItems));
+            }
+
+            return string.Join("\n", lines);
         }
         #endregion 実行
     }

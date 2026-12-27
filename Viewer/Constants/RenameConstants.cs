@@ -117,15 +117,49 @@ namespace Viewer.Constants
         public const string StatusExists = "同名のファイルが存在します";
 
         /// <summary>
-        /// リネームに失敗し、元の名前へ戻した場合のメッセージ
+        /// プレビューの状態: 連番が大きすぎる (開始番号 + 件数が、番号の上限を超える)
         /// </summary>
-        public const string RenameFailedText = "リネームに失敗したため、元の名前に戻しました。";
+        public const string StatusNumberTooLarge = "番号が大きすぎます (開始番号を小さくしてください)";
+
+        /// <summary>
+        /// 連番の番号の上限 (開始番号 + 件数 - 1 がこれを超える場合はエラーにする)
+        /// </summary>
+        public const long MaxSequenceNumber = int.MaxValue;
+
+        /// <summary>
+        /// リネームに失敗し、元の名前へ戻した場合のメッセージ ({0}: 名前を変更できなかったファイルの、元の名前)
+        /// </summary>
+        public const string RenameFailedFormat =
+            "「{0}」の名前を変更できなかったため、変更済みのファイルを元の名前に戻しました。"
+            + "ほかのアプリで使用中でないか確認してください。";
 
         /// <summary>
         /// リネームに失敗し、元の名前にも戻せなかった場合のメッセージ
+        /// ({0}: 名前を変更できなかったファイル、{1}: 戻せなかった件数、{2}: 戻せなかったファイルの一覧)
         /// </summary>
-        public const string RestoreFailedText =
-            "リネームに失敗し、元の名前に戻せないファイルがあります。フォルダーを確認してください。";
+        public const string RestoreFailedFormat =
+            "「{0}」の名前を変更できず、元の名前に戻せないファイルが {1} 件あります。フォルダーを確認してください。\n{2}";
+
+        /// <summary>
+        /// 元の名前に戻せなかったファイル1件分の表示 ({0}: 元の名前、{1}: 今の名前)
+        /// </summary>
+        public const string RestoreFailedItemFormat = "{0} (今の名前: {1})";
+
+        /// <summary>
+        /// 元の名前に戻せなかったファイルの一覧に表示する件数 (これより多い分は件数だけを表示する)
+        /// </summary>
+        public const int MaxRestoreFailedItems = 10;
+
+        /// <summary>
+        /// 元の名前に戻せなかったファイルが一覧に表示しきれないときの表示 ({0}: 表示しきれなかった件数)
+        /// </summary>
+        public const string RestoreFailedMoreFormat = "ほか {0} 件";
+
+        /// <summary>
+        /// リネームの対象のフォルダーを読み込めなかったときのメッセージ
+        /// </summary>
+        public const string RenameFolderLoadFailedText =
+            "フォルダーを読み込めませんでした。フォルダーが移動・削除されていないか確認してください。";
 
         /// <summary>
         /// プレビューの件数の表示 ({0}: 対象の件数、{1}: 変更する件数、{2}: エラーの件数)

@@ -47,6 +47,11 @@ namespace Viewer.Constants
         public const string DateTakenKey = "System.Photo.DateTaken";
 
         /// <summary>
+        /// 撮影日時が無い画像の ImageProperties.DateTaken の年 (FILETIME の 0 = 1601/01/01。この年以前は撮影日時が無いものとする)
+        /// </summary>
+        public const int NoDateTakenYear = 1601;
+
+        /// <summary>
         /// 撮影日時順の並べ替えで、撮影日時を同時に読み込む画像の数
         /// </summary>
         public const int DateTakenLoadConcurrency = 8;

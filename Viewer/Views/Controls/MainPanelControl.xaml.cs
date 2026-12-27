@@ -339,8 +339,10 @@ namespace Viewer.Views.Controls
         private void ZoomBy(float factor)
         {
             // 表示領域の中央を中心にする
+            // 続けて押したときに、アニメーション途中の倍率ではなく前の倍率を基準にできるよう、
+            // ホイールと同じくアニメーションせずに反映する (押した回数どおりの倍率にする)
             Point center = new(ImageScrollViewer.ViewportWidth / 2, ImageScrollViewer.ViewportHeight / 2);
-            ZoomAt(ImageScrollViewer.ZoomFactor * factor, center, false);
+            ZoomAt(ImageScrollViewer.ZoomFactor * factor, center, true);
         }
 
 

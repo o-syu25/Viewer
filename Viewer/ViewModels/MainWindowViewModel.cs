@@ -106,6 +106,45 @@ namespace Viewer.ViewModels
         /// </summary>
         private int _loadVersion = 0;
 
+        /// <summary>
+        /// フォルダーの読み込みを取り消すためのトークン元 (読み込み中でなければ null)
+        /// </summary>
+        private CancellationTokenSource? _loadCts;
+
+        /// <summary>
+        /// フォルダーを読み込み中か (読み込み中はフッターに進み具合と「キャンセル」を表示する)
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsLoadingFolder { get; set; } = false;
+
+        /// <summary>
+        /// フォルダーの読み込み中にフッターに表示する進み具合
+        /// </summary>
+        [ObservableProperty]
+        public partial string LoadProgressText { get; set; } = string.Empty;
+
+
+        /// <summary>
+        /// フッターの「キャンセル」(フォルダーの読み込み中) が押されたときのコマンド
+        /// 読み込みをやめて、開いていたフォルダーの表示をそのまま残す
+        /// </summary>
+        [RelayCommand]
+        private void CancelLoad() => _loadCts?.Cancel();
+
+
+        /// <summary>
+        /// フォルダーの読み込みの進み具合を、フッターに表示する (古い読み込み・取り消した読み込みの分は表示しない)
+        /// </summary>
+        /// <param name="cts">進み具合を知らせた読み込みのトークン元</param>
+        /// <param name="text">表示する進み具合</param>
+        private void ReportLoadProgress(CancellationTokenSource cts, string text)
+        {
+            if (_loadCts == cts && !cts.IsCancellationRequested)
+            {
+                LoadProgressText = text;
+            }
+        }
+
 
         /// <summary>
         /// ヘッダーメニューの「フォルダーを開く」が押されたときのコマンド
@@ -173,18 +212,53 @@ namespace Viewer.ViewModels
             // 一覧の取得中に起きた変更も取りこぼさないよう、一覧を取得する前に監視を始めておく
             // (変更の反映は、このフォルダーに切り替えてから行う)
             FolderWatcher? watcher = CreateFolderWatcher(folder.Path);
-            List<ImageFileEntry>? entries = await GetImageEntriesAsync(folder);
 
-            // 撮影日時順の場合は、表示する前に撮影日時を読み込む (取得中・読み込み中に別のフォルダーを開いた場合は、
-            // 新しい方の結果を残す)
-            if (entries is not null && version == _loadVersion)
+            // 画像が多いと時間がかかるため、読み込み中はフッターに進み具合と「キャンセル」を表示する
+            // (前の読み込みが続いていれば取り消す。新しい方の結果だけを使う)
+            _loadCts?.Cancel();
+            using CancellationTokenSource cts = new();
+            _loadCts = cts;
+            LoadProgressText = FolderLoadingText;
+            IsLoadingFolder = true;
+
+            List<ImageFileEntry>? entries;
+            try
             {
-                await LoadDatesBeforeShowAsync(entries);
+                Progress<int> found = new(count =>
+                    ReportLoadProgress(cts, string.Format(FolderLoadProgressFormat, count)));
+                entries = await GetImageEntriesAsync(folder, found, cts.Token);
+
+                // 撮影日時順の場合は、表示する前に撮影日時を読み込む (取得中・読み込み中に別のフォルダーを開いた場合は、
+                // 新しい方の結果を残す)
+                if (entries is not null && version == _loadVersion && !cts.IsCancellationRequested)
+                {
+                    int total = entries.Count;
+                    Progress<int> loaded = new(count =>
+                        ReportLoadProgress(cts, string.Format(DateTakenLoadProgressFormat, count, total)));
+                    await LoadDatesBeforeShowAsync(entries, loaded, cts.Token);
+                }
+            }
+            finally
+            {
+                if (_loadCts == cts)
+                {
+                    _loadCts = null;
+                    IsLoadingFolder = false;
+                    LoadProgressText = string.Empty;
+                }
             }
 
             if (version != _loadVersion)
             {
                 watcher?.Dispose();
+                return;
+            }
+
+            // 「キャンセル」が押された場合は、読み込みをやめて、開いていたフォルダーの表示をそのまま残す
+            if (cts.IsCancellationRequested)
+            {
+                watcher?.Dispose();
+                IsFolderLoaded = wasLoaded;
                 return;
             }
 
@@ -226,14 +300,20 @@ namespace Viewer.ViewModels
         /// 画像そのものは読み込まず、パスだけを集めるため、ファイル数が多くてもすぐに一覧がそろう
         /// </summary>
         /// <param name="folder">対象のフォルダー</param>
-        /// <returns>画像ファイルの一覧 (フォルダーを読み込めない場合は null)</returns>
-        private static async Task<List<ImageFileEntry>?> GetImageEntriesAsync(StorageFolder folder)
+        /// <param name="progress">見つけた画像の件数を知らせる先 (知らせない場合は null)</param>
+        /// <param name="token">取り消しのトークン</param>
+        /// <returns>画像ファイルの一覧 (フォルダーを読み込めない場合・取り消された場合は null)</returns>
+        private static async Task<List<ImageFileEntry>?> GetImageEntriesAsync(
+            StorageFolder folder,
+            IProgress<int>? progress = null,
+            CancellationToken token = default
+        )
         {
             string folderPath = folder.Path;
             try
             {
                 // ファイル数が多い場合に画面が止まらないよう、別スレッドで列挙する
-                return await Task.Run(() => EnumerateImageEntries(folderPath));
+                return await Task.Run(() => EnumerateImageEntries(folderPath, progress, token), token);
             }
             catch (Exception)
             {
@@ -247,17 +327,28 @@ namespace Viewer.ViewModels
         /// 隠しファイル・システムファイルと、アクセスできないファイルは対象にしない
         /// </summary>
         /// <param name="folderPath">対象のフォルダーのパス</param>
+        /// <param name="progress">見つけた画像の件数を知らせる先 (FolderLoadProgressInterval 件ごと。知らせない場合は null)</param>
+        /// <param name="token">取り消しのトークン (取り消されたら OperationCanceledException を投げる)</param>
         /// <returns>画像ファイルの一覧</returns>
-        private static List<ImageFileEntry> EnumerateImageEntries(string folderPath)
+        private static List<ImageFileEntry> EnumerateImageEntries(
+            string folderPath,
+            IProgress<int>? progress,
+            CancellationToken token
+        )
         {
             HashSet<string> extensions = new(ImageExtensions, StringComparer.OrdinalIgnoreCase);
             EnumerationOptions options = new() { AttributesToSkip = SkippedFileAttributes };
             List<ImageFileEntry> entries = [];
             foreach (string path in Directory.EnumerateFiles(folderPath, AllFilesPattern, options))
             {
+                token.ThrowIfCancellationRequested();
                 if (extensions.Contains(Path.GetExtension(path)))
                 {
                     entries.Add(new ImageFileEntry(path));
+                    if (entries.Count % FolderLoadProgressInterval == 0)
+                    {
+                        progress?.Report(entries.Count);
+                    }
                 }
             }
 
@@ -408,13 +499,23 @@ namespace Viewer.ViewModels
                 latestPaths.Add(entry.Path);
             }
 
-            HashSet<string> touchedPaths = new(latestPaths, StringComparer.OrdinalIgnoreCase);
+            HashSet<string> listedPaths = new(StringComparer.OrdinalIgnoreCase);
             foreach (ImageFileEntry entry in FileEntries)
             {
-                touchedPaths.Add(entry.Path);
+                listedPaths.Add(entry.Path);
             }
 
-            ApplyFolderChanges(touchedPaths, [], latestPaths.Contains);
+            HashSet<string> touchedPaths = new(latestPaths, StringComparer.OrdinalIgnoreCase);
+            touchedPaths.UnionWith(listedPaths);
+
+            // 取得している間に起きた変更 (Delete・外部での追加や削除) で、取得結果が古くなっている場合がある
+            // 取得結果と一覧が食い違うファイルは、反映する直前に実際にあるかを確かめる
+            // (取得後に削除された画像を一覧に戻したり、取得後に追加された画像を一覧から消したりしないため)
+            ApplyFolderChanges(
+                touchedPaths,
+                [],
+                path => (latestPaths.Contains(path) && listedPaths.Contains(path)) || IsTargetFile(path)
+            );
             return true;
         }
         #endregion ファイル
@@ -656,11 +757,18 @@ namespace Viewer.ViewModels
         /// <summary>
         /// StorageFile から画像メタデータを読み込んで表示用プロパティに設定する
         /// </summary>
+        /// <param name="entry">メタデータを取得する画像の一覧の項目 (表示中の画像か確かめるために使う)</param>
         /// <param name="file">メタデータを取得する画像ファイル</param>
-        private async Task LoadMetadataAsync(StorageFile file)
+        private async Task LoadMetadataAsync(ImageFileEntry entry, StorageFile file)
         {
             // CSV 出力と同じ値を表示するよう、読み込みは ImageMetadataReader にまとめている
             ImageMetadata metadata = await ImageMetadataReader.ReadAsync(file);
+
+            // 読み込み中に別の画像へ切り替わっていた場合は、新しい画像の表示に古い値が混ざらないよう書き込まない
+            if (!IsCurrentEntry(entry))
+            {
+                return;
+            }
 
             // 取得できなかった項目は "-" を表示する
             MetaDataProperties.MetaFileName = file.Name;
@@ -1132,7 +1240,13 @@ namespace Viewer.ViewModels
         /// (先頭の画像を、撮影日時の最も古い・新しい画像にするため。撮影日時順でなければ何もしない)
         /// </summary>
         /// <param name="entries">開くフォルダーの画像の一覧</param>
-        private async Task LoadDatesBeforeShowAsync(List<ImageFileEntry> entries)
+        /// <param name="progress">読み込んだ件数を知らせる先 (知らせない場合は null)</param>
+        /// <param name="token">取り消しのトークン (取り消されたら、途中で読み込みをやめる)</param>
+        private async Task LoadDatesBeforeShowAsync(
+            List<ImageFileEntry> entries,
+            IProgress<int>? progress = null,
+            CancellationToken token = default
+        )
         {
             if (!IsDateSortMode)
             {
@@ -1140,7 +1254,7 @@ namespace Viewer.ViewModels
             }
 
             SortModeText = SortDateTakenLoadingText;
-            await DateTakenReader.LoadMissingAsync(entries);
+            await DateTakenReader.LoadMissingAsync(entries, progress, token);
             if (IsDateSortMode && !_isLoadingDates)
             {
                 UpdateSortState();
@@ -1538,6 +1652,13 @@ namespace Viewer.ViewModels
             UpdatePosition();
             ImagePath = entry.Path;
 
+            // 別の画像に切り替えたときは、読み込むまでの間に前の画像のメタデータが残らないよう、未取得の表示にする
+            if (!string.Equals(MetaDataProperties.MetaFileName, entry.Name, StringComparison.Ordinal))
+            {
+                ClearMetadata();
+                MetaDataProperties.MetaFileName = entry.Name;
+            }
+
             // 一覧を取得した後にファイルが移動・削除されている場合があるため、表示するときにファイルを取得する
             StorageFile? file;
             try
@@ -1574,12 +1695,16 @@ namespace Viewer.ViewModels
             // メタデータを取得できなかった場合も、前の画像の情報が残らないよう未取得の状態に戻す
             try
             {
-                await LoadMetadataAsync(file);
+                await LoadMetadataAsync(entry, file);
             }
             catch (Exception)
             {
-                ClearMetadata();
-                MetaDataProperties.MetaFileName = file.Name;
+                // 読み込み中に別の画像へ切り替わっていた場合は、新しい画像の表示を消さない
+                if (IsCurrentEntry(entry))
+                {
+                    ClearMetadata();
+                    MetaDataProperties.MetaFileName = file.Name;
+                }
             }
         }
 
@@ -1706,8 +1831,12 @@ namespace Viewer.ViewModels
                 return;
             }
 
+            // 移動先は、画像がある (今開いている) フォルダーの delete フォルダーにする
+            // 移動の途中で別のフォルダーを開いても移動先が変わらないよう、最初に取っておく (一括削除と同じ)
+            StorageFolder? folder = _currentFolder;
+
             // フォルダーを開いていない場合や、画像が選択されていない場合は何もしない
-            if (_currentFolder is null || _currentIndex < 0 || _currentIndex >= FileEntries.Count)
+            if (folder is null || _currentIndex < 0 || _currentIndex >= FileEntries.Count)
             {
                 return;
             }
@@ -1724,7 +1853,7 @@ namespace Viewer.ViewModels
             try
             {
                 StorageFile file = await StorageFile.GetFileFromPathAsync(originalPath);
-                StorageFolder deleteFolder = await _currentFolder.CreateFolderAsync(
+                StorageFolder deleteFolder = await folder.CreateFolderAsync(
                     DeleteFolderName, CreationCollisionOption.OpenIfExists
                 );
                 await file.MoveAsync(deleteFolder, file.Name, NameCollisionOption.GenerateUniqueName);

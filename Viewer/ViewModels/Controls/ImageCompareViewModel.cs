@@ -124,9 +124,8 @@ namespace Viewer.ViewModels.Controls
 
             string width = imageProps.Width > 0 ? imageProps.Width.ToString() : Placeholder;
             string height = imageProps.Height > 0 ? imageProps.Height.ToString() : Placeholder;
-            string dateTaken = imageProps.DateTaken.Offset != default
-                ? imageProps.DateTaken.ToString(DateTakenFormat)
-                : Placeholder;
+            string dateTaken = ImageMetadataReader.ToDateTaken(imageProps.DateTaken)?.ToString(DateTakenFormat)
+                ?? Placeholder;
 
             return string.Format(ImageInfoFormat, width, height, FileSizeFormatter.Format(basicProps.Size), dateTaken);
         }

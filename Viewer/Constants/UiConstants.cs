@@ -142,6 +142,21 @@ namespace Viewer.Constants
             "エクスプローラーで同じ名前のファイルを移動・削除してから、もう一度「元に戻す」を実行してください。";
 
         /// <summary>
+        /// フォルダーの読み込みを始めたときに、フッターに表示する文言
+        /// </summary>
+        public const string FolderLoadingText = "画像を探しています...";
+
+        /// <summary>
+        /// フォルダーの読み込み中に、フッターに表示する進み具合 ({0}: 見つけた画像の件数)
+        /// </summary>
+        public const string FolderLoadProgressFormat = "画像を探しています ({0} 件)";
+
+        /// <summary>
+        /// 撮影日時順でフォルダーを開くときに、フッターに表示する進み具合 ({0}: 読み込んだ件数、{1}: 全体の件数)
+        /// </summary>
+        public const string DateTakenLoadProgressFormat = "撮影日時を読み込み中 {0} / {1}";
+
+        /// <summary>
         /// フッターに表示する、チェックした画像の件数 ({0}: 件数)
         /// </summary>
         public const string CheckedCountFormat = "チェック {0} 件";
