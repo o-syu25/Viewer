@@ -4,10 +4,12 @@
 /// </summary>
 
 using System.Runtime.InteropServices;
+using Windows.System;
 
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 
 using static Viewer.Constants.UiConstants;
 
@@ -58,6 +60,9 @@ namespace Viewer.Views
                 subWindowContent.OnAttached(windowHandle);
                 subWindowContent.CloseRequested += OnCloseRequested;
             }
+
+            // Esc でウィンドウを閉じる
+            content.KeyDown += OnContentKeyDown;
 
             Closed += OnClosed;
         }
@@ -129,6 +134,26 @@ namespace Viewer.Views
             {
                 subWindowContent.CloseRequested -= OnCloseRequested;
             }
+
+            _content.KeyDown -= OnContentKeyDown;
+        }
+
+
+        /// <summary>
+        /// Esc が押されたときに、ウィンドウを閉じる
+        /// ダイアログ・ドロップダウンなどが先に Esc を使った場合 (処理済みの場合) は閉じない
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">キー入力のイベント引数</param>
+        private void OnContentKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != VirtualKey.Escape || e.Handled)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            Close();
         }
     }
 }

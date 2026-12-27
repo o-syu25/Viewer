@@ -99,5 +99,15 @@ namespace Viewer.Models
             DateTaken = dateTaken;
             IsDateTakenLoaded = true;
         }
+
+
+        /// <summary>
+        /// 読み込んだ撮影日時を捨て、次に撮影日時順で並べ替えるときに読み直すようにする (最新の状態に更新したとき)
+        /// </summary>
+        public void ResetDateTaken()
+        {
+            DateTaken = null;
+            IsDateTakenLoaded = false;
+        }
     }
 }

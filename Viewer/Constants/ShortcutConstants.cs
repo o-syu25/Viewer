@@ -23,7 +23,7 @@ namespace Viewer.Constants
         /// ショートカット一覧の下に表示する注意書き
         /// </summary>
         public const string ShortcutListNoteText =
-            "キーボードのショートカットは、メインウィンドウにフォーカスがあるときだけ使えます。"
+            "キーボードのショートカットは、メインウィンドウにフォーカスがあるときだけ使えます (Esc を除く)。"
             + "番号入力欄で入力している間は、矢印キー・Home・End・Delete・Space は文字の入力に使います。";
 
         /// <summary>
@@ -35,6 +35,7 @@ namespace Viewer.Constants
                 "ファイル",
                 [
                     new("Ctrl+O", "フォルダーを開く"),
+                    new("F5", "最新の状態に更新 (フォルダーを読み直す。表示中の画像・チェックはそのまま)"),
                     new("Ctrl+E", "メタデータを CSV に出力 (チェックがあればチェックした画像、無ければすべて)"),
                     new("Delete", "表示中の画像を delete フォルダーへ移動"),
                     new("Ctrl+Delete", "チェックした画像をまとめて delete フォルダーへ移動"),
@@ -75,6 +76,7 @@ namespace Viewer.Constants
                     new("Ctrl+D", "チェックした2枚の画像を並べて比較 (2枚チェックしたときだけ)"),
                     new("Ctrl+,", "設定を開く"),
                     new("F1", "ショートカット一覧を開く"),
+                    new("Esc", "サブウィンドウ (一括変更・比較・振り分け・設定など) を閉じる"),
                 ]
             ),
         ];

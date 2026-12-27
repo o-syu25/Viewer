@@ -130,6 +130,28 @@ namespace Viewer.Services
             set => SetValue(SortModeSettingKey, value.ToString());
         }
 
+        /// <summary>
+        /// 最近開いたフォルダー (新しい順。最大 5 件。未設定・読み込めない場合は空)
+        /// </summary>
+        public List<string> RecentFolders
+        {
+            get
+            {
+                List<string> folders = [];
+                string saved = GetValue(RecentFoldersSettingKey, string.Empty);
+                foreach (string path in saved.Split(RecentFolderSeparator, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (folders.Count < MaxRecentFolders)
+                    {
+                        folders.Add(path);
+                    }
+                }
+
+                return folders;
+            }
+            set => SetValue(RecentFoldersSettingKey, string.Join(RecentFolderSeparator, value));
+        }
+
 
         /// <summary>
         /// コンストラクタ

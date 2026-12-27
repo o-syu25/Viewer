@@ -72,6 +72,21 @@ namespace Viewer.Constants
         public const string SortModeSettingKey = "FileSortMode";
 
         /// <summary>
+        /// 最近開いたフォルダーを保存する、アプリの設定のキー
+        /// </summary>
+        public const string RecentFoldersSettingKey = "RecentFolders";
+
+        /// <summary>
+        /// 最近開いたフォルダーを保存するときの区切り文字 (パスに使えない文字にする)
+        /// </summary>
+        public const char RecentFolderSeparator = '|';
+
+        /// <summary>
+        /// 最近開いたフォルダーとして残す件数
+        /// </summary>
+        public const int MaxRecentFolders = 5;
+
+        /// <summary>
         /// サブウィンドウの大きさを保存する、アプリの設定のキー ({0}: ウィンドウの名前)
         /// </summary>
         public const string WindowSizeSettingKeyFormat = "WindowSize_{0}";

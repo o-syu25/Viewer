@@ -3,6 +3,7 @@
 /// - HeaderControlのコードビハインド
 /// </summary>
 
+using System.Collections.Specialized;
 using Windows.ApplicationModel;
 
 using Microsoft.UI.Xaml;
@@ -52,6 +53,52 @@ namespace Viewer.Views.Controls
         public void Initialize(MainWindowViewModel viewModel)
         {
             ViewModel = viewModel;
+
+            // 最近開いたフォルダーが変わるたびに、ファイルメニューの項目を作り直す
+            ViewModel.RecentFolders.CollectionChanged += OnRecentFoldersChanged;
+            UpdateRecentFoldersMenu();
+        }
+
+
+        /// <summary>
+        /// 最近開いたフォルダーが変わったときに、ファイルメニューの項目を作り直す
+        /// </summary>
+        /// <param name="sender">イベント発生元</param>
+        /// <param name="e">一覧の変更の情報</param>
+        private void OnRecentFoldersChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            UpdateRecentFoldersMenu();
+        }
+
+
+        /// <summary>
+        /// ファイルメニューの「最近開いたフォルダー」の項目を、最近開いたフォルダーに合わせて作る
+        /// (フォルダーごとの項目と、履歴を消去する項目。履歴が無いときは、押せない案内の項目を出す)
+        /// </summary>
+        private void UpdateRecentFoldersMenu()
+        {
+            RecentFoldersMenu.Items.Clear();
+            foreach (string path in ViewModel.RecentFolders)
+            {
+                RecentFoldersMenu.Items.Add(new MenuFlyoutItem
+                {
+                    Text = path,
+                    Command = ViewModel.OpenRecentFolderCommand,
+                    CommandParameter = path,
+                });
+            }
+
+            if (ViewModel.RecentFolders.Count == 0)
+            {
+                RecentFoldersMenu.Items.Add(new MenuFlyoutItem { Text = NoRecentFoldersText, IsEnabled = false });
+            }
+
+            RecentFoldersMenu.Items.Add(new MenuFlyoutSeparator());
+            RecentFoldersMenu.Items.Add(new MenuFlyoutItem
+            {
+                Text = ClearRecentFoldersText,
+                Command = ViewModel.ClearRecentFoldersCommand,
+            });
         }
 
 

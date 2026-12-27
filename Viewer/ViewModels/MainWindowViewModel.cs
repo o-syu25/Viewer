@@ -32,6 +32,7 @@ using static Viewer.Constants.ExportConstants;
 using static Viewer.Constants.FileConstants;
 using static Viewer.Constants.ImageCompareConstants;
 using static Viewer.Constants.MetadataConstants;
+using static Viewer.Constants.SettingsConstants;
 using static Viewer.Constants.UiConstants;
 
 
@@ -80,6 +81,12 @@ namespace Viewer.ViewModels
             MetaDataProperties.IsMetadataVisible = _settingsService.IsMetadataVisible;
             _sortMode = _settingsService.SortMode;
             UpdateSortState();
+
+            // 前回までに開いたフォルダーを、ファイルメニューの「最近開いたフォルダー」に出す
+            foreach (string path in _settingsService.RecentFolders)
+            {
+                RecentFolders.Add(path);
+            }
 
             // 前回選んだテーマに、表示メニューのチェックを合わせる
             UpdateThemeChecks();
@@ -201,7 +208,9 @@ namespace Viewer.ViewModels
             // 比較ウィンドウ・Delete・エクスプローラーで開く機能で参照できるよう、開いたフォルダーを保持する
             _currentFolder = folder;
             OpenFolderInExplorerCommand.NotifyCanExecuteChanged();
+            RefreshFolderCommand.NotifyCanExecuteChanged();
             FolderPath = folder.Path;
+            AddRecentFolder(folder.Path);
 
             // 前のフォルダーの監視を終了し、このフォルダーの変更を一覧へ反映し始める
             StartWatching(watcher);
@@ -258,14 +267,15 @@ namespace Viewer.ViewModels
 
 
         /// <summary>
-        /// 画像の一覧の並び順 (ファイル名順。大文字小文字は区別しない) で比較する
+        /// 画像の一覧の並び順 (ファイル名の自然順。エクスプローラーと同じく IMG2 は IMG10 より前。
+        /// 大文字小文字は区別しない) で比較する
         /// </summary>
         /// <param name="x">比較する項目</param>
         /// <param name="y">比較する項目</param>
         /// <returns>比較結果</returns>
         private static int CompareByName(ImageFileEntry x, ImageFileEntry y)
         {
-            return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+            return NaturalStringComparer.Compare(x.Name, y.Name);
         }
 
 
@@ -324,7 +334,187 @@ namespace Viewer.ViewModels
 
             await ShowEntriesAsync(entries);
         }
+
+
+        /// <summary>
+        /// ファイルメニューの「最新の状態に更新」、F5 のコマンド (フォルダーを開いている場合だけ実行できる)
+        /// フォルダーを読み直して追加・削除・リネームを一覧へ反映し、表示中の画像とメタデータも読み直す
+        /// 表示中の画像・チェック・元に戻す記録はそのまま残す。撮影日時順の場合は、撮影日時も読み直す
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanOpenFolderInExplorer))]
+        private async Task RefreshFolderAsync()
+        {
+            StorageFolder? folder = _currentFolder;
+            if (folder is null)
+            {
+                return;
+            }
+
+            if (!await SyncWithFolderAsync(folder, () => folder == _currentFolder))
+            {
+                await ShowDialogAsync(RefreshFolderTitle, OpenFolderFailedText, null);
+                return;
+            }
+
+            // 読み直している間に別のフォルダーを開いた場合は、新しいフォルダーをそのまま表示する
+            if (folder != _currentFolder)
+            {
+                return;
+            }
+
+            // 外部で画像を書き換えた場合に備えて、表示中の画像とメタデータを読み直す
+            if (_currentIndex >= 0 && _currentIndex < FileEntries.Count)
+            {
+                await SelectFileAtAsync(_currentIndex);
+            }
+
+            // 外部で撮影日時を書き換えた場合に備えて、撮影日時順の場合は撮影日時を読み直して並べ替える
+            if (IsDateSortMode)
+            {
+                foreach (ImageFileEntry entry in FileEntries)
+                {
+                    entry.ResetDateTaken();
+                }
+
+                await RefreshDateSortAsync(true);
+            }
+        }
+
+
+        /// <summary>
+        /// フォルダーの実際のファイルの一覧を取得し直して、一覧との差分 (追加・削除) を反映する
+        /// 表示中の画像が残っていれば、その画像の表示を続ける
+        /// (最新の状態に更新したとき・フォルダーの監視で通知を取りこぼした可能性があるときに使う)
+        /// </summary>
+        /// <param name="folder">開いているフォルダー</param>
+        /// <param name="isStillCurrent">取得し終えたときに、まだ反映してよいか (別のフォルダーを開いていないか)</param>
+        /// <returns>フォルダーを読み込めた場合は true (反映しなかった場合も含む)</returns>
+        private async Task<bool> SyncWithFolderAsync(StorageFolder folder, Func<bool> isStillCurrent)
+        {
+            List<ImageFileEntry>? latest = await GetImageEntriesAsync(folder);
+            if (latest is null)
+            {
+                return false;
+            }
+
+            if (!isStillCurrent())
+            {
+                return true;
+            }
+
+            HashSet<string> latestPaths = new(StringComparer.OrdinalIgnoreCase);
+            foreach (ImageFileEntry entry in latest)
+            {
+                latestPaths.Add(entry.Path);
+            }
+
+            HashSet<string> touchedPaths = new(latestPaths, StringComparer.OrdinalIgnoreCase);
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                touchedPaths.Add(entry.Path);
+            }
+
+            ApplyFolderChanges(touchedPaths, [], latestPaths.Contains);
+            return true;
+        }
         #endregion ファイル
+
+        #region 最近開いたフォルダー
+        /// <summary>
+        /// 最近開いたフォルダー (新しい順。最大 MaxRecentFolders 件。ファイルメニューに表示する)
+        /// </summary>
+        public ObservableCollection<string> RecentFolders { get; } = [];
+
+        /// <summary>
+        /// 最近開いたフォルダーが1件以上あるか
+        /// </summary>
+        public bool HasRecentFolders => RecentFolders.Count > 0;
+
+
+        /// <summary>
+        /// ファイルメニューの「最近開いたフォルダー」の各項目が押されたときのコマンド
+        /// フォルダーが移動・削除されて開けない場合は知らせて、履歴から外す
+        /// </summary>
+        /// <param name="path">開くフォルダーのパス</param>
+        [RelayCommand]
+        private async Task OpenRecentFolderAsync(string path)
+        {
+            StorageFolder? folder = await FolderHelper.GetFolderOrNullAsync(path);
+            if (folder is null)
+            {
+                RemoveRecentFolder(path);
+                await ShowDialogAsync(OpenFolderTitle, string.Format(RecentFolderMissingFormat, path), null);
+                return;
+            }
+
+            await OpenFolderAsync(folder, false);
+        }
+
+
+        /// <summary>
+        /// ファイルメニューの「最近開いたフォルダー」の「履歴を消去」が押されたときのコマンド (履歴がある場合だけ実行できる)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasRecentFolders))]
+        private void ClearRecentFolders()
+        {
+            RecentFolders.Clear();
+            SaveRecentFolders();
+        }
+
+
+        /// <summary>
+        /// 開いたフォルダーを、最近開いたフォルダーの先頭に入れる (既にある場合は先頭へ移し、古いものから消す)
+        /// </summary>
+        /// <param name="path">開いたフォルダーのパス</param>
+        private void AddRecentFolder(string path)
+        {
+            RemoveMatchingRecentFolders(path);
+            RecentFolders.Insert(0, path);
+            while (RecentFolders.Count > MaxRecentFolders)
+            {
+                RecentFolders.RemoveAt(RecentFolders.Count - 1);
+            }
+
+            SaveRecentFolders();
+        }
+
+
+        /// <summary>
+        /// 最近開いたフォルダーから外す (開けなかったとき)
+        /// </summary>
+        /// <param name="path">外すフォルダーのパス</param>
+        private void RemoveRecentFolder(string path)
+        {
+            RemoveMatchingRecentFolders(path);
+            SaveRecentFolders();
+        }
+
+
+        /// <summary>
+        /// 最近開いたフォルダーから、同じパスのものを外す (大文字小文字は区別しない。保存はしない)
+        /// </summary>
+        /// <param name="path">外すフォルダーのパス</param>
+        private void RemoveMatchingRecentFolders(string path)
+        {
+            for (int i = RecentFolders.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(RecentFolders[i], path, StringComparison.OrdinalIgnoreCase))
+                {
+                    RecentFolders.RemoveAt(i);
+                }
+            }
+        }
+
+
+        /// <summary>
+        /// 最近開いたフォルダーを保存し、「履歴を消去」を押せるかを更新する
+        /// </summary>
+        private void SaveRecentFolders()
+        {
+            _settingsService.RecentFolders = [.. RecentFolders];
+            ClearRecentFoldersCommand.NotifyCanExecuteChanged();
+        }
+        #endregion 最近開いたフォルダー
 
         #region 終了
         /// <summary>
@@ -594,6 +784,8 @@ namespace Viewer.ViewModels
         [NotifyCanExecuteChangedFor(nameof(ClearChecksCommand))]
         [NotifyCanExecuteChangedFor(nameof(DeleteCheckedCommand))]
         [NotifyCanExecuteChangedFor(nameof(OpenImageCompareWindowCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CopyCheckedToFolderCommand))]
+        [NotifyCanExecuteChangedFor(nameof(MoveCheckedToFolderCommand))]
         public partial int CheckedCount { get; set; } = 0;
 
         /// <summary>
@@ -715,6 +907,33 @@ namespace Viewer.ViewModels
             foreach (ImageFileEntry entry in FileEntries)
             {
                 entry.IsChecked = false;
+            }
+        }
+
+
+        /// <summary>
+        /// 「表示」メニューの「すべてチェック」のコマンド (画像が1件以上ある場合だけ実行できる)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private void CheckAll()
+        {
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                entry.IsChecked = true;
+            }
+        }
+
+
+        /// <summary>
+        /// 「表示」メニューの「チェックを反転」のコマンド (画像が1件以上ある場合だけ実行できる)
+        /// チェックした画像のチェックを外し、チェックしていない画像にチェックを付ける
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasFiles))]
+        private void InvertChecks()
+        {
+            foreach (ImageFileEntry entry in FileEntries)
+            {
+                entry.IsChecked = !entry.IsChecked;
             }
         }
         #endregion チェック
@@ -2016,6 +2235,169 @@ namespace Viewer.ViewModels
         }
         #endregion 元に戻す
 
+        #region チェックした画像のコピー・移動
+        /// <summary>
+        /// ファイルメニュー・右クリックメニューの「チェックした画像をコピー」のコマンド (チェックが1件以上ある場合だけ実行できる)
+        /// 選んだフォルダーへ、チェックした画像をコピーする (チェックはそのまま残す)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
+        private async Task CopyCheckedToFolderAsync() => await TransferCheckedAsync(false);
+
+
+        /// <summary>
+        /// ファイルメニュー・右クリックメニューの「チェックした画像を移動」のコマンド (チェックが1件以上ある場合だけ実行できる)
+        /// 選んだフォルダーへ、チェックした画像を移動して一覧から外す (元に戻すの対象にはならない)
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(HasCheckedFiles))]
+        private async Task MoveCheckedToFolderAsync() => await TransferCheckedAsync(true);
+
+
+        /// <summary>
+        /// チェックした画像を、フォルダー選択ダイアログで選んだフォルダーへコピー・移動し、結果をダイアログで知らせる
+        /// 同名ファイルがある場合は連番を付け (上書きしない)、コピー・移動できなかった画像は飛ばして続ける
+        /// 開いているフォルダーと同じフォルダーは選べない
+        /// </summary>
+        /// <param name="isMove">移動する場合は true (コピーする場合は false)</param>
+        private async Task TransferCheckedAsync(bool isMove)
+        {
+            // 削除・元に戻す処理の最中、フォルダーを開いていない場合は何もしない
+            StorageFolder? folder = _currentFolder;
+            if (_isDeleting || _isUndoing || folder is null)
+            {
+                return;
+            }
+
+            ObservableCollection<ImageFileEntry> entries = FileEntries;
+            List<ImageFileEntry> targets = [];
+            foreach (ImageFileEntry entry in entries)
+            {
+                if (entry.IsChecked)
+                {
+                    targets.Add(entry);
+                }
+            }
+
+            if (targets.Count == 0)
+            {
+                return;
+            }
+
+            string title = isMove ? MoveCheckedTitle : CopyCheckedTitle;
+            StorageFolder? destination = await PickDestinationFolderAsync();
+            if (destination is null)
+            {
+                return;
+            }
+
+            bool isSameFolder = string.Equals(
+                Path.TrimEndingDirectorySeparator(destination.Path),
+                Path.TrimEndingDirectorySeparator(folder.Path),
+                StringComparison.OrdinalIgnoreCase
+            );
+            if (isSameFolder)
+            {
+                await ShowDialogAsync(title, SameFolderSelectedText, null);
+                return;
+            }
+
+            // 選んでいる間にフォルダーを切り替えた・別の削除や元に戻す処理が始まった場合は中止する
+            if (entries != FileEntries || _isDeleting || _isUndoing)
+            {
+                return;
+            }
+
+            List<ImageFileEntry> done = await TransferFilesAsync(targets, destination, isMove);
+
+            // 移動中に別のフォルダーを開いていた場合は、新しい一覧を変えない
+            if (isMove && entries == FileEntries)
+            {
+                RemoveMovedEntries(entries, done);
+            }
+
+            string format = isMove ? MoveCheckedResultFormat : CopyCheckedResultFormat;
+            string result = string.Format(format, done.Count, targets.Count - done.Count, destination.Path);
+            await ShowDialogAsync(title, result, null);
+        }
+
+
+        /// <summary>
+        /// 画像をフォルダーへコピー・移動する (同名ファイルがある場合は連番を付け、できなかった画像は飛ばす)
+        /// 移動する場合は、フォルダーの監視が移動を検知しても、一覧からは移動の後でまとめて外す
+        /// </summary>
+        /// <param name="targets">コピー・移動する画像</param>
+        /// <param name="destination">コピー・移動先のフォルダー</param>
+        /// <param name="isMove">移動する場合は true (コピーする場合は false)</param>
+        /// <returns>コピー・移動できた画像</returns>
+        private async Task<List<ImageFileEntry>> TransferFilesAsync(
+            List<ImageFileEntry> targets,
+            StorageFolder destination,
+            bool isMove
+        )
+        {
+            List<ImageFileEntry> done = [];
+            if (isMove)
+            {
+                _isDeleting = true;
+                foreach (ImageFileEntry entry in targets)
+                {
+                    _deletingPaths.Add(entry.Path);
+                }
+            }
+
+            try
+            {
+                foreach (ImageFileEntry entry in targets)
+                {
+                    try
+                    {
+                        StorageFile file = await StorageFile.GetFileFromPathAsync(entry.Path);
+                        if (isMove)
+                        {
+                            await file.MoveAsync(destination, file.Name, NameCollisionOption.GenerateUniqueName);
+                        }
+                        else
+                        {
+                            await file.CopyAsync(destination, file.Name, NameCollisionOption.GenerateUniqueName);
+                        }
+
+                        done.Add(entry);
+                    }
+                    catch (Exception)
+                    {
+                        // 使用中・見つからない・書き込めないなどでできなかった画像は、一覧とチェックに残して続ける
+                    }
+                }
+            }
+            finally
+            {
+                if (isMove)
+                {
+                    _isDeleting = false;
+                    _deletingPaths.Clear();
+                }
+            }
+
+            return done;
+        }
+
+
+        /// <summary>
+        /// コピー・移動先のフォルダーを選ぶダイアログを表示する (初期位置はピクチャーライブラリ)
+        /// </summary>
+        /// <returns>選んだフォルダー (キャンセル時は null)</returns>
+        private static async Task<StorageFolder?> PickDestinationFolderAsync()
+        {
+            FolderPicker picker = new();
+            picker.FileTypeFilter.Add(FolderPickerFilterAll);
+            picker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
+
+            // WinUI 3 では InitializeWithWindow が必要
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
+
+            return await picker.PickSingleFolderAsync();
+        }
+        #endregion チェックした画像のコピー・移動
+
         #region CSV出力
         /// <summary>
         /// CSV への出力を取り消すためのトークン元 (出力中でなければ null)
@@ -2368,27 +2750,8 @@ namespace Viewer.ViewModels
                 return;
             }
 
-            List<ImageFileEntry>? latest = await GetImageEntriesAsync(folder);
-
             // 取得中にフォルダーを切り替えた場合や、フォルダーを読み込めない場合は何もしない
-            if (watcher != _folderWatcher || latest is null)
-            {
-                return;
-            }
-
-            HashSet<string> latestPaths = new(StringComparer.OrdinalIgnoreCase);
-            foreach (ImageFileEntry entry in latest)
-            {
-                latestPaths.Add(entry.Path);
-            }
-
-            HashSet<string> touchedPaths = new(latestPaths, StringComparer.OrdinalIgnoreCase);
-            foreach (ImageFileEntry entry in FileEntries)
-            {
-                touchedPaths.Add(entry.Path);
-            }
-
-            ApplyFolderChanges(touchedPaths, [], latestPaths.Contains);
+            await SyncWithFolderAsync(folder, () => watcher == _folderWatcher);
         }
 
 
@@ -2808,6 +3171,8 @@ namespace Viewer.ViewModels
         [NotifyCanExecuteChangedFor(nameof(CopyImageNameCommand))]
         [NotifyCanExecuteChangedFor(nameof(ToggleCheckCommand))]
         [NotifyCanExecuteChangedFor(nameof(DeleteWithConfirmCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CheckAllCommand))]
+        [NotifyCanExecuteChangedFor(nameof(InvertChecksCommand))]
         public partial int TotalCount { get; set; } = 0;
 
         /// <summary>

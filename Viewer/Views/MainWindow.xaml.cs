@@ -137,7 +137,7 @@ namespace Viewer.Views
         /// Ctrl+I でメタデータの表示/非表示を切り替え、F1 でショートカット一覧を開く
         /// Ctrl+D でチェックした2枚の画像を並べて比較し、Ctrl+Z で最後の削除・一括削除を元に戻す
         /// Ctrl+E でメタデータを CSV に出力し、Ctrl+Shift+T でテーマを切り替え、Ctrl+Shift+S で振り分けウィンドウを開く
-        /// Ctrl+, で設定ウィンドウを開く
+        /// Ctrl+, で設定ウィンドウを開く、F5 でフォルダーを読み直して最新の状態に更新する
         /// Ctrl++ / Ctrl+- / Ctrl+0 で画像を拡大・縮小・ウィンドウに合わせる、Ctrl+1 で等倍にする
         /// </summary>
         /// <param name="sender">イベント発生元</param>
@@ -168,6 +168,18 @@ namespace Viewer.Views
             if (isCtrlDown && isShiftDown && e.Key == Windows.System.VirtualKey.S)
             {
                 ViewModel.OpenDistributeWindowCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
+            // F5: フォルダーを読み直して、最新の状態に更新する (フォルダーを開いていない場合は何もしない)
+            if (e.Key == Windows.System.VirtualKey.F5)
+            {
+                if (ViewModel.RefreshFolderCommand.CanExecute(null))
+                {
+                    ViewModel.RefreshFolderCommand.Execute(null);
+                }
+
                 e.Handled = true;
                 return;
             }

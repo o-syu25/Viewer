@@ -148,6 +148,21 @@
                             </MenuFlyoutItem.Icon>
                             <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+D</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
                         </MenuFlyoutItem>
+                        <!-- チェックした画像を、選んだフォルダーへコピー・移動する (チェックが1件以上のときだけ押せる) -->
+                        <MenuFlyoutItem
+                            Text="チェックした画像をコピー..."
+                            Command="{x:Bind ViewModel.CopyCheckedToFolderCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Text="チェックした画像を移動..."
+                            Command="{x:Bind ViewModel.MoveCheckedToFolderCommand}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8DE;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
                         <!-- ウィンドウを開く操作 (チェックの状態にかかわらず開ける) -->
                         <MenuFlyoutItem

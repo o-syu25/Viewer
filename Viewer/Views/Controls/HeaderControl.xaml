@@ -15,6 +15,21 @@
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+O</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
             </MenuFlyoutItem>
+            <!-- 最近開いたフォルダー: 項目は HeaderControl.xaml.cs で、ViewModel の履歴に合わせて作り直す -->
+            <MenuFlyoutSubItem x:Name="RecentFoldersMenu" Text="最近開いたフォルダー">
+                <MenuFlyoutSubItem.Icon>
+                    <FontIcon Glyph="&#xE81C;" />
+                </MenuFlyoutSubItem.Icon>
+            </MenuFlyoutSubItem>
+            <!-- フォルダーを読み直して、外部での変更を反映する (表示中の画像・チェックはそのまま) -->
+            <MenuFlyoutItem
+                Text="最新の状態に更新"
+                Command="{x:Bind ViewModel.RefreshFolderCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE72C;" />
+                </MenuFlyoutItem.Icon>
+                <MenuFlyoutItem.KeyboardAcceleratorTextOverride>F5</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
             <!-- チェックした画像があればチェックした画像、無ければすべての画像を出力する -->
             <MenuFlyoutItem
                 Text="メタデータを CSV に出力..."
@@ -23,6 +38,22 @@
                     <FontIcon Glyph="&#xEDE1;" />
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+E</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <!-- チェックした画像を、選んだフォルダーへコピー・移動する -->
+            <MenuFlyoutItem
+                Text="チェックした画像をコピー..."
+                Command="{x:Bind ViewModel.CopyCheckedToFolderCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8C8;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="チェックした画像を移動..."
+                Command="{x:Bind ViewModel.MoveCheckedToFolderCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8DE;" />
+                </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem
@@ -76,6 +107,20 @@
                     <FontIcon Glyph="&#xE8FD;" />
                 </MenuFlyoutItem.Icon>
                 <MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+L</MenuFlyoutItem.KeyboardAcceleratorTextOverride>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="すべてチェック"
+                Command="{x:Bind ViewModel.CheckAllCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE73A;" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem
+                Text="チェックを反転"
+                Command="{x:Bind ViewModel.InvertChecksCommand}">
+                <MenuFlyoutItem.Icon>
+                    <FontIcon Glyph="&#xE8AB;" />
+                </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem
                 Text="チェックをすべて外す"

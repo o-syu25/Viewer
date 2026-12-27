@@ -236,6 +236,54 @@ namespace Viewer.Constants
             "画像をコピーできませんでした。ファイルが移動・削除されていないか確認して、もう一度お試しください。";
 
         /// <summary>
+        /// ファイルメニューの「最近開いたフォルダー」で、履歴が無いときに表示する文言 (押せない項目にする)
+        /// </summary>
+        public const string NoRecentFoldersText = "(履歴はありません)";
+
+        /// <summary>
+        /// ファイルメニューの「最近開いたフォルダー」の、履歴を消す項目の文言
+        /// </summary>
+        public const string ClearRecentFoldersText = "履歴を消去";
+
+        /// <summary>
+        /// 最近開いたフォルダーを開けなかったときのメッセージ ({0}: フォルダーのパス)
+        /// </summary>
+        public const string RecentFolderMissingFormat =
+            "フォルダーを開けませんでした。フォルダーが移動・削除されていないか確認してください。"
+            + "このフォルダーは履歴から外しました。\n{0}";
+
+        /// <summary>
+        /// 「最新の状態に更新」で、フォルダーを読み込めなかったときのダイアログタイトル
+        /// </summary>
+        public const string RefreshFolderTitle = "最新の状態に更新";
+
+        /// <summary>
+        /// チェックした画像のコピーのダイアログタイトル
+        /// </summary>
+        public const string CopyCheckedTitle = "チェックした画像をコピー";
+
+        /// <summary>
+        /// チェックした画像の移動のダイアログタイトル
+        /// </summary>
+        public const string MoveCheckedTitle = "チェックした画像を移動";
+
+        /// <summary>
+        /// チェックした画像のコピーの結果 ({0}: コピーした件数、{1}: 失敗した件数、{2}: コピー先のフォルダー)
+        /// </summary>
+        public const string CopyCheckedResultFormat = "{0} 件コピーしました。(失敗: {1} 件)\n{2}";
+
+        /// <summary>
+        /// チェックした画像の移動の結果 ({0}: 移動した件数、{1}: 失敗した件数、{2}: 移動先のフォルダー)
+        /// </summary>
+        public const string MoveCheckedResultFormat = "{0} 件移動しました。(失敗: {1} 件)\n{2}";
+
+        /// <summary>
+        /// コピー・移動先に、開いているフォルダーを選んだときのメッセージ
+        /// </summary>
+        public const string SameFolderSelectedText =
+            "開いているフォルダーと同じフォルダーは選べません。別のフォルダーを選んでください。";
+
+        /// <summary>
         /// ダイアログの「閉じる」ボタンの文言
         /// </summary>
         public const string CloseButtonLabel = "閉じる";

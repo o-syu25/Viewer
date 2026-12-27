@@ -76,6 +76,11 @@ namespace Viewer.Services
         /// </summary>
         FileSortMode SortMode { get; set; }
 
+        /// <summary>
+        /// 最近開いたフォルダー (新しい順。最大 5 件。未設定は空)
+        /// </summary>
+        List<string> RecentFolders { get; set; }
+
 
         /// <summary>
         /// 保存したサブウィンドウの大きさを取得する (表示倍率 100% のときのピクセル数)
